@@ -1,0 +1,129 @@
+/**
+ * Offline session checks against the app's real route handlers. Run as its own
+ * process so the disposable database model, keys and window stay isolated.
+ */
+import { registerHooks } from 'node:module';
+import { randomBytes } from 'node:crypto';
+import assert from 'node:assert/strict';
+
+const root = new URL('../src/', import.meta.url);
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    // Node needs explicit extensions for the Next.js paths used by this app.
+    if (specifier === 'next/server') return nextResolve('next/server.js', context);
+    if (specifier.startsWith('@/')) {
+      return nextResolve(new URL(specifier.slice(2) + '.ts', root).href, context);
+    }
+    if (context.parentURL?.startsWith(root.href) && specifier.startsWith('.')) {
+      return nextResolve(specifier + '.ts', context);
+    }
+    return nextResolve(specifier, context);
+  },
+});
+
+delete process.env.MONGODB_URI;
+delete process.env.JWT_SECRET;
+delete process.env.ADMIN_PASSCODE;
+delete process.env.GOOGLE_SHEET_WEBHOOK_URL;
+globalThis.fetch = () => { throw new Error('Network access is disabled in the offline session checks.'); };
+
+const { default: mongoose } = await import('mongoose');
+const { User } = await import('@/models/User');
+const signIn = await import('@/app/api/auth/login/route');
+const faculty = await import('@/app/api/auth/admin/route');
+const register = await import('@/app/api/auth/register/route');
+const me = await import('@/app/api/auth/me/route');
+const roster = await import('@/app/api/students/route');
+
+const request = (body, token) => new Request('http://local.test', {
+  method: 'POST',
+  headers: token ? { Authorization: 'Bearer ' + token } : {},
+  body: JSON.stringify(body),
+});
+const passcode = randomBytes(16).toString('hex');
+const student = {
+  name: 'Test', email: 'test@example.invalid', registrationNumber: 'demo1',
+  password: randomBytes(8).toString('hex'), track: 'lpu',
+};
+assert.equal((await faculty.POST(request({ passcode }))).status, 503);
+assert.equal((await register.POST(request(student))).status, 503);
+const credentials = { identifier: 'demo1', password: student.password };
+assert.equal((await signIn.POST(request(credentials))).status, 503);
+assert.equal((await roster.GET(request({}))).status, 401);
+
+process.env.JWT_SECRET = randomBytes(32).toString('hex');
+process.env.ADMIN_PASSCODE = passcode;
+const login = await faculty.POST(request({ passcode }));
+assert.equal(login.status, 200);
+const admin = await login.json();
+const verified = await me.GET(request({}, admin.token));
+assert.equal((await verified.json()).admin.role, 'admin');
+
+// Keep schema validation, serialization and password hashing. No DB connection.
+let saved;
+mongoose.connect = async () => mongoose;
+process.env.MONGODB_URI = 'mock';
+User.findOne = async () => saved;
+User.findById = async () => saved;
+User.prototype.save = async function () {
+  await this.validate();
+  saved = this;
+};
+const response = await register.POST(request(student));
+assert.equal(response.status, 201);
+const profile = await response.json();
+assert.ok(!profile.user.password);
+assert.equal(profile.user.role, 'student');
+assert.equal((await signIn.POST(request(credentials))).status, 200);
+assert.equal((await me.GET(request({}, profile.token))).status, 200);
+assert.equal((await roster.GET(request({}, profile.token))).status, 403);
+const edit = await me.PATCH(request({ name: 'Changed', role: 'admin' }, profile.token));
+const data = await edit.json();
+assert.equal(data.user.name, 'Changed');
+assert.equal(data.user.role, 'student');
+saved.approvalStatus = 'disapproved';
+assert.equal((await me.GET(request({}, profile.token))).status, 403);
+console.log('Passed offline configuration, sign-in, approval and profile updates.');
+
+const cache = new Map();
+globalThis.window = {
+  localStorage: {
+    getItem: key => cache.get(key) ?? null,
+    setItem: (key, value) => cache.set(key, value),
+    removeItem: key => cache.delete(key),
+  },
+  addEventListener() {},
+};
+const key = 'codenerve_user_storage_v2';
+cache.set(key, JSON.stringify({ state: { isAdminAuthenticated: true, students: [student], theme: 'dark' } }));
+const api = await import('@/lib/api');
+const { useUserStore } = await import('@/store/userStore');
+const state = useUserStore.getState;
+assert.equal(state().isAdminAuthenticated, false);
+assert.equal(state().students.length, 0);
+assert.equal(state().theme, 'dark');
+api.setStoredToken(profile.token);
+state().setAuthenticatedStudentFromBackend(profile.user);
+assert.equal(state().isStudentAuthenticated, true);
+state().toggleBookmark('a');
+state().updateProblemStatus('a', 'SOLVED', 'note');
+state().logoutStudent();
+assert.equal(state().isStudentAuthenticated, false);
+assert.equal(state().bookmarks.length, 0);
+assert.equal(state().students.length, 0);
+api.setStoredToken('new-test-token');
+state().setAuthenticatedStudentFromBackend({ ...profile.user, _id: 'different' });
+assert.equal(state().bookmarks.length, 0);
+state().setAuthenticatedStudentFromBackend(profile.user);
+assert.equal(state().bookmarks[0], 'a');
+assert.equal(state().problemProgress.a.notes, 'note');
+state().resetProgress();
+state().setAuthenticatedStudentFromBackend(profile.user);
+assert.equal(state().bookmarks.length, 0);
+assert.ok(!JSON.parse(cache.get(key)).state.user);
+Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } });
+state().logoutStudent();
+state().setActivePortal('global');
+assert.equal(state().activePortal, 'global');
+assert.equal(api.getStoredToken(), null);
+console.log('Passed profile isolation, progress, reset, logout and blocked storage checks.');

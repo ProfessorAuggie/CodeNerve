@@ -1,31 +1,33 @@
+import { applyProfileUpdates } from "@/models/User";
 import { NextResponse } from 'next/server';
-import jwt from 'jsonwebtoken';
-import { connectDB } from '@/lib/db';
-import { User } from '@/models/User';
-
-const JWT_SECRET = process.env.JWT_SECRET || 'codenerve_super_secret_jwt_key_2026_change_in_production';
+import { faculty, serviceError, verifyAuth } from '@/lib/serverAuth';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: Request) {
+  const auth = await verifyAuth(req);
+  if (!auth.authenticated) {
+    return NextResponse.json({ success: false, message: auth.message }, { status: auth.status });
+  }
+  const user = auth.session.user;
+  const data = user ? { user: user.toJSON() } : { admin: faculty };
+  return NextResponse.json({ success: true, ...data }, { headers: { 'Cache-Control': 'private, no-store' } });
+}
+
+export async function PATCH(req: Request) {
+  const auth = await verifyAuth(req, ['student']);
+  if (!auth.authenticated) {
+    return NextResponse.json({ success: false, message: auth.message }, { status: auth.status });
+  }
+  const user = auth.session.user;
+  if (!user) return NextResponse.json({ success: false, message: 'Account unavailable.' }, { status: 404 });
   try {
-    const authHeader = req.headers.get('authorization');
-    const token = authHeader && authHeader.startsWith('Bearer ') ? authHeader.split(' ')[1] : null;
-
-    if (!token) {
-      return NextResponse.json({ success: false, message: 'Authentication required' }, { status: 401 });
+    if (!applyProfileUpdates(user, await req.json())) {
+      return NextResponse.json({ success: false, message: 'Please check the profile details.' }, { status: 400 });
     }
-
-    const decoded = jwt.verify(token, JWT_SECRET) as { userId: string };
-    await connectDB();
-    const user = await User.findById(decoded.userId);
-
-    if (!user) {
-      return NextResponse.json({ success: false, message: 'User not found' }, { status: 404 });
-    }
-
+    await user.save();
     return NextResponse.json({ success: true, user: user.toJSON() });
-  } catch (err: any) {
-    return NextResponse.json({ success: false, message: 'Invalid or expired token' }, { status: 403 });
+  } catch (error) {
+    return serviceError(error);
   }
 }

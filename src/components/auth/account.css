@@ -1,0 +1,183 @@
+/* Student and faculty accounts share CodeNerve's paper and ink palette. */
+.account-page {
+  display:grid;
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+  gap:clamp(32px, 6vw, 100px);
+  align-items:center;
+  width:min(1050px, 92%);
+  margin:auto;
+  min-height:calc(100svh - 162px);
+  padding:clamp(36px, 7vh, 94px) 0;
+  color:var(--ink);
+}
+.account-intro {display:grid;justify-items:start;gap:20px}
+.account-cards {width:min(100%, 350px);margin:0 auto}
+.account-intro h1,.account-panel h1,.account-panel h2,.account-dialog h2 {
+  color:var(--ink);
+  font-weight:760;
+  line-height:1.1;
+  letter-spacing:-.05em;
+  text-wrap:balance;
+  overflow-wrap:anywhere;
+}
+.account-intro h1 {font-size:clamp(40px, 5.2vw, 68px)}
+.account-intro h1 em {font-style:normal;color:var(--accent)}
+.account-intro h1 em::after {content:"";display:block;height:6px;width:42%;background:var(--mint);border-radius:100%;transform:rotate(-2deg);margin-top:5px}
+.account-intro p {font-size:17px;line-height:1.65;color:var(--muted);max-width:38ch}
+.account-link {
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  font-size:14px;
+  color:var(--accent);
+  font-weight:650;
+  text-decoration:none;
+}
+.account-link:hover {text-decoration:underline;text-underline-offset:3px}
+.account-panel,.account-dialog {
+  padding:clamp(22px,3vw,38px);
+  background:var(--paper);
+  border:1px solid var(--line);
+  border-radius:18px;
+  color:var(--ink);
+  box-shadow:0 12px 40px -18px #131d4829;
+  width:100%;
+  min-width:0;
+  text-align:left;
+}
+.account-panel h1 {font-size:32px}
+.account-panel h2,.account-dialog h2 {font-size:26px}
+.account-panel p,.account-dialog p {font-size:14px;line-height:1.55;color:var(--muted);overflow-wrap:anywhere}
+.account-panel #account-help {margin-top:8px}
+.account-switch {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:6px;
+  padding:5px;
+  border-radius:12px;
+  margin-bottom:26px;
+  background:var(--soft);
+}
+.account-switch button {
+  border-radius:8px;
+  min-height:42px;
+  border:1px solid transparent;
+  padding:5px;
+  font-size:14px;
+  font-weight:650;
+  color:var(--muted);
+}
+.account-switch button:hover {color:var(--accent)}
+.account-switch button[aria-pressed="true"] {background:var(--paper);border-color:var(--line);color:var(--accent);box-shadow:0 2px 3px #0b102309}
+.account-stack,.account-grid,.account-field {display:grid;gap:18px;min-width:0}
+.account-field {
+  display:flex;
+  flex-direction:column;
+  gap:7px;
+  justify-content:flex-end;
+  font-size:14px;
+  font-weight:600;
+  color:var(--ink);
+}
+.account-grid {grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.account-grid > p {grid-column:1/-1}
+.account-grid > .account-full {grid-column:1/-1}
+.account-field input,.account-field select {
+  width:100%;
+  min-width:0;
+  height:44px;
+  padding:0 12px;
+  background:var(--page);
+  color:var(--ink);
+  border:1px solid var(--line);
+  border-radius:9px;
+  font-size:15px;
+  font-weight:400;
+}
+.account-field input::placeholder {color:var(--muted)}
+.account-field :is(input,select):focus {border-color:var(--accent);outline:2px solid color-mix(in srgb,var(--accent) 23%,transparent);outline-offset:1px}
+.account-password {position:relative}
+.account-password input {padding-right:45px}
+.account-password button,.account-close {
+  display:grid;place-items:center;
+  color:var(--muted);
+  width:40px;
+  height:40px;
+  border-radius:8px;
+}
+.account-password button {position:absolute;right:2px;top:2px}
+.account-password button:hover,.account-close:hover {color:var(--accent);background:var(--soft)}
+.account-button {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:8px;
+  min-height:44px;
+  color:var(--ink);
+  font-size:14px;
+  font-weight:650;
+  border-radius:9px;
+  padding:10px 15px;
+  border:1px solid var(--line);
+  line-height:1.25;
+  text-align:center;
+}
+.account-button:hover {background:var(--soft)}
+.account-button.account-primary {
+  background:var(--primary);
+  color:#fff;
+  border-color:transparent;
+  box-shadow:0 4px 10px -4px #4338ca85;
+}
+.account-button.account-primary:hover {background:#4339c8}
+.account-page button:disabled,.account-panel button:disabled,.account-dialog button:disabled {cursor:wait;opacity:.65}
+.account-error {display:flex;align-items:flex-start;gap:8px;font-size:14px;font-weight:550;color:#a72848;background:#fff0f4;border-radius:9px;padding:12px}
+.account-error svg {flex:none;margin-top:2px}
+.dark .account-error {color:#ffc3d6;background:#48233b}
+.account-faculty {display:grid;place-items:center;min-height:calc(100svh - 162px);padding:36px 16px}
+.account-faculty .account-panel {max-width:465px}
+.account-symbol {display:grid;place-items:center;width:50px;height:50px;border-radius:14px;background:var(--soft);color:var(--accent)}
+.account-dialog {
+  max-width:min(calc(100vw - 32px), 480px);
+  max-height:calc(100dvh - 48px);
+  position:fixed;
+  inset:0;
+  margin:auto;
+  overflow:auto;
+  overscroll-behavior:contain;
+  box-shadow:0 18px 76px #0b102347;
+}
+.account-dialog::backdrop {background:#0c133d88;backdrop-filter:blur(4px)}
+.account-dialog[open] {display:grid;gap:18px}
+.account-dialog.account-profile {max-width:min(calc(100vw - 32px), 600px)}
+.account-dialog h2 {padding-right:30px}
+.account-close {position:absolute;right:14px;top:14px}
+.account-row {display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.account-row > .account-button {flex:1 1 auto}
+.account-dialog > .account-link {justify-self:center}
+.faculty-tools {overflow-wrap:anywhere}
+.faculty-tools :is(button,a):focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+.faculty-tools button {white-space:normal}
+.faculty-tools :is(input,select,textarea):focus-visible {outline:2px solid var(--accent)}
+@media(max-width:860px){
+  .account-page {grid-template-columns:minmax(0,1fr);max-width:570px;gap:24px;min-height:0}
+  .account-cards {display:none}
+  .account-intro {gap:12px}
+  .account-intro h1 em::after {height:4px}
+  .account-intro p {font-size:15px;max-width:none}
+}
+@media(max-width:540px){
+  .account-page {padding:26px 0;width:calc(100% - 32px);gap:18px}
+  .account-intro h1 {font-size:clamp(31px,9vw,40px)}
+  .account-grid {grid-template-columns:minmax(0,1fr);gap:14px}
+  .account-panel,.account-dialog {padding:19px 16px}
+  .account-stack {gap:15px}
+  .account-switch {margin-bottom:18px}
+  .account-switch button {font-size:13px}
+  .account-field input,.account-field select {font-size:16px}
+  .account-panel h2,.account-dialog h2 {font-size:23px}
+  .account-close {top:10px;right:8px}
+  .account-row > .account-button {flex:1 1 100%}
+  .account-faculty .account-panel {padding:24px 20px}
+  .faculty-tools :is(input,select,textarea) {min-width:0}
+}

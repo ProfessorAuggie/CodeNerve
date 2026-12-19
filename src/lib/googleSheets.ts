@@ -6,136 +6,57 @@ export interface GoogleSheetSyncResult {
   statusCode?: number;
 }
 
-/**
- * Pushes a student record to the configured Google Apps Script Webhook.
- */
-export async function syncUserToGoogleSheet(user: IUser | any): Promise<GoogleSheetSyncResult> {
-  const webhookUrl = process.env.GOOGLE_SHEET_WEBHOOK_URL;
+// Text authored by students must stay text when written to a sheet.
+function sheetText(value: string) {
+  return /^\s*[=+@-]/.test(value) ? "'" + value : value;
+}
 
-  if (!webhookUrl) {
-    return {
-      success: false,
-      message: 'GOOGLE_SHEET_WEBHOOK_URL is not configured in .env. Follow google-apps-script/CodeNerveGoogleSheet.gs to configure.',
-    };
-  }
-
-  const payload = {
-    action: 'UPSERT_USER',
-    timestamp: new Date().toISOString(),
-    user: {
-      id: user._id ? user._id.toString() : user.id,
-      name: user.name,
-      email: user.email,
-      registrationNumber: user.registrationNumber,
-      track: user.track || 'global',
-      batch: user.batch || '',
-      university: user.university || 'Lovely Professional University (LPU)',
-      semester: user.semester || 3,
-      role: user.role || 'student',
-      approvalStatus: user.approvalStatus || 'approved',
-      solvedCount: user.solvedProblemIds ? user.solvedProblemIds.length : 0,
-      completedLessonsCount: user.completedLessons ? user.completedLessons.length : 0,
-      status: user.status || 'online',
-      currentActivity: user.currentActivity || 'Active on CodeNerve',
-      registeredAt: user.createdAt ? new Date(user.createdAt).toISOString() : new Date().toISOString(),
-      lastActive: user.lastActive ? new Date(user.lastActive).toISOString() : new Date().toISOString(),
-    },
+function rosterRow(user: IUser) {
+  return {
+    id: String(user._id),
+    name: sheetText(user.name),
+    email: sheetText(user.email),
+    registrationNumber: sheetText(user.registrationNumber),
+    track: user.track,
+    batch: sheetText(user.batch || ''),
+    university: sheetText(user.university || ''),
+    semester: user.semester,
+    role: user.role,
+    approvalStatus: user.approvalStatus,
+    solvedCount: user.solvedProblemIds?.length || 0,
+    completedLessonsCount: user.completedLessons?.length || 0,
+    status: user.status,
+    currentActivity: sheetText(user.currentActivity || ''),
+    registeredAt: user.createdAt?.toISOString(),
+    lastActive: user.lastActive?.toISOString(),
   };
+}
+
+async function send(payload: object): Promise<GoogleSheetSyncResult> {
+  const webhook = process.env.GOOGLE_SHEET_WEBHOOK_URL?.trim();
+  if (!webhook) return { success: false, message: 'Google Sheets sync is not configured.' };
 
   try {
-    const response = await fetch(webhookUrl, {
+    const response = await fetch(webhook, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-      redirect: 'follow',
+      body: JSON.stringify({ ...payload, timestamp: new Date().toISOString() }),
+      signal: AbortSignal.timeout(12_000),
     });
-
-    if (response.ok) {
-      console.log(`📊 [Google Sheets] Synced student "${user.name}" (${user.email}) successfully.`);
-      return {
-        success: true,
-        message: 'Student record synced to Google Sheet successfully.',
-        statusCode: response.status,
-      };
-    } else {
-      const errorText = await response.text();
-      return {
-        success: false,
-        message: `Google Sheets webhook returned status ${response.status}: ${errorText}`,
-        statusCode: response.status,
-      };
-    }
-  } catch (err: any) {
-    console.error('❌ [Google Sheets] Sync error:', err.message);
+    // Apps Script may report a rejected write inside a successful HTTP response.
+    const success = response.ok && (await response.json())?.success === true;
     return {
-      success: false,
-      message: `Failed to reach Google Sheet webhook: ${err.message}`,
+      success,
+      message: success ? 'Student records synced to Google Sheets.' : 'Google Sheets did not confirm the update.',
+      statusCode: response.status,
     };
+  } catch {
+    return { success: false, message: 'Could not confirm the Google Sheets update. Check the webhook configuration.' };
   }
 }
 
-/**
- * Pushes bulk students list to Google Sheets.
- */
-export async function syncBatchToGoogleSheet(users: IUser[] | any[]): Promise<GoogleSheetSyncResult> {
-  const webhookUrl = process.env.GOOGLE_SHEET_WEBHOOK_URL;
+export const syncUserToGoogleSheet = (user: IUser) =>
+  send({ action: 'UPSERT_USER', user: rosterRow(user) });
 
-  if (!webhookUrl) {
-    return {
-      success: false,
-      message: 'GOOGLE_SHEET_WEBHOOK_URL is not configured in .env.',
-    };
-  }
-
-  const payload = {
-    action: 'SYNC_ALL',
-    timestamp: new Date().toISOString(),
-    users: users.map((u) => ({
-      id: u._id ? u._id.toString() : u.id,
-      name: u.name,
-      email: u.email,
-      registrationNumber: u.registrationNumber,
-      track: u.track || 'global',
-      batch: u.batch || '',
-      university: u.university || 'Lovely Professional University (LPU)',
-      semester: u.semester || 3,
-      role: u.role || 'student',
-      approvalStatus: u.approvalStatus || 'approved',
-      solvedCount: u.solvedProblemIds ? u.solvedProblemIds.length : 0,
-      completedLessonsCount: u.completedLessons ? u.completedLessons.length : 0,
-      status: u.status || 'offline',
-      currentActivity: u.currentActivity || '',
-      registeredAt: u.createdAt ? new Date(u.createdAt).toISOString() : new Date().toISOString(),
-      lastActive: u.lastActive ? new Date(u.lastActive).toISOString() : new Date().toISOString(),
-    })),
-  };
-
-  try {
-    const response = await fetch(webhookUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-      redirect: 'follow',
-    });
-
-    if (response.ok) {
-      return {
-        success: true,
-        message: `Successfully synchronized ${users.length} student records to Google Sheet.`,
-        statusCode: response.status,
-      };
-    } else {
-      const errorText = await response.text();
-      return {
-        success: false,
-        message: `Bulk sync failed (${response.status}): ${errorText}`,
-        statusCode: response.status,
-      };
-    }
-  } catch (err: any) {
-    return {
-      success: false,
-      message: `Failed to reach Google Sheet webhook: ${err.message}`,
-    };
-  }
-}
+export const syncBatchToGoogleSheet = (users: IUser[]) =>
+  send({ action: 'SYNC_ALL', users: users.map(rosterRow) });

@@ -99,12 +99,12 @@ export const DSA_ROADMAP: LearningPath = {
       prerequisites: ['dsa-g5'],
       items: [
         { id: 'dsa-g6-i1', type: 'lesson', referenceId: 'cse205-u3-t1', order: 1, isRequired: true },
-        { id: 'dsa-g6-i2', type: 'visualization', referenceId: 'stack-operations', order: 2, isRequired: false },
+        { id: 'dsa-g6-i2', type: 'visualization', referenceId: 'stack-ops', order: 2, isRequired: false },
         { id: 'dsa-g6-i3', type: 'problem', referenceId: 'p-dsa-stack-valid-parens-1', order: 3, isRequired: true },
         { id: 'dsa-g6-i4', type: 'lesson', referenceId: 'cse205-u3-t2', order: 4, isRequired: true },
         { id: 'dsa-g6-i5', type: 'problem', referenceId: 'p-dsa-stack-postfix-1', order: 5, isRequired: true },
         { id: 'dsa-g6-i6', type: 'lesson', referenceId: 'cse205-u3-t3', order: 6, isRequired: true },
-        { id: 'dsa-g6-i7', type: 'visualization', referenceId: 'queue-operations', order: 7, isRequired: false },
+        { id: 'dsa-g6-i7', type: 'visualization', referenceId: 'queue-ops', order: 7, isRequired: false },
         { id: 'dsa-g6-i8', type: 'problem', referenceId: 'p-dsa-queue-1', order: 8, isRequired: true },
         { id: 'dsa-g6-i9', type: 'lesson', referenceId: 'cse205-u3-t4', order: 9, isRequired: true },
       ],
@@ -118,7 +118,7 @@ export const DSA_ROADMAP: LearningPath = {
       prerequisites: ['dsa-g6'],
       items: [
         { id: 'dsa-g7-i1', type: 'lesson', referenceId: 'cse205-u4-t1', order: 1, isRequired: true },
-        { id: 'dsa-g7-i2', type: 'visualization', referenceId: 'hanoi', order: 2, isRequired: false },
+        { id: 'dsa-g7-i2', type: 'visualization', referenceId: 'tower-of-hanoi', order: 2, isRequired: false },
       ],
     },
     {
@@ -132,7 +132,7 @@ export const DSA_ROADMAP: LearningPath = {
         { id: 'dsa-g8-i1', type: 'lesson', referenceId: 'cse205-u4-t2', order: 1, isRequired: true },
         { id: 'dsa-g8-i2', type: 'problem', referenceId: 'p-dsa-tree-traversal-1', order: 2, isRequired: true },
         { id: 'dsa-g8-i3', type: 'lesson', referenceId: 'cse205-u4-t3', order: 3, isRequired: true },
-        { id: 'dsa-g8-i4', type: 'visualization', referenceId: 'bst-insert', order: 4, isRequired: false },
+        { id: 'dsa-g8-i4', type: 'visualization', referenceId: 'bst', order: 4, isRequired: false },
         { id: 'dsa-g8-i5', type: 'problem', referenceId: 'p-dsa-bst-insert-1', order: 5, isRequired: true },
         { id: 'dsa-g8-i6', type: 'problem', referenceId: 'p-dsa-bst-validate-1', order: 6, isRequired: true },
       ],
@@ -327,7 +327,7 @@ export const CPP_PATH: LearningPath = {
         { id: 'cpp-g8-i1', type: 'lesson', referenceId: 'cse202-u4-t3', order: 1, isRequired: true },
         { id: 'cpp-g8-i2', type: 'problem', referenceId: 'p-cpp-inheritance-1', order: 2, isRequired: true },
         { id: 'cpp-g8-i3', type: 'lesson', referenceId: 'cse202-u4-t4', order: 3, isRequired: true },
-        { id: 'cpp-g8-i4', type: 'lesson', referenceId: 'cse202-u4-t5', order: 4, isRequired: true },
+        { id: 'cpp-g8-i4', type: 'problem', referenceId: 'p-cpp-diamond-problem-1', order: 4, isRequired: true },
       ],
     },
     {

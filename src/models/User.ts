@@ -123,3 +123,44 @@ UserSchema.methods.toJSON = function () {
 // Next.js hot-reload model check
 export const User: Model<IUser> =
   (mongoose.models && mongoose.models.User) || mongoose.model<IUser>('User', UserSchema);
+
+// Account and faculty edits share a narrow allowlist. Role and password are
+// managed by separate flows and cannot be changed through a profile update.
+export function applyProfileUpdates(student: IUser, value: unknown, byFaculty = false): boolean {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
+  const fields = value as Record<string, unknown>;
+  const limits = { name: 100, email: 254, registrationNumber: 30, batch: 150, university: 180 };
+  for (const key of Object.keys(limits) as Array<keyof typeof limits>) {
+    const field = fields[key];
+    if (field === undefined) continue;
+    if (typeof field !== 'string' || field.length > limits[key]) return false;
+    if (['name', 'registrationNumber', 'email'].includes(key) && !field.trim()) return false;
+    if (key === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(field.trim())) return false;
+    student[key] = key === 'registrationNumber' ? field.trim().toUpperCase() : field.trim();
+  }
+  if (fields.track !== undefined) {
+    if (fields.track !== 'global' && fields.track !== 'lpu') return false;
+    student.track = fields.track;
+  }
+  if (fields.semester !== undefined) {
+    const semester = fields.semester;
+    if (typeof semester !== 'number' || !Number.isInteger(semester) || semester < 1 || semester > 20) return false;
+    student.semester = semester;
+  }
+  if (byFaculty) {
+    const { approvalStatus, status, currentActivity } = fields;
+    if (approvalStatus !== undefined) {
+      if (approvalStatus !== 'approved' && approvalStatus !== 'pending' && approvalStatus !== 'disapproved') return false;
+      student.approvalStatus = approvalStatus;
+    }
+    if (status !== undefined) {
+      if (status !== 'online' && status !== 'idle' && status !== 'offline') return false;
+      student.status = status;
+    }
+    if (currentActivity !== undefined) {
+      if (typeof currentActivity !== 'string' || currentActivity.length > 300) return false;
+      student.currentActivity = currentActivity.trim();
+    }
+  }
+  return true;
+}

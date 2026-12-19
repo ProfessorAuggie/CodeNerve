@@ -1,0 +1,143 @@
+"""Public route smoke checks and offline-only simulations for the student workflow."""
+import sys
+from shutil import which
+from urllib.parse import urlparse
+from playwright.sync_api import sync_playwright, expect
+
+BASE = (sys.argv[1] if len(sys.argv)>1 else 'http://127.0.0.1:3000').rstrip('/')
+expect.set_options(timeout=12000)
+
+
+def browser_checks(browser):
+    errors = []
+    context = browser.new_context(viewport=dict(width=1400, height=900), color_scheme='light', reduced_motion='reduce')
+    p = context.new_page()
+    p.on('pageerror', lambda exc: errors.append(str(exc)))
+    p.on('console', lambda msg: errors.append(msg.text) if msg.type=='error' else None)
+    p.on('response', lambda res: errors.append(str(res.status) + ' ' + res.url) if res.status>=400 else None)
+    locate = p.locator
+    p.goto(BASE+'/')
+    expect(locate('.cn-topics a')).to_have_count(12)
+    expect(locate('.cn-brand small')).to_have_text('By Vaibhav Kushwaha')
+    expect(locate('.cn-search [role=status]')).to_contain_text('12 < 28')
+    p.click('[aria-label="Next step"]')
+    expect(locate('.cn-search [role=status]')).to_contain_text('Found at index 5')
+    p.select_option('[aria-label="Search target"]','34')
+    p.click('[aria-label="Play"]')
+    expect(locate('.cn-search [role=status]')).to_contain_text('Found at index 6')
+    p.click('[aria-label="Restart search"]')
+    expect(locate('.cn-search [role=status]')).to_contain_text('Step 1 of 3')
+    p.click('.cn-tabs button:last-child')
+    p.click('[aria-label="Next code step"]')
+    expect(locate('.cn-explanation')).to_contain_text('Step 2')
+    p.click('[aria-label="List view"]')
+    expect(locate('.cn-list')).to_be_visible()
+    p.click('[aria-label="Grid view"]')
+    p.click('[aria-label="Toggle theme"]')
+    p.reload()
+    expect(locate('html')).to_have_class('dark')
+    p.click('a[href="/problems?topic=arrays"]')
+    expect(locate('select[aria-label=Topic]')).to_have_value('arrays')
+    expect(locate('.pc-meta')).to_contain_text('36 problems')
+    locate('.pc-problem').first.click()
+    expect(locate('dialog.pc-dialog')).to_be_visible()
+    p.keyboard.press('Escape')
+    locate('.pc-save button').first.click()
+    expect(locate('.account-dialog')).to_be_visible()
+    p.keyboard.press('Escape')
+    p.get_by_text('Clear filters',exact=True).click()
+    expect(locate('.pc-meta')).to_contain_text('282 problems')
+    p.click('[aria-label="Next page"]')
+    expect(locate('.pc-table')).to_have_attribute('aria-label','Problems, page 2 of 12')
+    locate('input[type=search]').fill('binary search')
+    expect(locate('.pc-problem').first).to_be_visible()
+    p.goto(BASE+'/problems?problem=p-cpp-io-1')
+    expect(locate('.pc-dialog')).to_be_visible()
+    p.keyboard.press('Escape')
+    print('Home, binary search, C++ walkthroughs, topic and problem links, pagination and guest prompts passed.')
+    p.goto(BASE+'/roadmap')
+    locate('.cm-node').first.click()
+    expect(locate('dialog[open]').first).to_be_visible()
+    p.keyboard.press('Escape')
+    p.select_option('[aria-label="Study track"]','lpu')
+    expect(locate('main h1')).to_have_text('LPU study portal')
+    p.click('.cn-nav a[href="/problems"]')
+    expect(locate('.pc-meta')).to_contain_text('289 problems')
+    p.goto(BASE+'/syllabus?subject=cse205&unit=3')
+    expect(locate('#ac-unit-3')).to_have_attribute('aria-expanded','true')
+    p.goto(BASE+'/dashboard')
+    expect(locate('.pc-week li')).to_have_count(7)
+    p.set_viewport_size(dict(width=360,height=780))
+    p.click('[aria-label="Open menu"]')
+    expect(locate('.cn-nav')).to_be_visible()
+    p.keyboard.press('Escape')
+    expect(locate('[aria-label="Open menu"]')).to_be_focused()
+    p.click('[aria-label="Open menu"]')
+    p.click('.cn-nav a[href="/"]')
+    expect(locate('.cn-topics a')).to_have_count(12)
+    for width in [320,375,768,1024,1101,1280]:
+        p.set_viewport_size(dict(width=width,height=840))
+        assert p.evaluate('document.documentElement.scrollWidth <= innerWidth+1'),width
+    assert not errors, errors[:6]
+    print('Roadmaps, track selection, syllabus links, dashboard and mobile layout passed.')
+    context.close()
+
+
+def simulated_account(browser):
+    # Never make real account calls. Keep this test restricted to local preview builds.
+    if urlparse(BASE).hostname not in ('127.0.0.1','localhost'):
+        return
+    ctx = browser.new_context(reduced_motion='reduce')
+    student = dict(_id='test-student',name='Sample Learner',role='student',email='test@example.invalid',
+                   registrationNumber='demo001',approvalStatus='approved',track='global')
+    accepted = False
+
+    def mock(route):
+        if accepted and route.request.url.endswith(('/auth/login','/auth/me')):
+            return route.fulfill(json=dict(success=True,user=student,token='test-session'))
+        return route.fulfill(status=503,json=dict(success=False,message='Sign-in is unavailable.'))
+
+    ctx.route('**/api/**',mock)
+    p = ctx.new_page()
+    p.goto(BASE+'/login')
+    p.fill('input[name=identifier]',student['email'])
+    p.fill('input[name=password]','example-only')
+    p.click('form [type=submit]')
+    expect(p.locator('form [role=alert]')).to_contain_text('unavailable')
+    expect(p.locator('.cn-signin')).to_be_visible()
+    accepted = True
+    p.click('form [type=submit]')
+    expect(p.locator('.pc-profile h2')).to_have_text(student['name'])
+    p.click('.cn-nav a[href="/problems"]')
+    p.locator('.pc-status button').first.click()
+    p.locator('.pc-save button').first.click()
+    p.locator('.pc-problem').first.click()
+    p.fill('.pc-dialog textarea','Review the empty case.')
+    p.get_by_text('Save notes', exact=True).click()
+    p.keyboard.press('Escape')
+    p.reload()
+    expect(p.locator('.pc-status button').first).to_have_attribute('data-status','SOLVED')
+    expect(p.locator('.pc-save button').first).to_have_attribute('aria-pressed','true')
+    p.locator('.pc-problem').first.click()
+    expect(p.locator('.pc-dialog textarea')).to_have_value('Review the empty case.')
+    p.keyboard.press('Escape')
+    p.click('.cn-nav a[href="/dashboard"]')
+    expect(p.locator('.pc-ring span')).to_have_text('1 / 282')
+    p.get_by_text('Reset progress',exact=True).click()
+    p.get_by_text('Cancel',exact=True).click()
+    expect(p.locator('.pc-ring span')).to_have_text('1 / 282')
+    p.get_by_text('Reset progress',exact=True).click()
+    p.get_by_text('Confirm reset',exact=True).click()
+    expect(p.locator('.pc-ring span')).to_have_text('0 / 282')
+    p.click('.cn-logout')
+    expect(p.locator('.cn-signin')).to_be_visible()
+    print('Simulated sign-in failure, success, notes, bookmarks, saved progress, reset and sign-out passed.')
+    ctx.close()
+
+
+if __name__=='__main__':
+    with sync_playwright() as pw:
+        browser=pw.chromium.launch(executable_path=which('chromium') or which('google-chrome'))
+        browser_checks(browser)
+        simulated_account(browser)
+        browser.close()

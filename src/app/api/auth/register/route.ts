@@ -6,7 +6,7 @@ import { User } from '@/models/User';
 import { syncUserToGoogleSheet } from '@/lib/googleSheets';
 import { checkRateLimit } from '@/lib/rateLimit';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'codenerve_super_secret_jwt_key_2026_change_in_production';
+import { serviceError, signingKey, unavailable, verifyAuth } from '@/lib/serverAuth';
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export async function POST(req: Request) {
@@ -26,9 +26,15 @@ export async function POST(req: Request) {
       );
     }
 
-    await connectDB();
-    const body = await req.json();
+    const body = await req.json() ?? {};
     const { name, email, password, registrationNumber, track, batch } = body;
+
+    if (body.byFaculty) {
+      const auth = await verifyAuth(req, ['admin', 'teacher']);
+      if (!auth.authenticated) {
+        return NextResponse.json({ success: false, message: auth.message }, { status: auth.status });
+      }
+    }
 
     // 2. Input Validation
     if (!name || typeof name !== 'string' || !name.trim()) {
@@ -43,7 +49,7 @@ export async function POST(req: Request) {
     }
 
     const cleanEmail = email.trim().toLowerCase();
-    if (!EMAIL_REGEX.test(cleanEmail)) {
+    if (cleanEmail.length > 254 || !EMAIL_REGEX.test(cleanEmail)) {
       return NextResponse.json({ success: false, message: 'Please enter a valid email address.' }, { status: 400 });
     }
 
@@ -53,8 +59,8 @@ export async function POST(req: Request) {
     if (password.length < 6) {
       return NextResponse.json({ success: false, message: 'Password must be at least 6 characters long.' }, { status: 400 });
     }
-    if (password.length > 128) {
-      return NextResponse.json({ success: false, message: 'Password cannot exceed 128 characters.' }, { status: 400 });
+    if (Buffer.byteLength(password) > 72) {
+      return NextResponse.json({ success: false, message: 'Password cannot exceed 72 UTF-8 bytes.' }, { status: 400 });
     }
 
     if (!registrationNumber || typeof registrationNumber !== 'string' || !registrationNumber.trim()) {
@@ -65,6 +71,14 @@ export async function POST(req: Request) {
     if (cleanReg.length > 30) {
       return NextResponse.json({ success: false, message: 'Registration number cannot exceed 30 characters.' }, { status: 400 });
     }
+
+    if (batch !== undefined && (typeof batch !== 'string' || batch.length > 150)) {
+      return NextResponse.json({ success: false, message: 'Please check your batch name.' }, { status: 400 });
+    }
+
+    const key = signingKey();
+    if (!key || !process.env.MONGODB_URI) return unavailable();
+    await connectDB();
 
     // 3. Duplicate Check
     const existing = await User.findOne({
@@ -95,24 +109,26 @@ export async function POST(req: Request) {
       password: hashedPassword,
       registrationNumber: cleanReg,
       track: track === 'lpu' ? 'lpu' : 'global',
-      batch: batch || 'Computer Science & Engineering',
+      batch: batch?.trim() || 'Computer Science & Engineering',
       university: track === 'lpu' ? 'Lovely Professional University (LPU)' : 'Global Student Cohort',
       approvalStatus: 'approved',
-      status: 'online',
-      currentActivity: 'Registered and active on CodeNerve',
+      status: body.byFaculty ? 'offline' : 'online',
+      currentActivity: body.byFaculty ? 'Registered by faculty' : 'Registered and active on CodeNerve',
     });
 
     await newUser.save();
 
     // 6. Google Sheets Sync in background
-    syncUserToGoogleSheet(newUser).catch((err) => {
-      console.error('Background Google Sheets sync error during registration:', err);
-    });
+    void syncUserToGoogleSheet(newUser);
+
+    if (body.byFaculty) {
+      return NextResponse.json({ success: true, user: newUser.toJSON() }, { status: 201 });
+    }
 
     // 7. Generate JWT Token
     const token = jwt.sign(
       { userId: newUser._id.toString(), role: newUser.role },
-      JWT_SECRET,
+      key,
       { expiresIn: '7d' }
     );
 
@@ -125,11 +141,7 @@ export async function POST(req: Request) {
       },
       { status: 201 }
     );
-  } catch (err: any) {
-    console.error('Register API error:', err);
-    return NextResponse.json(
-      { success: false, message: err.message || 'Server error creating account.' },
-      { status: 500 }
-    );
+  } catch (error) {
+    return serviceError(error);
   }
 }

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { connectDB } from '@/lib/db';
 import { User } from '@/models/User';
-import { verifyAuth } from '@/lib/serverAuth';
+import { verifyAuth, serviceError } from '@/lib/serverAuth';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,9 +23,8 @@ export async function GET(req: Request) {
       success: true,
       count: students.length,
       students: students.map((s) => s.toJSON()),
-    });
-  } catch (err: any) {
-    console.error('Error fetching students:', err);
-    return NextResponse.json({ success: false, message: err.message || 'Server error' }, { status: 500 });
+    }, { headers: { 'Cache-Control': 'private, no-store' } });
+  } catch (error) {
+    return serviceError(error);
   }
 }

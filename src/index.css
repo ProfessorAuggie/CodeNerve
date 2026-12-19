@@ -1,120 +1,36 @@
-/* ───── Google Fonts ───── */
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Outfit:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
-
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
-/* ───── CSS Custom Properties: Light Theme (default) ───── */
 :root {
-  --surface-0: #f8fafc;
-  --surface-1: #ffffff;
-  --surface-2: #f1f5f9;
-  --surface-3: #e2e8f0;
-  --border-color: #cbd5e1;
-  --border-subtle: #e2e8f0;
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
-  --glow-brand: rgba(79, 107, 235, 0.08);
-  --glow-emerald: rgba(16, 185, 129, 0.06);
   color-scheme: light;
+  --page:#f4f6fe; --paper:#fff; --soft:#eef1fc; --line:#dce2f3; --edge:#cbd3e9;
+  --ink:#172044; --muted:#435075; --quiet:#586688; --accent:#5046df; --primary:#5046df; --mint:#007b70;
+  --wash:#e8e9ff; --lift:0 4px 14px -8px #20296125,0 1px 2px #20296105;
+  --glow-brand:#5046df18; --glow-emerald:#06bca710;
+  --surface-0:var(--page); --surface-1:var(--paper); --surface-2:var(--soft); --surface-3:var(--line);
+  --border-color:var(--edge); --border-subtle:var(--line); --text-primary:var(--ink);
+  --text-secondary:var(--muted); --text-muted:var(--quiet);
+  --shell:1240px; --gutter:clamp(16px,4vw,60px);
 }
-
-/* ───── Dark Theme ───── */
-.dark,
 html.dark {
-  --surface-0: #0a0b0f;
-  --surface-1: #111318;
-  --surface-2: #1a1d24;
-  --surface-3: #22262f;
-  --border-color: #2a2e38;
-  --border-subtle: #1e2129;
-  --text-primary: #f0f2f5;
-  --text-secondary: #a0a8b8;
-  --text-muted: #636b7e;
-  --glow-brand: rgba(79, 107, 235, 0.15);
-  --glow-emerald: rgba(16, 185, 129, 0.12);
-  color-scheme: dark;
+  color-scheme:dark;
+  --page:#0b1023; --paper:#151d36; --soft:#202c4d; --line:#2e3b5d; --edge:#435077;
+  --ink:#f1f5ff; --muted:#cad4f2; --quiet:#a8b6de; --accent:#aaa6ff; --primary:#574de4; --mint:#64e4ce;
+  --wash:#302f68; --lift:0 4px 18px -10px #0006;
+  --glow-brand:#6c61ef22; --glow-emerald:#06bca71a;
 }
+html {scroll-padding-top:76px; background:var(--page)}
+body {background:var(--page);color:var(--ink);min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+#cn-main {flex:1;min-width:0}
+a,button,select,summary {touch-action:manipulation}
+button:disabled {cursor:default}
+::selection {background:#8983fc52;color:inherit}
+:focus-visible {outline:3px solid var(--accent);outline-offset:3px}
+.cn-wrap {width:min(var(--shell), 100% - 2 * var(--gutter));margin-inline:auto}
+.cn-skip {position:fixed;top:6px;left:6px;transform:translateY(-160%);z-index:500;background:var(--paper);padding:10px}
+.cn-skip:focus {transform:none}
 
-/* Explicit .light class override */
-.light,
-html.light {
-  --surface-0: #f8fafc;
-  --surface-1: #ffffff;
-  --surface-2: #f1f5f9;
-  --surface-3: #e2e8f0;
-  --border-color: #cbd5e1;
-  --border-subtle: #e2e8f0;
-  --text-primary: #0f172a;
-  --text-secondary: #475569;
-  --text-muted: #64748b;
-  --glow-brand: rgba(79, 107, 235, 0.08);
-  --glow-emerald: rgba(16, 185, 129, 0.06);
-  color-scheme: light;
-}
-
-/* ───── Global Resets ───── */
-*, *::before, *::after {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
-html {
-  font-family: 'Inter', system-ui, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  scroll-behavior: smooth;
-}
-
-body {
-  background-color: var(--surface-0);
-  color: var(--text-primary);
-  line-height: 1.6;
-  min-height: 100vh;
-}
-
-/* ───── Scrollbar Styling ───── */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: var(--border-color);
-  border-radius: 3px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background: var(--text-muted);
-}
-
-/* ───── Selection ───── */
-::selection {
-  background-color: rgba(79, 107, 235, 0.25);
-  color: #0f172a;
-}
-
-.dark ::selection,
-html.dark ::selection {
-  background-color: rgba(79, 107, 235, 0.35);
-  color: #f0f2f5;
-}
-
-/* ───── Focus Styles ───── */
-:focus-visible {
-  outline: 2px solid #4f6beb;
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-
-/* ───── Utility Classes ───── */
 @layer components {
   .glass-card {
     @apply rounded-xl border border-border bg-surface-1/80 backdrop-blur-md;

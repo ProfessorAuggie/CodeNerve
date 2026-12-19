@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { connectDB } from '@/lib/db';
 import { User } from '@/models/User';
 import { syncBatchToGoogleSheet } from '@/lib/googleSheets';
-import { verifyAuth } from '@/lib/serverAuth';
+import { verifyAuth, serviceError } from '@/lib/serverAuth';
 
 export async function POST(req: Request) {
   try {
@@ -20,8 +20,7 @@ export async function POST(req: Request) {
     const result = await syncBatchToGoogleSheet(students);
 
     return NextResponse.json(result);
-  } catch (err: any) {
-    console.error('Error syncing Google Sheet batch:', err);
-    return NextResponse.json({ success: false, message: err.message || 'Server error' }, { status: 500 });
+  } catch (error) {
+    return serviceError(error);
   }
 }

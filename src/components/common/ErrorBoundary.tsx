@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import React, { Component, type ErrorInfo, type ReactNode } from 'react';
 import { AlertTriangle, RotateCcw, Home, LayoutDashboard, ChevronDown, ChevronUp } from 'lucide-react';
 
@@ -92,21 +93,21 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                 <span>Try Again</span>
               </button>
 
-              <a
+              <Link
                 href="/dashboard"
                 className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs border border-slate-700 transition"
               >
                 <LayoutDashboard className="h-4 w-4" />
                 <span>Dashboard</span>
-              </a>
+              </Link>
 
-              <a
+              <Link
                 href="/"
                 className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-slate-300 font-semibold text-xs border border-slate-800 transition"
               >
                 <Home className="h-4 w-4" />
                 <span>Home</span>
-              </a>
+              </Link>
             </div>
 
             {/* Development Mode Diagnostics */}

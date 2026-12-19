@@ -3,8 +3,11 @@ import { VISUALIZER_MAPPINGS } from '../data/visualizers';
 import { LESSONS } from '../data/lessons';
 import { SUBJECTS } from '../data/syllabus';
 import { DSA_ROADMAP, CPP_PATH } from '../data/learningPaths';
-import { CSE205_NODES, CSE202_NODES } from '../components/roadmap/LpuAcademicGraph';
-import { GRAPH_NODES } from '../components/roadmap/DsaDependencyGraph';
+import {
+  CSE205_NODES, CSE202_NODES, GRAPH_NODES, CSE205_EDGES, CSE202_EDGES, GRAPH_EDGES,
+} from '../data/graphNodes';
+import { WHIMSICAL_DSA_TREE, type WhimsicalTreeNode } from '../data/whimsicalDsaTreeData';
+import { APP_CONFIG } from '../lib/config';
 import { GLOBAL_DSA_PATTERNS, LPU_ACADEMIC_PATTERNS } from '../data/dsaPatternsData';
 
 export interface ValidationResult {
@@ -44,29 +47,25 @@ export function validateReferences(): ValidationResult {
   const validProblemIds = new Set(problemIdCounts.keys());
 
   // 2. Check Problem URLs, Platforms, and Domain Consistency
-  const validPlatforms = new Set(['leetcode', 'geeksforgeeks', 'codechef', 'codeforces', 'hackerrank', 'hackerearth']);
   const validDifficulties = new Set(['easy', 'medium', 'hard']);
+  const unitIds = new Set(SUBJECTS.flatMap(s => s.units.map(u => u.id)));
+  const pathIds = new Set([DSA_ROADMAP.id, CPP_PATH.id]);
 
   for (const prob of PROBLEMS) {
-    if (!prob.externalUrl || !prob.externalUrl.startsWith('https://')) {
-      errors.push(`Problem "${prob.id}" (${prob.title}) has invalid or missing externalUrl: "${prob.externalUrl}".`);
+    const platform = APP_CONFIG.platforms[prob.platform];
+    const url = URL.parse(prob.externalUrl);
+    if (!platform || !url || url.protocol !== 'https:' || url.username || url.password ||
+        (url.hostname !== platform.domain && !url.hostname.endsWith('.' + platform.domain))) {
+      errors.push(`Problem ${prob.id} has an invalid ${prob.platform} destination: ${prob.externalUrl}`);
     }
-
-    if (!validPlatforms.has(prob.platform)) {
-      errors.push(`Problem "${prob.id}" has unsupported platform: "${prob.platform}".`);
-    }
-
     if (!validDifficulties.has(prob.difficulty)) {
-      errors.push(`Problem "${prob.id}" has invalid difficulty: "${prob.difficulty}".`);
+      errors.push(`Problem ${prob.id} has invalid difficulty ${prob.difficulty}.`);
     }
-
-    // Platform domain consistency validation
-    if (prob.platform === 'leetcode' && !prob.externalUrl.includes('leetcode.com')) {
-      errors.push(`Problem "${prob.id}" platform is "leetcode" but URL does not match domain: "${prob.externalUrl}".`);
-    } else if (prob.platform === 'geeksforgeeks' && !prob.externalUrl.includes('geeksforgeeks.org')) {
-      errors.push(`Problem "${prob.id}" platform is "geeksforgeeks" but URL does not match domain: "${prob.externalUrl}".`);
-    } else if (prob.platform === 'hackerrank' && !prob.externalUrl.includes('hackerrank.com')) {
-      errors.push(`Problem "${prob.id}" platform is "hackerrank" but URL does not match domain: "${prob.externalUrl}".`);
+    for (const id of prob.syllabusUnitIds) {
+      if (!unitIds.has(id)) errors.push(`Problem ${prob.id} references missing unit ${id}.`);
+    }
+    for (const id of prob.learningPathIds) {
+      if (!pathIds.has(id)) errors.push(`Problem ${prob.id} references missing path ${id}.`);
     }
   }
 
@@ -92,6 +91,8 @@ export function validateReferences(): ValidationResult {
     for (const unit of subject.units) {
       for (const topic of unit.topics) {
         totalTopics++;
+        if (validTopicIds.has(topic.id)) errors.push(`Duplicate topic ID ${topic.id}.`);
+        if (topic.unitId !== unit.id) errors.push(`Topic ${topic.id} references the wrong unit.`);
         validTopicIds.add(topic.id);
         if (topic.problemIds) {
           for (const pId of topic.problemIds) {
@@ -108,16 +109,26 @@ export function validateReferences(): ValidationResult {
   for (const lesson of LESSONS) {
     for (const tId of lesson.topicIds) {
       if (!validTopicIds.has(tId)) {
-        warnings.push(`Lesson "${lesson.id}" maps to topicId "${tId}" which is not found in SUBJECTS syllabus.`);
+        errors.push(`Lesson "${lesson.id}" maps to topicId "${tId}" which is not found in SUBJECTS syllabus.`);
       }
     }
   }
 
   // 7. Check Learning Paths (DSA_ROADMAP & CPP_PATH)
+  const registeredAlgoIds = new Set(VISUALIZER_MAPPINGS.map(v => v.algorithmId));
   const paths = [DSA_ROADMAP, CPP_PATH];
   for (const path of paths) {
     for (const group of path.groups) {
+      for (const id of group.prerequisites ?? []) {
+        if (!path.groups.some(g => g.id === id)) errors.push(`Missing prerequisite ${id} for ${group.id}.`);
+      }
       for (const item of group.items) {
+        if (item.type === 'lesson' && !validTopicIds.has(item.referenceId)) {
+          errors.push(`Learning path item ${item.id} references missing topic ${item.referenceId}.`);
+        }
+        if (item.type === 'visualization' && !registeredAlgoIds.has(item.referenceId)) {
+          errors.push(`Learning path item ${item.id} references missing visualizer ${item.referenceId}.`);
+        }
         if (item.type === 'problem' && !validProblemIds.has(item.referenceId)) {
           errors.push(`Learning Path "${path.id}" group "${group.id}" references non-existent problem ID: "${item.referenceId}".`);
         }
@@ -136,7 +147,15 @@ export function validateReferences(): ValidationResult {
   }
 
   // 9. Check Registered Visualizer IDs
-  const registeredAlgoIds = new Set(VISUALIZER_MAPPINGS.map((v) => v.algorithmId));
+  if (registeredAlgoIds.size !== VISUALIZER_MAPPINGS.length ||
+      new Set(VISUALIZER_MAPPINGS.map(v => v.id)).size !== VISUALIZER_MAPPINGS.length) {
+    errors.push('Duplicate visualizer or algorithm ID.');
+  }
+  for (const mapping of VISUALIZER_MAPPINGS) {
+    for (const id of mapping.topicIds) {
+      if (!validTopicIds.has(id)) errors.push(`Visualizer ${mapping.id} references missing topic ${id}.`);
+    }
+  }
 
   // Check LPU Nodes visualizer IDs
   for (const node of allLpuNodes) {
@@ -184,6 +203,25 @@ export function validateReferences(): ValidationResult {
           errors.push(`Mind Map Pattern "${pat.id}" references unregistered visualizerId: "${pat.visualizerId}".`);
         }
       }
+    }
+  }
+
+  function checkBranches(nodes: WhimsicalTreeNode[]) {
+    for (const node of nodes) {
+      for (const id of node.problemIds ?? []) {
+        if (!validProblemIds.has(id)) errors.push(`Pattern ${node.id} references missing problem ${id}.`);
+      }
+      if (node.children) checkBranches(node.children);
+    }
+  }
+  checkBranches(WHIMSICAL_DSA_TREE);
+  for (const [nodes, edges] of [
+    [GRAPH_NODES, GRAPH_EDGES], [CSE202_NODES, CSE202_EDGES], [CSE205_NODES, CSE205_EDGES],
+  ] as const) {
+    const ids = new Set(nodes.map(n => n.id));
+    if (ids.size !== nodes.length) errors.push('Duplicate roadmap node ID.');
+    for (const { from, to } of edges) {
+      if (!ids.has(from) || !ids.has(to)) errors.push(`Broken roadmap edge ${from} to ${to}.`);
     }
   }
 

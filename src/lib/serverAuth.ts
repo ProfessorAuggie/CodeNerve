@@ -1,92 +1,94 @@
 import jwt from 'jsonwebtoken';
+import { NextResponse } from 'next/server';
 import { connectDB } from './db';
-import { User } from '@/models/User';
+import { User, type IUser } from '@/models/User';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'codenerve_super_secret_jwt_key_2026_change_in_production';
+export const faculty = {
+  id: 'admin-001',
+  name: 'Faculty admin',
+  email: '',
+  role: 'admin',
+  batch: 'CSE Faculty',
+  university: 'Lovely Professional University (LPU)',
+} as const;
+
+// Unset secrets and the public example from older builds must never sign sessions.
+export function signingKey() {
+  const secret = process.env.JWT_SECRET?.trim();
+  return secret && !secret.startsWith('codenerve_super_secret_jwt_key_') ? secret : null;
+}
+
+export function facultyPasscode() {
+  const code = process.env.ADMIN_PASSCODE?.trim();
+  return code && !/^(admin(123)?|faculty|codenerve)$/i.test(code) ? code : null;
+}
+
+export function unavailable() {
+  return NextResponse.json(
+    { success: false, message: 'Sign-in is unavailable. Please contact the site administrator.' },
+    { status: 503 }
+  );
+}
+
+export function serviceError(error: unknown) {
+  if (error instanceof SyntaxError) {
+    return NextResponse.json({ success: false, message: 'Invalid request.' }, { status: 400 });
+  }
+  if (error && typeof error === 'object' && 'code' in error && error.code === 11000) {
+    return NextResponse.json({ success: false, message: 'This email or registration number is already in use.' }, { status: 409 });
+  }
+  return NextResponse.json(
+    { success: false, message: 'The account service is unavailable. Please try again later.' },
+    { status: 503 }
+  );
+}
 
 export interface AuthSession {
   userId: string;
   role: 'student' | 'admin' | 'teacher';
-  user?: any;
+  user?: IUser;
 }
 
-export interface AuthVerificationResult {
-  authenticated: boolean;
-  status?: number;
-  message?: string;
-  session?: AuthSession;
-}
+export type AuthVerificationResult =
+  | { authenticated: true; session: AuthSession }
+  | { authenticated: false; status: number; message: string };
 
-/**
- * Validates the Authorization Bearer JWT token from an incoming Next.js Request.
- * Optionally enforces required user roles (e.g., ['admin', 'teacher']).
- */
 export async function verifyAuth(
   req: Request,
-  allowedRoles?: ('student' | 'admin' | 'teacher')[]
+  allowedRoles?: AuthSession['role'][]
 ): Promise<AuthVerificationResult> {
-  const authHeader = req.headers.get('authorization');
-  const token = authHeader && authHeader.startsWith('Bearer ') ? authHeader.split(' ')[1] : null;
+  const token = req.headers.get('authorization')?.match(/^Bearer (\S+)$/i)?.[1];
+  const denied = { authenticated: false, status: 401, message: 'Please sign in again.' } as const;
+  const forbidden = { authenticated: false, status: 403, message: 'This account does not have access.' } as const;
+  const offline = { authenticated: false, status: 503, message: 'Sign-in is unavailable. Please contact the site administrator.' } as const;
+  if (!token) return denied;
+  const key = signingKey();
+  if (!key) return offline;
+  let claims: jwt.JwtPayload | string;
+  try {
+    claims = jwt.verify(token, key, { algorithms: ['HS256'] });
+  } catch {
+    return denied;
+  }
+  if (typeof claims === 'string' || typeof claims.exp !== 'number') return denied;
+  const { userId, role } = claims;
+  if (typeof userId !== 'string' || !['admin', 'teacher', 'student'].includes(role)) return denied;
+  if (allowedRoles && !allowedRoles.includes(role)) return forbidden;
 
-  if (!token) {
-    return {
-      authenticated: false,
-      status: 401,
-      message: 'Access denied: Authentication token required in Authorization header.',
-    };
+  // Only the passcode endpoint may create the faculty session. Sessions made by
+  // older versions with a built-in passcode require a fresh sign-in.
+  if (role === 'admin' && userId === faculty.id) {
+    if (claims.aud !== 'codenerve-faculty' || !facultyPasscode()) return denied;
+    return { authenticated: true, session: { userId, role } };
   }
 
+  if (!/^[a-f\d]{24}$/i.test(userId)) return denied;
   try {
-    const decoded = jwt.verify(token, JWT_SECRET) as {
-      userId: string;
-      role: 'student' | 'admin' | 'teacher';
-    };
-
-    // Role check if specified
-    if (allowedRoles && allowedRoles.length > 0 && !allowedRoles.includes(decoded.role)) {
-      return {
-        authenticated: false,
-        status: 403,
-        message: `Forbidden: This resource requires one of [${allowedRoles.join(', ')}] permissions.`,
-      };
-    }
-
-    // If it's a synthetic or static admin account
-    if (decoded.role === 'admin' && decoded.userId.startsWith('admin-')) {
-      return {
-        authenticated: true,
-        session: {
-          userId: decoded.userId,
-          role: decoded.role,
-        },
-      };
-    }
-
-    // Otherwise, verify user existence in MongoDB
     await connectDB();
-    const user = await User.findById(decoded.userId);
-
-    if (!user) {
-      return {
-        authenticated: false,
-        status: 404,
-        message: 'Account associated with token no longer exists.',
-      };
-    }
-
-    return {
-      authenticated: true,
-      session: {
-        userId: user._id.toString(),
-        role: user.role,
-        user,
-      },
-    };
-  } catch (err: any) {
-    return {
-      authenticated: false,
-      status: 403,
-      message: 'Invalid or expired session token. Please sign in again.',
-    };
+    const user = await User.findById(userId);
+    if (!user || user.role !== role || user.approvalStatus !== 'approved') return forbidden;
+    return { authenticated: true, session: { userId, role, user } };
+  } catch {
+    return offline;
   }
 }

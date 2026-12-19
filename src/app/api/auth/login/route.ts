@@ -6,7 +6,7 @@ import { User } from '@/models/User';
 import { syncUserToGoogleSheet } from '@/lib/googleSheets';
 import { checkRateLimit } from '@/lib/rateLimit';
 
-const JWT_SECRET = process.env.JWT_SECRET || 'codenerve_super_secret_jwt_key_2026_change_in_production';
+import { serviceError, signingKey, unavailable } from '@/lib/serverAuth';
 
 export async function POST(req: Request) {
   try {
@@ -25,12 +25,11 @@ export async function POST(req: Request) {
       );
     }
 
-    await connectDB();
-    const body = await req.json();
+    const body = await req.json() ?? {};
     const { identifier, password } = body;
 
     // 2. Input Validation & Bounds
-    if (!identifier || typeof identifier !== 'string' || !identifier.trim()) {
+    if (!identifier || typeof identifier !== 'string' || !identifier.trim() || identifier.length > 254) {
       return NextResponse.json(
         { success: false, message: 'Please enter your email or registration number.' },
         { status: 400 }
@@ -53,6 +52,10 @@ export async function POST(req: Request) {
 
     const clean = identifier.trim();
 
+    const key = signingKey();
+    if (!key || !process.env.MONGODB_URI) return unavailable();
+    await connectDB();
+
     // 3. Query student by email or registration number
     const user = await User.findOne({
       $or: [
@@ -61,44 +64,18 @@ export async function POST(req: Request) {
       ],
     });
 
-    if (!user) {
+    if (!user || user.role !== 'student' || !(await bcrypt.compare(password, user.password))) {
       return NextResponse.json(
-        {
-          success: false,
-          message: 'No student record found with these credentials. Please check your details or create an account.',
-        },
+        { success: false, message: 'Check your email or registration number and password.' },
         { status: 401 }
       );
     }
 
-    // 4. Approval Status Enforcement
-    if (user.approvalStatus === 'pending') {
-      return NextResponse.json(
-        {
-          success: false,
-          message: `Your registration request for "${user.name}" is currently PENDING administrator approval. Please wait for an administrator to review and approve your account.`,
-        },
-        { status: 403 }
-      );
-    }
-
-    if (user.approvalStatus === 'disapproved') {
-      return NextResponse.json(
-        {
-          success: false,
-          message: `Your registration request for "${user.name}" was DISAPPROVED by the administrator. Please contact your faculty coordinator.`,
-        },
-        { status: 403 }
-      );
-    }
-
-    // 5. Password Verification
-    const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) {
-      return NextResponse.json(
-        { success: false, message: 'Invalid password. Please check your credentials.' },
-        { status: 401 }
-      );
+    if (user.approvalStatus !== 'approved') {
+      const message = user.approvalStatus === 'pending'
+        ? 'Your account is waiting for faculty approval.'
+        : 'Account access has been declined. Please contact your faculty coordinator.';
+      return NextResponse.json({ success: false, message }, { status: 403 });
     }
 
     // 6. Update status and activity
@@ -113,7 +90,7 @@ export async function POST(req: Request) {
     // 7. Issue Session Token
     const token = jwt.sign(
       { userId: user._id.toString(), role: user.role },
-      JWT_SECRET,
+      key,
       { expiresIn: '7d' }
     );
 
@@ -123,11 +100,7 @@ export async function POST(req: Request) {
       token,
       user: user.toJSON(),
     });
-  } catch (err: any) {
-    console.error('Login API error:', err);
-    return NextResponse.json(
-      { success: false, message: err.message || 'Server error while signing in.' },
-      { status: 500 }
-    );
+  } catch (error) {
+    return serviceError(error);
   }
 }

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { connectDB } from '@/lib/db';
 import { User } from '@/models/User';
-import { verifyAuth } from '@/lib/serverAuth';
+import { verifyAuth, serviceError } from '@/lib/serverAuth';
 import { syncUserToGoogleSheet } from '@/lib/googleSheets';
 
 export async function PUT(
@@ -19,7 +19,10 @@ export async function PUT(
     }
 
     const { id } = await params;
-    const body = await req.json();
+    if (!/^[a-f\d]{24}$/i.test(id)) {
+      return NextResponse.json({ success: false, message: 'Invalid student ID.' }, { status: 400 });
+    }
+    const body = await req.json() ?? {};
     const { status } = body;
 
     if (!status || !['approved', 'pending', 'disapproved'].includes(status)) {
@@ -30,7 +33,7 @@ export async function PUT(
     }
 
     await connectDB();
-    const student = await User.findById(id);
+    const student = await User.findOne({ _id: id, role: 'student' });
     if (!student) {
       return NextResponse.json({ success: false, message: 'Student not found.' }, { status: 404 });
     }
@@ -42,17 +45,14 @@ export async function PUT(
     await student.save();
 
     // Live sync to Google Sheet
-    syncUserToGoogleSheet(student).catch((err) => {
-      console.error('Google Sheet sync error on approval update:', err);
-    });
+    void syncUserToGoogleSheet(student);
 
     return NextResponse.json({
       success: true,
       message: `Student status successfully updated to ${status}.`,
       student: student.toJSON(),
     });
-  } catch (err: any) {
-    console.error('Error updating student approval:', err);
-    return NextResponse.json({ success: false, message: err.message || 'Server error' }, { status: 500 });
+  } catch (error) {
+    return serviceError(error);
   }
 }

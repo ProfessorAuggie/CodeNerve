@@ -1011,27 +1011,22 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
             "id": "pat-graph-cycle-dir",
             "title": "Directed",
             "color": "#854d0e",
-            "problemIds": [],
-            "description": "Directed pattern and problem set.",
+            "problemIds": ["p-dsa-cycle-graph-1", "p-dsa-course-schedule-1"],
+            "description": "A directed edge to a vertex on the current DFS path closes a cycle.",
             "difficulty": "medium"
           },
           {
             "id": "pat-graph-cycle-undir",
             "title": "Undirected",
             "color": "#854d0e",
-            "problemIds": [],
-            "description": "Undirected pattern and problem set.",
+            "problemIds": ["p-dsa130-redundant-connection"],
+            "description": "An edge creates a cycle if its endpoints are already connected.",
             "difficulty": "medium"
           }
         ],
         "color": "#854d0e",
-        "description": "When fast pointer reaches end of list, slow pointer resides at exact midpoint.",
-        "difficulty": "easy",
-        "problemIds": [
-          "p-dsa-ll-middle-1",
-          "p-lpu-ll-middle-1"
-        ],
-        "keyRule": "Midpoint determination for merge sort and palindrome checks"
+        "description": "Track which vertices are connected and which are on the active search path.",
+        "difficulty": "medium"
       },
       {
         "id": "graph-topo-sort",

@@ -19,7 +19,7 @@ if (typeof setInterval !== 'undefined') {
         rateLimitMap.delete(key);
       }
     }
-  }, 5 * 60 * 1000);
+  }, 5 * 60 * 1000).unref();
 }
 
 export function getClientIp(req: Request): string {

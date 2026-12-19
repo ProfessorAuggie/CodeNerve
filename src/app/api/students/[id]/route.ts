@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { connectDB } from '@/lib/db';
-import { User } from '@/models/User';
-import { verifyAuth } from '@/lib/serverAuth';
+import { User, applyProfileUpdates } from '@/models/User';
+import { verifyAuth, serviceError } from '@/lib/serverAuth';
 
 export async function DELETE(
   req: Request,
@@ -17,8 +17,11 @@ export async function DELETE(
     }
 
     const { id } = await params;
+    if (!/^[a-f\d]{24}$/i.test(id)) {
+      return NextResponse.json({ success: false, message: 'Invalid student ID.' }, { status: 400 });
+    }
     await connectDB();
-    const deleted = await User.findByIdAndDelete(id);
+    const deleted = await User.findOneAndDelete({ _id: id, role: 'student' });
 
     if (!deleted) {
       return NextResponse.json({ success: false, message: 'Student record not found.' }, { status: 404 });
@@ -28,9 +31,8 @@ export async function DELETE(
       success: true,
       message: `Student ${deleted.name} (${deleted.registrationNumber}) has been deleted.`,
     });
-  } catch (err: any) {
-    console.error('Error deleting student:', err);
-    return NextResponse.json({ success: false, message: err.message || 'Server error' }, { status: 500 });
+  } catch (error) {
+    return serviceError(error);
   }
 }
 
@@ -48,20 +50,21 @@ export async function PATCH(
     }
 
     const { id } = await params;
+    if (!/^[a-f\d]{24}$/i.test(id)) {
+      return NextResponse.json({ success: false, message: 'Invalid student ID.' }, { status: 400 });
+    }
     const body = await req.json();
 
     await connectDB();
-    const student = await User.findById(id);
+    const student = await User.findOne({ _id: id, role: 'student' });
 
     if (!student) {
       return NextResponse.json({ success: false, message: 'Student record not found.' }, { status: 404 });
     }
 
-    // Allowed updates
-    if (body.name) student.name = body.name.trim();
-    if (body.batch) student.batch = body.batch.trim();
-    if (body.track) student.track = body.track;
-    if (body.approvalStatus) student.approvalStatus = body.approvalStatus;
+    if (!applyProfileUpdates(student, body, true)) {
+      return NextResponse.json({ success: false, message: 'Please check the profile details.' }, { status: 400 });
+    }
 
     await student.save();
 
@@ -70,8 +73,7 @@ export async function PATCH(
       message: 'Student record updated successfully.',
       student: student.toJSON(),
     });
-  } catch (err: any) {
-    console.error('Error updating student:', err);
-    return NextResponse.json({ success: false, message: err.message || 'Server error' }, { status: 500 });
+  } catch (error) {
+    return serviceError(error);
   }
 }

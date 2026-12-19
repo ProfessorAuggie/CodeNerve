@@ -1,7 +1,11 @@
 import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
-import type { ProblemProgress, ProblemStatus, UserRole, UserProfile, StudentRecord, AssignedTest } from '../types';
-import { setStoredToken, setStoredAdminToken, apiUpdateStudentApproval, apiDeleteStudent } from '../lib/api';
+import { createJSONStorage, persist } from 'zustand/middleware';
+import type { ProblemProgress, ProblemStatus, UserProfile, StudentRecord, AssignedTest } from '../types';
+import {
+  apiDeleteStudent, apiUpdateProfile, apiUpdateStudent, apiUpdateStudentApproval,
+  getStoredAdminToken, getStoredToken, setStoredAdminToken, setStoredToken,
+  type ApiResponse, type FacultyData, type StudentData,
+} from '../lib/api';
 
 interface CustomProblemSet {
   id: string;
@@ -37,8 +41,6 @@ interface UserState {
   chooseTrack: (track: 'global' | 'lpu') => void;
   openTrackModal: () => void;
   closeTrackModal: () => void;
-  setUser: (user: Partial<UserProfile>) => void;
-  setRole: (role: UserRole) => void;
   updateProblemStatus: (problemId: string, status: ProblemStatus, notes?: string, submissionUrl?: string) => void;
   toggleBookmark: (problemId: string) => void;
   markLessonComplete: (lessonId: string, completed?: boolean) => void;
@@ -57,33 +59,19 @@ interface UserState {
   closeAuthModal: () => void;
 
   // Student Authentication Actions
-  loginStudent: (identifier: string, password?: string) => { success: boolean; message: string; student?: StudentRecord };
-  setAuthenticatedStudentFromBackend: (backendUser: any) => void;
+  setAuthenticatedStudentFromBackend: (user: StudentData, restore?: boolean) => void;
   logoutStudent: () => void;
-
-  // Admin Actions
-  authenticateAdmin: (passcode: string) => boolean;
-  setAuthenticatedAdminFromBackend: (adminUser: any) => void;
-  setStudentsFromBackend: (studentsList: any[]) => void;
+  clearSession: () => void;
+  setAuthenticatedAdminFromBackend: (admin: FacultyData) => void;
+  setStudentsFromBackend: (students: StudentData[]) => void;
   logoutAdmin: () => void;
   assignTest: (test: Omit<AssignedTest, 'id' | 'createdAt' | 'submissionsCount'>) => void;
   deleteAssignedTest: (testId: string) => void;
-  approveStudent: (studentId: string) => void;
-  disapproveStudent: (studentId: string) => void;
-  deleteStudent: (studentId: string) => void;
-  updateUserProfile: (updates: Partial<UserProfile>) => void;
-  updateStudentByAdmin: (studentId: string, updates: Partial<StudentRecord>) => void;
-  registerStudent: (
-    student: Omit<StudentRecord, 'id' | 'joinedAt' | 'totalSolved' | 'completedLessons' | 'quizScores' | 'status' | 'currentActivity' | 'lastActive' | 'solvedProblemIds'> & {
-      status?: 'online' | 'idle' | 'offline';
-      currentActivity?: string;
-      lastActive?: string;
-      solvedProblemIds?: string[];
-      completedLessons?: string[];
-      quizScores?: Record<string, { score: number; total: number; date: string }>;
-    },
-    autoLogin?: boolean
-  ) => StudentRecord;
+  approveStudent: (studentId: string) => Promise<void>;
+  disapproveStudent: (studentId: string) => Promise<void>;
+  deleteStudent: (studentId: string) => Promise<void>;
+  updateUserProfile: (updates: Partial<UserProfile>) => Promise<void>;
+  updateStudentByAdmin: (studentId: string, updates: Partial<StudentRecord>) => Promise<void>;
 }
 
 const INITIAL_STUDENTS: StudentRecord[] = [];
@@ -102,135 +90,82 @@ const defaultUser: UserProfile = {
   track: 'global',
 };
 
-// Cross-tab real-time sync broadcaster channel
-const cohortChannel =
-  typeof window !== 'undefined' && 'BroadcastChannel' in window
-    ? new BroadcastChannel('codenerve_cohort_sync')
-    : null;
-
-export const broadcastCohortSync = () => {
-  if (cohortChannel) {
-    try {
-      cohortChannel.postMessage({ type: 'SYNC_STORE', timestamp: Date.now() });
-    } catch {
-      // Ignore
-    }
-  }
+const STORE_KEY = 'codenerve_user_storage_v2';
+const progressKey = (id: string) => 'codenerve:progress:' + id;
+type Progress = Pick<UserState, 'problemProgress' | 'bookmarks' | 'completedLessons' | 'quizScores' | 'customProblemSets'>;
+type Preferences = Pick<UserState, 'theme' | 'activePortal' | 'hasChosenTrack' | 'assignedTests'>;
+const emptyProgress: Progress = {
+  problemProgress: {}, bookmarks: [], completedLessons: [], quizScores: {}, customProblemSets: [],
+};
+const guest = {
+  ...emptyProgress,
+  user: defaultUser,
+  students: INITIAL_STUDENTS,
+  isStudentAuthenticated: false,
+  isAdminAuthenticated: false,
+  isAuthModalOpen: false,
+  authModalAction: '',
 };
 
-/**
- * Reconciles student roster entries with store problemProgress and completed modules.
- * Guarantees that any active or registered student's solved count, progress list,
- * and online activity match actual problem store data.
- */
-export function reconcileAllStudents(
-  students: StudentRecord[],
-  user: UserProfile,
-  problemProgress: Record<string, ProblemProgress>,
-  completedLessons: string[] = [],
-  quizScores: Record<string, { score: number; total: number; date: string }> = {}
-): StudentRecord[] {
-  const allSolvedIds = Object.values(problemProgress || {})
-    .filter((p) => p.status === 'SOLVED')
-    .map((p) => p.problemId);
+function readStorage(key: string) {
+  try { return window.localStorage.getItem(key); } catch { return null; }
+}
+function writeStorage(key: string, value: string) {
+  try { window.localStorage.setItem(key, value); } catch { /* In-memory state remains usable. */ }
+}
+function learningData(state: Progress): Progress {
+  return {
+    problemProgress: state.problemProgress || {},
+    bookmarks: Array.isArray(state.bookmarks) ? state.bookmarks : [],
+    completedLessons: Array.isArray(state.completedLessons) ? state.completedLessons : [],
+    quizScores: state.quizScores || {},
+    customProblemSets: Array.isArray(state.customProblemSets) ? state.customProblemSets : [],
+  };
+}
+function savedProgress(id: string): Progress | null {
+  const saved = readStorage(progressKey(id));
+  if (!saved) return null;
+  try { return learningData(JSON.parse(saved)); } catch { return null; }
+}
 
-  const isStudentActive = user && user.role === 'student' && user.id !== 'guest';
+function studentRecord(data: StudentData): StudentRecord {
+  return {
+    id: data._id || data.id || '',
+    name: data.name,
+    email: data.email,
+    registrationNumber: data.registrationNumber,
+    track: data.track || 'global',
+    batch: data.batch || 'Computer Science & Engineering',
+    university: data.university,
+    semester: data.semester,
+    joinedAt: data.createdAt || new Date().toISOString(),
+    status: data.status || 'offline',
+    currentActivity: data.currentActivity || 'Active learner',
+    lastActive: data.lastActive ? new Date(data.lastActive).toLocaleDateString() : 'Recently',
+    solvedProblemIds: data.solvedProblemIds || [],
+    totalSolved: data.solvedProblemIds?.length || 0,
+    completedLessons: data.completedLessons || [],
+    quizScores: data.quizScores || {},
+    approvalStatus: data.approvalStatus,
+  };
+}
 
-  let foundActive = false;
-
-  let updated = (students || []).map((s) => {
-    const isThisUser =
-      isStudentActive &&
-      (s.id === user.id ||
-        (user.registrationNumber && s.registrationNumber === user.registrationNumber) ||
-        (user.email && s.email && s.email.toLowerCase() === user.email.toLowerCase()));
-
-    if (isThisUser) {
-      foundActive = true;
-    }
-
-    let mergedSolved = s.solvedProblemIds ? [...s.solvedProblemIds] : [];
-    if (isThisUser) {
-      mergedSolved = Array.from(new Set([...mergedSolved, ...allSolvedIds]));
-    }
-
-    const totalSolved = Math.max(s.totalSolved || 0, mergedSolved.length);
-
-    let mergedLessons = s.completedLessons ? [...s.completedLessons] : [];
-    if (isThisUser) {
-      mergedLessons = Array.from(new Set([...mergedLessons, ...completedLessons]));
-    }
-
-    let mergedQuizzes = s.quizScores ? { ...s.quizScores } : {};
-    if (isThisUser) {
-      mergedQuizzes = { ...mergedQuizzes, ...quizScores };
-    }
-
-    let currentActivity = s.currentActivity || 'Active learner';
-    if (s.approvalStatus === 'approved' && currentActivity.toLowerCase().includes('pending')) {
-      currentActivity = isThisUser
-        ? 'Active learner · Solving DSA problems & roadmaps'
-        : 'Account approved by faculty';
-    }
-
-    return {
-      ...s,
-      solvedProblemIds: mergedSolved,
-      totalSolved,
-      completedLessons: mergedLessons,
-      quizScores: mergedQuizzes,
-      currentActivity: isThisUser ? currentActivity : s.currentActivity,
-      status: isThisUser ? ('online' as const) : s.status,
-      lastActive: isThisUser ? 'Just now' : s.lastActive,
-    };
-  });
-
-  if (isStudentActive && !foundActive) {
-    const newStudent: StudentRecord = {
-      id: user.id || `std-${Date.now()}`,
-      name: user.name || 'Student',
-      email: user.email || '',
-      registrationNumber: user.registrationNumber || `REG-${Date.now().toString().slice(-6)}`,
-      track: user.track || 'global',
-      batch: user.batch || (user.track === 'lpu' ? 'LPU B.Tech CSE' : 'Global Student Cohort'),
-      joinedAt: new Date().toISOString(),
-      status: 'online',
-      currentActivity: 'Active learner · Solving DSA problems & roadmaps',
-      lastActive: 'Just now',
-      solvedProblemIds: allSolvedIds,
-      totalSolved: allSolvedIds.length,
-      completedLessons: completedLessons || [],
-      quizScores: quizScores || {},
-      approvalStatus: user.approvalStatus || 'approved',
-    };
-    updated = [newStudent, ...updated];
-  }
-
-  return updated;
+function requireSuccess(response: ApiResponse) {
+  if (!response.success) throw new Error(response.message || 'Your changes could not be saved.');
 }
 
 export const useUserStore = create<UserState>()(
   persist(
     (set, get) => ({
-      user: defaultUser,
+      ...guest,
       hasChosenTrack: true,
       showTrackModal: false,
-      students: INITIAL_STUDENTS,
       assignedTests: INITIAL_ASSIGNED_TESTS,
-      isAdminAuthenticated: false,
-      isStudentAuthenticated: false,
-      problemProgress: {},
-      bookmarks: [],
-      completedLessons: [],
-      quizScores: {},
-      customProblemSets: [],
-      isAuthModalOpen: false,
-      authModalAction: '',
       openAuthModal: (actionText = 'perform interactive learning tasks') =>
         set({ isAuthModalOpen: true, authModalAction: actionText }),
       closeAuthModal: () => set({ isAuthModalOpen: false }),
 
-      theme: 'dark',
+      theme: 'system',
       activePortal: 'global',
 
       setTheme: (theme) => {
@@ -268,12 +203,6 @@ export const useUserStore = create<UserState>()(
 
       closeTrackModal: () => set({ showTrackModal: false }),
 
-      setUser: (updates) =>
-        set((state) => ({ user: { ...state.user, ...updates } })),
-
-      setRole: (role) =>
-        set((state) => ({ user: { ...state.user, role } })),
-
       updateProblemStatus: (problemId, status, notes, submissionUrl) => {
         if (!get().isStudentAuthenticated || get().user.id === 'guest') {
           get().openAuthModal('mark questions completed or track DSA progress');
@@ -289,7 +218,7 @@ export const useUserStore = create<UserState>()(
               problemId,
               status,
               firstAttempted: current?.firstAttempted || new Date().toISOString(),
-              solvedAt: isNowSolved ? (current?.solvedAt || new Date().toISOString()) : current?.solvedAt,
+              solvedAt: isNowSolved ? (current?.solvedAt || new Date().toISOString()) : undefined,
               lastUpdated: new Date().toISOString(),
               notes: notes !== undefined ? notes : current?.notes,
               submissionUrl: submissionUrl !== undefined ? submissionUrl : current?.submissionUrl,
@@ -329,7 +258,6 @@ export const useUserStore = create<UserState>()(
             return s;
           });
 
-          broadcastCohortSync();
 
           return {
             problemProgress: newProgressMap,
@@ -391,7 +319,6 @@ export const useUserStore = create<UserState>()(
             return s;
           });
 
-          broadcastCohortSync();
 
           return {
             completedLessons: nextList,
@@ -432,7 +359,6 @@ export const useUserStore = create<UserState>()(
             return s;
           });
 
-          broadcastCohortSync();
 
           return {
             quizScores: newQuizScores,
@@ -465,7 +391,6 @@ export const useUserStore = create<UserState>()(
             return s;
           });
 
-          broadcastCohortSync();
 
           return { students: updatedStudents };
         }),
@@ -508,7 +433,6 @@ export const useUserStore = create<UserState>()(
             return t;
           });
 
-          broadcastCohortSync();
 
           return {
             students: updatedStudents,
@@ -518,17 +442,7 @@ export const useUserStore = create<UserState>()(
       },
 
       syncCohortData: () => {
-        set((state) => {
-          const updatedStudents = reconcileAllStudents(
-            state.students || [],
-            state.user,
-            state.problemProgress || {},
-            state.completedLessons || [],
-            state.quizScores || {}
-          );
-          return { students: updatedStudents };
-        });
-        broadcastCohortSync();
+        if (typeof window !== 'undefined') void useUserStore.persist.rehydrate();
       },
 
       addCustomProblemSet: (setInfo) => {
@@ -553,289 +467,80 @@ export const useUserStore = create<UserState>()(
           customProblemSets: (state.customProblemSets || []).filter((s) => s.id !== id),
         })),
 
-      resetProgress: () =>
+      resetProgress: () => set((state) => ({
+        ...emptyProgress,
+        customProblemSets: state.customProblemSets,
+        students: state.students.map(student => student.id === state.user.id
+          ? { ...student, solvedProblemIds: [], totalSolved: 0, completedLessons: [], quizScores: {} }
+          : student),
+      })),
+
+      setAuthenticatedStudentFromBackend: (student, restore = false) => {
+        const record = studentRecord(student);
+        if (!getStoredToken() || !record.id || student.role !== 'student' || record.approvalStatus !== 'approved') return;
+        const local = get().user.id === record.id ? learningData(get()) : savedProgress(record.id);
+        // Only import database defaults for a new device. A user's deliberate
+        // local reset must survive a refresh and signing in again.
+        const progress = local || {
+          ...emptyProgress,
+          completedLessons: record.completedLessons,
+          quizScores: record.quizScores,
+          problemProgress: Object.fromEntries(record.solvedProblemIds.map(problemId => [
+            problemId, { problemId, status: 'SOLVED' as const, lastUpdated: record.joinedAt },
+          ])),
+        };
+        const solved = Object.values(progress.problemProgress).filter(p => p.status === 'SOLVED').map(p => p.problemId);
         set({
-          problemProgress: {},
-          bookmarks: [],
-          completedLessons: [],
-          quizScores: {},
-        }),
-
-      // Student Authentication Actions
-      loginStudent: (identifier: string, _password?: string) => {
-        const clean = identifier.trim().toLowerCase();
-        if (!clean) {
-          return { success: false, message: 'Please enter your Registration Number or Student Email.' };
-        }
-        const currentStudents = get().students;
-        const found = currentStudents.find(
-          (s) =>
-            s.email.toLowerCase() === clean ||
-            s.registrationNumber.toLowerCase() === clean ||
-            s.name.toLowerCase() === clean ||
-            s.id.toLowerCase() === clean
-        );
-
-        if (!found) {
-          return {
-            success: false,
-            message: `No student record found matching "${identifier}". Please check your details or create a new student account.`,
-          };
-        }
-
-        // Approval Check: If student is pending or disapproved, block login
-        if (found.approvalStatus === 'pending') {
-          return {
-            success: false,
-            message: `Your registration request for "${found.name}" is currently PENDING administrator approval. Please wait for an administrator to review and approve your account.`,
-          };
-        }
-
-        if (found.approvalStatus === 'disapproved') {
-          return {
-            success: false,
-            message: `Your registration request for "${found.name}" was DISAPPROVED by the administrator. Please contact your faculty coordinator.`,
-          };
-        }
-
-        const userProfile: UserProfile = {
-          id: found.id,
-          name: found.name,
-          email: found.email,
-          role: 'student',
-          university: found.track === 'lpu' ? 'Lovely Professional University (LPU)' : 'Global Student Cohort',
-          semester: 3,
-          registrationNumber: found.registrationNumber,
-          batch: found.batch,
-          track: found.track,
-          avatar: found.avatar,
-          approvalStatus: found.approvalStatus || 'approved',
-        };
-
-        set((state) => {
-          const updatedProgress = { ...state.problemProgress };
-
-          // 1. Seed any solved problems from student record into active problemProgress
-          if (found.solvedProblemIds && found.solvedProblemIds.length > 0) {
-            found.solvedProblemIds.forEach((pid) => {
-              if (!updatedProgress[pid]) {
-                updatedProgress[pid] = {
-                  problemId: pid,
-                  status: 'SOLVED',
-                  lastUpdated: new Date().toISOString(),
-                  solvedAt: new Date().toISOString(),
-                };
-              }
-            });
-          }
-
-          // 2. Collect all solved problems in active problemProgress and sync back to student record
-          const allSolvedIds = Object.values(updatedProgress)
-            .filter((p) => p.status === 'SOLVED')
-            .map((p) => p.problemId);
-
-          const updatedStudents = state.students.map((s) => {
-            const matches =
-              s.id === found.id ||
-              s.registrationNumber === found.registrationNumber ||
-              (s.email && found.email && s.email.toLowerCase() === found.email.toLowerCase());
-
-            if (matches) {
-              return {
-                ...s,
-                solvedProblemIds: allSolvedIds,
-                totalSolved: allSolvedIds.length,
-                completedLessons: Array.from(new Set([...(s.completedLessons || []), ...(state.completedLessons || [])])),
-                status: 'online' as const,
-                lastActive: 'Just now',
-                currentActivity: `Active in ${found.track === 'lpu' ? 'LPU Portal' : 'Global DSA Track'}`,
-              };
-            }
-            return s;
-          });
-
-          broadcastCohortSync();
-
-          return {
-            user: userProfile,
-            isStudentAuthenticated: true,
-            activePortal: found.track,
-            hasChosenTrack: true,
-            problemProgress: updatedProgress,
-            students: updatedStudents,
-          };
-        });
-
-        return {
-          success: true,
-          message: `Welcome back, ${found.name}! Signed in successfully to ${found.track === 'lpu' ? 'LPU Portal' : 'Global DSA Track'}.`,
-          student: found,
-        };
-      },
-
-      setAuthenticatedStudentFromBackend: (backendUser: any) => {
-        const id = backendUser._id || backendUser.id;
-        const userProfile: UserProfile = {
-          id,
-          name: backendUser.name,
-          email: backendUser.email,
-          role: backendUser.role || 'student',
-          university: backendUser.university || (backendUser.track === 'lpu' ? 'Lovely Professional University (LPU)' : 'Global Student Cohort'),
-          semester: backendUser.semester || 3,
-          registrationNumber: backendUser.registrationNumber,
-          batch: backendUser.batch || 'Computer Science & Engineering',
-          track: backendUser.track || 'global',
-          avatar: backendUser.avatar || '',
-          approvalStatus: backendUser.approvalStatus || 'approved',
-        };
-
-        const studentRec: StudentRecord = {
-          id,
-          name: backendUser.name,
-          email: backendUser.email,
-          registrationNumber: backendUser.registrationNumber,
-          track: backendUser.track || 'global',
-          batch: backendUser.batch || 'Computer Science & Engineering',
-          joinedAt: backendUser.createdAt || new Date().toISOString(),
-          status: 'online',
-          currentActivity: backendUser.currentActivity || 'Active learner · CodeNerve',
-          lastActive: 'Just now',
-          solvedProblemIds: backendUser.solvedProblemIds || [],
-          totalSolved: (backendUser.solvedProblemIds || []).length,
-          completedLessons: backendUser.completedLessons || [],
-          quizScores: backendUser.quizScores || {},
-          approvalStatus: backendUser.approvalStatus || 'approved',
-        };
-
-        set((state) => {
-          const updatedProgress = { ...state.problemProgress };
-          if (backendUser.solvedProblemIds && backendUser.solvedProblemIds.length > 0) {
-            backendUser.solvedProblemIds.forEach((pid: string) => {
-              if (!updatedProgress[pid]) {
-                updatedProgress[pid] = {
-                  problemId: pid,
-                  status: 'SOLVED',
-                  lastUpdated: new Date().toISOString(),
-                  solvedAt: new Date().toISOString(),
-                };
-              }
-            });
-          }
-
-          const existingIndex = (state.students || []).findIndex(
-            (s) => s.id === id || s.email === backendUser.email || s.registrationNumber === backendUser.registrationNumber
-          );
-          let newStudents = [...(state.students || [])];
-          if (existingIndex >= 0) {
-            newStudents[existingIndex] = { ...newStudents[existingIndex], ...studentRec };
-          } else {
-            newStudents = [studentRec, ...newStudents];
-          }
-
-          broadcastCohortSync();
-
-          return {
-            user: userProfile,
-            isStudentAuthenticated: true,
-            activePortal: backendUser.track || 'global',
-            hasChosenTrack: true,
-            problemProgress: updatedProgress,
-            students: newStudents,
-          };
+          ...guest,
+          ...progress,
+          user: {
+            id: record.id, name: record.name, role: 'student', email: record.email,
+            university: student.university || 'Global Student Cohort',
+            registrationNumber: record.registrationNumber, semester: student.semester || 3,
+            batch: record.batch, avatar: student.avatar, track: record.track, approvalStatus: record.approvalStatus,
+          },
+          students: [{ ...record, solvedProblemIds: solved, totalSolved: solved.length,
+            completedLessons: progress.completedLessons, quizScores: progress.quizScores }],
+          isStudentAuthenticated: true,
+          activePortal: restore ? get().activePortal : record.track,
+          hasChosenTrack: true,
         });
       },
 
+      clearSession: () => set(guest),
       logoutStudent: () => {
         setStoredToken(null);
-        broadcastCohortSync();
+        set(guest);
+      },
+
+      setAuthenticatedAdminFromBackend: (admin) => {
+        if (!getStoredAdminToken() || admin.role !== 'admin' || !admin.id) return;
         set({
-          isStudentAuthenticated: false,
-          user: defaultUser,
-          problemProgress: {},
-          bookmarks: [],
-          completedLessons: [],
-          quizScores: {},
+          ...guest,
+          user: { ...defaultUser, semester: 0, track: 'lpu', ...admin, role: 'admin' },
+          isAdminAuthenticated: true,
         });
       },
 
-      // Admin Authentication Actions
-      authenticateAdmin: (passcode) => {
-        const cleaned = passcode.trim().toLowerCase();
-        if (cleaned === 'admin123' || cleaned === 'faculty' || cleaned === 'admin' || cleaned === 'codenerve') {
-          set((state) => ({
-            isAdminAuthenticated: true,
-            user: {
-              id: 'admin-001',
-              name: state.user.role === 'admin' && state.user.name !== 'Alex Rivera' ? state.user.name : 'Dr. Auggie',
-              email: state.user.role === 'admin' && state.user.email !== 'alex.rivera@lpu.in' ? state.user.email : 'auggie.hod@lpu.in',
-              role: 'admin',
-              university: state.user.role === 'admin' ? state.user.university : 'Lovely Professional University (LPU)',
-              semester: 0,
-              registrationNumber: state.user.role === 'admin' && state.user.registrationNumber !== '12104921' ? state.user.registrationNumber : 'FAC-1001',
-              batch: state.user.role === 'admin' && state.user.batch !== 'LPU B.Tech CSE (CSE202/205)' ? state.user.batch : 'Head of CSE Faculty',
-              track: 'lpu',
-              approvalStatus: 'approved',
-            },
-          }));
-          return true;
-        }
-        return false;
-      },
-
-      setAuthenticatedAdminFromBackend: (adminUser: any) => {
-        set((state) => ({
-          isAdminAuthenticated: true,
-          user: {
-            id: adminUser?.id || 'admin-001',
-            name: adminUser?.name || 'Dr. Auggie',
-            email: adminUser?.email || 'auggie.hod@lpu.in',
-            role: 'admin',
-            university: adminUser?.university || 'Lovely Professional University (LPU)',
-            semester: 0,
-            registrationNumber: adminUser?.registrationNumber || 'FAC-1001',
-            batch: adminUser?.batch || 'Head of CSE Faculty',
-            track: 'lpu',
-            approvalStatus: 'approved',
-          },
-        }));
-      },
-
-      setStudentsFromBackend: (backendStudents: any[]) => {
-        const mapped: StudentRecord[] = backendStudents.map((b) => ({
-          id: b._id || b.id,
-          name: b.name,
-          email: b.email,
-          registrationNumber: b.registrationNumber,
-          track: b.track || 'global',
-          batch: b.batch || 'Computer Science & Engineering',
-          joinedAt: b.createdAt || new Date().toISOString(),
-          status: b.status || 'offline',
-          currentActivity: b.currentActivity || 'Active learner · CodeNerve',
-          lastActive: b.lastActive ? new Date(b.lastActive).toLocaleDateString() : 'Recently',
-          solvedProblemIds: b.solvedProblemIds || [],
-          totalSolved: (b.solvedProblemIds || []).length,
-          completedLessons: b.completedLessons || [],
-          quizScores: b.quizScores || {},
-          approvalStatus: b.approvalStatus || 'approved',
-        }));
-        set({ students: mapped });
+      setStudentsFromBackend: (students) => {
+        if (get().isAdminAuthenticated) set({ students: students.map(studentRecord) });
       },
 
       logoutAdmin: () => {
         setStoredAdminToken(null);
-        set({ isAdminAuthenticated: false, user: { ...defaultUser, role: 'student' } });
+        set(guest);
       },
 
       // Admin Test Assignment Action
       assignTest: (testData) =>
         set((state) => {
+          if (!state.isAdminAuthenticated) return state;
           const newTest: AssignedTest = {
             ...testData,
             id: `test-${Date.now()}`,
             createdAt: new Date().toISOString(),
             submissionsCount: 0,
           };
-          broadcastCohortSync();
           return {
             assignedTests: [newTest, ...(state.assignedTests || [])],
           };
@@ -843,311 +548,100 @@ export const useUserStore = create<UserState>()(
 
       deleteAssignedTest: (testId) =>
         set((state) => {
-          broadcastCohortSync();
+          if (!state.isAdminAuthenticated) return state;
           return {
             assignedTests: (state.assignedTests || []).filter((t) => t.id !== testId),
           };
         }),
 
-      // Admin Student Approval & Management Actions
-      approveStudent: (studentId: string) => {
-        // Backend DB sync
-        apiUpdateStudentApproval(studentId, 'approved').catch((err) => {
-          console.error('API approval sync error:', err);
-        });
-
-        set((state) => {
-          const updatedStudents = (state.students || []).map((s) => {
-            if (s.id === studentId) {
-              const currentAct = s.currentActivity || '';
-              const newAct = currentAct.toLowerCase().includes('pending')
-                ? 'Account approved by faculty · Ready for coursework'
-                : currentAct;
-              return {
-                ...s,
-                approvalStatus: 'approved' as const,
-                currentActivity: newAct,
-              };
-            }
-            return s;
-          });
-          const updatedUser =
-            state.user.id === studentId
-              ? { ...state.user, approvalStatus: 'approved' as const }
-              : state.user;
-
-          broadcastCohortSync();
-
-          return { students: updatedStudents, user: updatedUser };
-        });
+      approveStudent: async (id) => {
+        requireSuccess(await apiUpdateStudentApproval(id, 'approved'));
+        if (get().isAdminAuthenticated) set(state => ({
+          students: state.students.map(s => s.id === id ? { ...s, approvalStatus: 'approved' as const } : s),
+        }));
       },
-
-      disapproveStudent: (studentId: string) => {
-        // Backend DB sync
-        apiUpdateStudentApproval(studentId, 'disapproved').catch((err) => {
-          console.error('API disapproval sync error:', err);
-        });
-
-        set((state) => {
-          const isCurrent = state.user.id === studentId;
-          const updatedStudents = (state.students || []).map((s) =>
-            s.id === studentId ? { ...s, approvalStatus: 'disapproved' as const } : s
-          );
-          broadcastCohortSync();
-          return {
-            students: updatedStudents,
-            ...(isCurrent
-              ? {
-                  isStudentAuthenticated: false,
-                  user: {
-                    id: 'guest',
-                    name: 'Guest Student',
-                    email: '',
-                    role: 'student' as const,
-                    university: 'Not Logged In',
-                    semester: 1,
-                  },
-                }
-              : {}),
-          };
-        });
+      disapproveStudent: async (id) => {
+        requireSuccess(await apiUpdateStudentApproval(id, 'disapproved'));
+        if (get().isAdminAuthenticated) set(state => ({
+          students: state.students.map(s => s.id === id ? { ...s, approvalStatus: 'disapproved' as const } : s),
+        }));
       },
-
-      deleteStudent: (studentId: string) => {
-        // Backend DB deletion
-        apiDeleteStudent(studentId).catch((err) => {
-          console.error('API delete student error:', err);
-        });
-
-        set((state) => {
-          const isCurrent = state.user.id === studentId;
-          const updatedStudents = (state.students || []).filter((s) => s.id !== studentId);
-          broadcastCohortSync();
-          return {
-            students: updatedStudents,
-            ...(isCurrent
-              ? {
-                  isStudentAuthenticated: false,
-                  user: {
-                    id: 'guest',
-                    name: 'Guest Student',
-                    email: '',
-                    role: 'student' as const,
-                    university: 'Not Logged In',
-                    semester: 1,
-                  },
-                }
-              : {}),
-          };
-        });
+      deleteStudent: async (id) => {
+        requireSuccess(await apiDeleteStudent(id));
+        if (get().isAdminAuthenticated) set(state => ({ students: state.students.filter(s => s.id !== id) }));
       },
-
-      updateUserProfile: (updates: Partial<UserProfile>) => {
-        set((state) => {
-          const updatedUser: UserProfile = { ...state.user, ...updates };
-          const isStudent = updatedUser.role === 'student' && updatedUser.id !== 'guest';
-
-          let updatedStudents = state.students || [];
-          if (isStudent) {
-            const currentUserId = state.user?.id;
-            const currentRegNo = state.user?.registrationNumber;
-            const currentEmail = state.user?.email?.toLowerCase();
-
-            updatedStudents = updatedStudents.map((s) => {
-              const matches =
-                s.id === currentUserId ||
-                (currentRegNo && s.registrationNumber === currentRegNo) ||
-                (currentEmail && s.email && s.email.toLowerCase() === currentEmail);
-
-              if (matches) {
-                return {
-                  ...s,
-                  name: updates.name !== undefined ? updates.name : s.name,
-                  email: updates.email !== undefined ? updates.email : s.email,
-                  registrationNumber: updates.registrationNumber !== undefined ? updates.registrationNumber : s.registrationNumber,
-                  track: updates.track !== undefined ? updates.track : s.track,
-                  batch: updates.batch !== undefined ? updates.batch : s.batch,
-                  avatar: updates.avatar !== undefined ? updates.avatar : s.avatar,
-                  approvalStatus: updates.approvalStatus !== undefined ? updates.approvalStatus : s.approvalStatus,
-                  currentActivity: 'Updated profile details',
-                  lastActive: 'Just now',
-                  status: 'online' as const,
-                };
-              }
-              return s;
-            });
-          }
-
-          broadcastCohortSync();
-
-          return {
-            user: updatedUser,
-            students: updatedStudents,
-            ...(updates.track ? { activePortal: updates.track } : {}),
-          };
-        });
+      updateUserProfile: async (updates) => {
+        const { user, isStudentAuthenticated, isAdminAuthenticated } = get();
+        const { name, email, registrationNumber, university, semester, track, batch, avatar } = updates;
+        if (isAdminAuthenticated) {
+          // The passcode account has no corresponding student document.
+          set({ user: { ...user, ...updates, id: user.id, role: 'admin' } });
+          return;
+        }
+        if (!isStudentAuthenticated) throw new Error('Sign in to edit your profile.');
+        const response = await apiUpdateProfile({ name, email, registrationNumber, university, semester, track, batch, avatar });
+        requireSuccess(response);
+        if (!response.user || get().user.id !== user.id) throw new Error('Please sign in again.');
+        get().setAuthenticatedStudentFromBackend(response.user);
       },
-
-      updateStudentByAdmin: (studentId: string, updates: Partial<StudentRecord>) => {
-        set((state) => {
-          const updatedStudents = (state.students || []).map((s) => {
-            if (s.id === studentId) {
-              return {
-                ...s,
-                ...updates,
-              };
-            }
-            return s;
-          });
-
-          // If the edited student is the current active student, keep their session synced
-          const isCurrentActive =
-            state.user.id === studentId ||
-            (state.user.registrationNumber &&
-              state.students.find((s) => s.id === studentId)?.registrationNumber === state.user.registrationNumber);
-
-          let updatedUser = state.user;
-          if (isCurrentActive && state.user.role === 'student') {
-            updatedUser = {
-              ...state.user,
-              ...(updates.name !== undefined ? { name: updates.name } : {}),
-              ...(updates.email !== undefined ? { email: updates.email } : {}),
-              ...(updates.registrationNumber !== undefined ? { registrationNumber: updates.registrationNumber } : {}),
-              ...(updates.batch !== undefined ? { batch: updates.batch } : {}),
-              ...(updates.track !== undefined ? { track: updates.track } : {}),
-              ...(updates.avatar !== undefined ? { avatar: updates.avatar } : {}),
-              ...(updates.approvalStatus !== undefined ? { approvalStatus: updates.approvalStatus } : {}),
-            };
-          }
-
-          broadcastCohortSync();
-
-          return {
-            students: updatedStudents,
-            user: updatedUser,
-            ...(isCurrentActive && updates.track ? { activePortal: updates.track } : {}),
-          };
-        });
-      },
-
-      // Student Registration (also connects to Admin Live Roster)
-      registerStudent: (studentData, autoLogin = false) => {
-        const approvalStatus = studentData.approvalStatus || 'pending';
-
-        // Inherit current solved problems if any exist in the local session
-        const currentSolved = get().problemProgress
-          ? Object.values(get().problemProgress)
-              .filter((p) => p.status === 'SOLVED')
-              .map((p) => p.problemId)
-          : [];
-
-        const solvedProblemIds =
-          studentData.solvedProblemIds && studentData.solvedProblemIds.length > 0
-            ? studentData.solvedProblemIds
-            : currentSolved;
-
-        const newStudent: StudentRecord = {
-          ...studentData,
-          id: `std-${Date.now()}`,
-          joinedAt: new Date().toISOString(),
-          solvedProblemIds,
-          totalSolved: solvedProblemIds.length,
-          status: 'online',
-          currentActivity: approvalStatus === 'pending'
-            ? 'Registration submitted (Pending Admin Approval)'
-            : 'Just registered & started onboarding',
-          lastActive: 'Just now',
-          completedLessons: studentData.completedLessons || get().completedLessons || [],
-          quizScores: studentData.quizScores || get().quizScores || {},
-          approvalStatus,
-        };
-
-        set((state) => {
-          const updatedStudents = [newStudent, ...(state.students || [])];
-          broadcastCohortSync();
-
-          // Only auto-login if explicitly requested AND student is approved
-          if (!autoLogin || approvalStatus !== 'approved') {
-            return { students: updatedStudents };
-          }
-
-          const userProfile: UserProfile = {
-            id: newStudent.id,
-            name: newStudent.name,
-            email: newStudent.email,
-            role: 'student',
-            university: newStudent.track === 'lpu' ? 'Lovely Professional University (LPU)' : 'Global Student Cohort',
-            semester: 3,
-            registrationNumber: newStudent.registrationNumber,
-            batch: newStudent.batch,
-            track: newStudent.track,
-            avatar: newStudent.avatar,
-            approvalStatus: 'approved',
-          };
-
-          return {
-            students: updatedStudents,
-            user: userProfile,
-            isStudentAuthenticated: true,
-            activePortal: newStudent.track,
-            hasChosenTrack: true,
-          };
-        });
-
-        return newStudent;
+      updateStudentByAdmin: async (id, updates) => {
+        const result = await apiUpdateStudent(id, updates);
+        requireSuccess(result);
+        if (!result.student || !get().isAdminAuthenticated) throw new Error('Please sign in again.');
+        const saved = studentRecord(result.student);
+        set(state => ({ students: state.students.map(s => s.id === id ? saved : s) }));
       },
     }),
     {
-      name: 'codenerve_user_storage_v2',
-      onRehydrateStorage: () => (state) => {
-        if (state && typeof document !== 'undefined') {
-          const theme = state.theme || 'system';
-          const isDark =
-            theme === 'dark' ||
-            (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-          document.documentElement.classList.toggle('dark', isDark);
-          document.documentElement.classList.toggle('light', !isDark);
-          document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
-
-          // Auto-reconcile student roster entries upon rehydrate
-          if (state.students && state.problemProgress) {
-            state.students = reconcileAllStudents(
-              state.students,
-              state.user,
-              state.problemProgress,
-              state.completedLessons || [],
-              state.quizScores || {}
-            );
-          }
+      name: STORE_KEY,
+      storage: createJSONStorage<Preferences>(() => ({
+        getItem: readStorage,
+        setItem: writeStorage,
+        removeItem(key) { try { window.localStorage.removeItem(key); } catch { /* No storage */ } },
+      })),
+      partialize: ({ theme, activePortal, hasChosenTrack, assignedTests }) =>
+        ({ theme, activePortal, hasChosenTrack, assignedTests }),
+      merge: (persisted, current) => {
+        const saved = persisted as UserState | undefined;
+        if (!saved) return current;
+        // Upgrade the previous single-profile cache without restoring any
+        // authentication flags, personal details or previous faculty roster.
+        if (saved.isStudentAuthenticated && saved.user?.role === 'student' && saved.user.id && saved.user.id !== 'guest') {
+          const key = progressKey(saved.user.id);
+          if (!readStorage(key)) writeStorage(key, JSON.stringify(learningData(saved)));
         }
+        const settings: Preferences = {
+          theme: saved.theme === 'light' || saved.theme === 'dark' ? saved.theme : 'system',
+          activePortal: saved.activePortal === 'lpu' ? 'lpu' : 'global',
+          hasChosenTrack: saved.hasChosenTrack ?? true,
+          assignedTests: Array.isArray(saved.assignedTests) ? saved.assignedTests : [],
+        };
+        if (saved.user && (!saved.isStudentAuthenticated || saved.user.id === 'guest' || readStorage(progressKey(saved.user.id)))) {
+          writeStorage(STORE_KEY, JSON.stringify({ state: settings, version: 0 }));
+        }
+        return { ...current, ...settings };
       },
     }
   )
 );
 
-// Cross-tab real-time cohort synchronization
 if (typeof window !== 'undefined') {
-  window.addEventListener('storage', (event) => {
-    if (event.key === 'codenerve_user_storage_v2') {
-      try {
-        useUserStore.persist.rehydrate();
-        useUserStore.getState().syncCohortData();
-      } catch {
-        // Ignore
-      }
-    }
+  useUserStore.subscribe((state, previous) => {
+    if (!state.isStudentAuthenticated || state.user.id === 'guest') return;
+    if (state.user.id === previous.user.id &&
+        state.problemProgress === previous.problemProgress && state.quizScores === previous.quizScores &&
+        state.completedLessons === previous.completedLessons && state.bookmarks === previous.bookmarks &&
+        state.customProblemSets === previous.customProblemSets) return;
+    writeStorage(progressKey(state.user.id), JSON.stringify(learningData(state)));
   });
 
-  if (cohortChannel) {
-    cohortChannel.onmessage = (msg) => {
-      if (msg.data?.type === 'SYNC_STORE') {
-        try {
-          useUserStore.persist.rehydrate();
-          useUserStore.getState().syncCohortData();
-        } catch {
-          // Ignore
-        }
-      }
-    };
-  }
+  window.addEventListener('storage', event => {
+    // Hydrate without writing back an identical message to other tabs.
+    if (event.key === STORE_KEY) void useUserStore.persist.rehydrate();
+    const state = useUserStore.getState();
+    if (state.isStudentAuthenticated && event.key === progressKey(state.user.id)) {
+      const progress = savedProgress(state.user.id);
+      if (progress) useUserStore.setState(progress);
+    }
+  });
 }

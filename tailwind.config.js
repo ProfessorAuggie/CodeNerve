@@ -1,26 +1,16 @@
+const indigo = {50:'#f2f3ff',100:'#e8e9ff',200:'#d5d7ff',300:'#bab7ff',400:'#a09bff',500:'#6a60ee',600:'#5046df',700:'#4339c8',800:'#362fab',900:'#29226e',950:'#1b1a49'};
 /** @type {import('tailwindcss').Config} */
 export default {
   content: [
-    "./index.html",
+    "!./src/algonerve/**",
     "./src/**/*.{js,ts,jsx,tsx}",
   ],
   darkMode: 'class',
   theme: {
     extend: {
       colors: {
-        brand: {
-          50: '#f0f4ff',
-          100: '#dbe4fe',
-          200: '#bfcffc',
-          300: '#93aef8',
-          400: '#6b8bf2',
-          500: '#4f6beb',
-          600: '#3b4fdf',
-          700: '#2f3ec6',
-          800: '#2a35a1',
-          900: '#27327f',
-          950: '#1a1f4e',
-        },
+        brand: indigo, indigo,
+        slate: {50:'#f4f6fe',100:'#eef1fc',200:'#dce2f3',300:'#c0cbe8',400:'#98a8cf',500:'#627096',600:'#49587b',700:'#334365',800:'#202c4d',900:'#151d36',950:'#0b1023'},
         accent: {
           emerald: '#10b981',
           amber: '#f59e0b',
@@ -45,9 +35,9 @@ export default {
         }
       },
       fontFamily: {
-        sans: ['Inter', 'system-ui', 'sans-serif'],
-        display: ['Outfit', 'Inter', 'sans-serif'],
-        mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
+        sans: ['system-ui','-apple-system','"Segoe UI"','sans-serif'],
+        display: ['system-ui','-apple-system','"Segoe UI"','sans-serif'],
+        mono: ['ui-monospace','"SFMono-Regular"','Consolas','"Liberation Mono"','monospace'],
       },
       animation: {
         'fade-in': 'fadeIn 0.3s ease-out',

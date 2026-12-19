@@ -1,298 +1,139 @@
 'use client';
 
-import React, { useState, useMemo, useEffect } from 'react';
-import { 
-  Search, 
-  Terminal, 
-  X, 
-  Bookmark 
-} from 'lucide-react';
-import { PROBLEMS, isProblemInTrack } from '../data/problems';
-import type { Problem, ProblemStatus } from '../types';
+import { Suspense, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
+import { Bookmark, CodeXml, Search } from 'lucide-react';
+import { PROBLEMS, getProblemsByTrack } from '../data/problems';
 import { ProblemTable } from '../components/problems/ProblemTable';
 import { ProblemModal } from '../components/problems/ProblemModal';
+import { statuses, tagLabel } from '../components/problems/labels';
 import { useUserStore } from '../store/userStore';
+import { APP_CONFIG } from '../lib/config';
+import './practice.css';
 
-export const ProblemsPage: React.FC = () => {
-  const { problemProgress, bookmarks, activePortal, updateStudentActivity } = useUserStore();
+const noFilters = { q: '', topic: '', platform: '', difficulty: '', status: '', saved: false };
 
+// Search parameters can change while the catalogue stays mounted, including on Back.
+function Catalogue() {
+  const params = useSearchParams();
+  const portal = useUserStore(s => s.activePortal);
+  return <ProblemBrowser key={portal + '?' + params.toString()} params={params} portal={portal} />;
+}
+
+function ProblemBrowser({ params, portal }: {
+  params: Pick<URLSearchParams, 'get'>;
+  portal: 'global' | 'lpu';
+}) {
+  const { problemProgress, bookmarks, updateStudentActivity } = useUserStore();
+  const problems = useMemo(() => getProblemsByTrack(portal), [portal]);
+  const platforms = Array.from(new Set(problems.map(p => p.platform))).sort();
+  const topics = Array.from(new Set(problems.flatMap(p => p.topicTags)))
+    .filter(t => portal === 'lpu' || !/^(lpu-|cse20)/.test(t)).sort();
+  const [filters, setFilters] = useState(() => ({
+    q: params.get('q') ?? '',
+    topic: topics.find(t => t === params.get('topic')) ?? '',
+    platform: platforms.find(p => p === params.get('platform')) ?? '',
+    difficulty: ['easy', 'medium', 'hard'].find(d => d === params.get('difficulty')) ?? '',
+    status: Object.keys(statuses).find(s => s === params.get('status')) ?? '',
+    saved: params.get('saved') === '1',
+  }));
+  const [selected, select] = useState(() => {
+    const id = params.get('problem');
+    if (!id) return null;
+    const match = (p: typeof problems[number]) => p.isActive && (p.id === id || p.slug === id);
+    // A shared problem link can belong to the other track. Keep the user's chosen track intact.
+    return problems.find(match) ?? PROBLEMS.find(match) ?? null;
+  });
+  function closeProblem() {
+    select(null);
+    if (params.get('problem')) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('problem');
+      window.history.replaceState(null, '', url);
+    }
+  }
+  const [page, setPage] = useState(1);
+  function update(patch: Partial<typeof filters>) {
+    setFilters({ ...filters, ...patch });
+    setPage(1);
+  }
+  const track = portal === 'lpu' ? 'LPU' : 'Global DSA';
   useEffect(() => {
-    updateStudentActivity(`Practicing in problem catalogue (${activePortal === 'lpu' ? 'LPU Track' : 'Global DSA Track'})`);
-  }, [activePortal, updateStudentActivity]);
+    if (!selected) updateStudentActivity(`Browsing ${track} problems`);
+  }, [track, selected, updateStudentActivity]);
 
-  const [searchQuery, setSearchQuery] = useState('');
-  const [selectedPlatform, setSelectedPlatform] = useState<string>('all');
-  const [selectedDifficulty, setSelectedDifficulty] = useState<string>('all');
-  const [selectedStatus, setSelectedStatus] = useState<string>('all');
-  const [selectedTag, setSelectedTag] = useState<string>('all');
-  const [showOnlyBookmarked, setShowOnlyBookmarked] = useState(false);
-  const [selectedProblem, setSelectedProblem] = useState<Problem | null>(null);
-
-  const isLpu = activePortal === 'lpu';
-
-  // 1. Filter problem universe by active portal with dual-track support
-  const portalProblems = useMemo(() => {
-    return PROBLEMS.filter((p) => isProblemInTrack(p, activePortal));
-  }, [activePortal]);
-
-  // 2. Extract all unique topic tags for the active portal
-  const allTags = useMemo(() => {
-    const set = new Set<string>();
-    portalProblems.forEach((p) => {
-      p.topicTags.forEach((t) => {
-        if (activePortal === 'global' && (t.startsWith('lpu-') || t.startsWith('cse20'))) return;
-        set.add(t);
-      });
-    });
-    return Array.from(set).sort();
-  }, [portalProblems, activePortal]);
-
-  // 3. Filter problems within active portal
-  const filteredProblems = useMemo(() => {
-    return portalProblems.filter((p) => {
-      // Search query
-      if (searchQuery.trim()) {
-        const q = searchQuery.toLowerCase();
-        const matchesTitle = p.title.toLowerCase().includes(q);
-        const matchesTag = p.topicTags.some((t) => t.toLowerCase().includes(q));
-        const matchesPlatform = p.platform.toLowerCase().includes(q);
-        if (!matchesTitle && !matchesTag && !matchesPlatform) return false;
-      }
-
-      // Platform
-      if (selectedPlatform !== 'all' && p.platform !== selectedPlatform) {
-        return false;
-      }
-
-      // Difficulty
-      if (selectedDifficulty !== 'all' && p.difficulty !== selectedDifficulty) {
-        return false;
-      }
-
-      // Tag
-      if (selectedTag !== 'all' && !p.topicTags.includes(selectedTag)) {
-        return false;
-      }
-
-      // Bookmark
-      if (showOnlyBookmarked && !bookmarks.includes(p.id)) {
-        return false;
-      }
-
-      // Status
-      const status: ProblemStatus = problemProgress[p.id]?.status || 'NOT_STARTED';
-      if (selectedStatus === 'SOLVED' && status !== 'SOLVED') return false;
-      if (selectedStatus === 'ATTEMPTED' && status !== 'ATTEMPTED') return false;
-      if (selectedStatus === 'REVISION_NEEDED' && status !== 'REVISION_NEEDED') return false;
-      if (selectedStatus === 'NOT_STARTED' && status !== 'NOT_STARTED') return false;
-
-      return true;
-    });
-  }, [
-    portalProblems,
-    searchQuery,
-    selectedPlatform,
-    selectedDifficulty,
-    selectedStatus,
-    selectedTag,
-    showOnlyBookmarked,
-    problemProgress,
-    bookmarks,
-  ]);
-
-  // Overall counts for active portal
-  const totalCount = portalProblems.length;
-  const portalProblemIds = useMemo(() => new Set(portalProblems.map((p) => p.id)), [portalProblems]);
-  const solvedCount = Object.entries(problemProgress).filter(([id, p]) => portalProblemIds.has(id) && p.status === 'SOLVED').length;
-  const revisionCount = Object.entries(problemProgress).filter(([id, p]) => portalProblemIds.has(id) && p.status === 'REVISION_NEEDED').length;
-
-  const resetFilters = () => {
-    setSearchQuery('');
-    setSelectedPlatform('all');
-    setSelectedDifficulty('all');
-    setSelectedStatus('all');
-    setSelectedTag('all');
-    setShowOnlyBookmarked(false);
-  };
-
-  const hasActiveFilters =
-    searchQuery ||
-    selectedPlatform !== 'all' ||
-    selectedDifficulty !== 'all' ||
-    selectedStatus !== 'all' ||
-    selectedTag !== 'all' ||
-    showOnlyBookmarked;
-
-  return (
-    <div className="min-h-[calc(100vh-56px)] lg:h-[calc(100vh-56px)] flex flex-col p-3 sm:p-4 max-w-[1700px] mx-auto w-full overflow-y-auto lg:overflow-hidden space-y-2.5">
-      {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 shrink-0">
-        <div className="flex items-center gap-3">
-          <div className={`flex h-10 w-10 items-center justify-center rounded-xl border shrink-0 ${
-            isLpu 
-              ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20' 
-              : 'bg-brand-500/10 text-brand-600 dark:text-brand-400 border-brand-500/20'
-          }`}>
-            <Terminal className="h-5 w-5" />
-          </div>
-          <div>
-            <h1 className="text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-2">
-              <span>{isLpu ? 'LPU Academic Question Bank' : 'Global DSA Problem Catalogue'}</span>
-              <span className={`text-xs font-semibold px-2 py-0.5 rounded-full border ${
-                isLpu 
-                  ? 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/40' 
-                  : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700'
-              }`}>
-                {totalCount} problems ({isLpu ? 'LPU Track' : 'Global Track'})
-              </span>
-            </h1>
-            <p className="text-xs text-slate-600 dark:text-slate-400 hidden sm:block">
-              {isLpu
-                ? 'University-aligned questions for CSE202 (C++ OOP) and CSE205 (Data Structures) structured unit-by-unit with curriculum topic prerequisites.'
-                : `${totalCount} canonical, language-agnostic DSA problems (LeetCode, GFG & DSA 130) with AlgoNerve visualizers and tracking.`}
-            </p>
-          </div>
-        </div>
-
-        {/* Quick Stats */}
-        <div className="flex items-center gap-2 text-xs shrink-0 self-end sm:self-auto">
-          <div className="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300">
-            Total: <span className="font-bold text-slate-900 dark:text-white">{totalCount}</span>
-          </div>
-          <div className="px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/40 text-emerald-700 dark:text-emerald-300">
-            Solved: <span className="font-bold">{solvedCount}</span>
-          </div>
-          <div className="px-2.5 py-1 rounded-lg bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800/40 text-purple-700 dark:text-purple-300">
-            Revise: <span className="font-bold">{revisionCount}</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Filter and Search Bar */}
-      <div className="p-2.5 sm:p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 shadow-sm dark:shadow-lg backdrop-blur-sm space-y-2 shrink-0 transition-colors">
-        <div className="flex flex-col sm:flex-row items-center gap-2">
-          {/* Search Input */}
-          <div className="relative w-full sm:flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-slate-400" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search problems by name, tag, or platform..."
-              className="w-full pl-9 pr-4 py-1.5 text-xs rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-brand-500"
-            />
-            {searchQuery && (
-              <button
-                onClick={() => setSearchQuery('')}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 dark:hover:text-white"
-              >
-                <X className="h-3 w-3" />
-              </button>
-            )}
-          </div>
-
-          {/* Difficulty Dropdown */}
-          <select
-            value={selectedDifficulty}
-            onChange={(e) => setSelectedDifficulty(e.target.value)}
-            className="w-full sm:w-auto px-2.5 py-1.5 text-xs rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:border-brand-500"
-          >
-            <option value="all">All Difficulties</option>
-            <option value="easy">Easy</option>
-            <option value="medium">Medium</option>
-            <option value="hard">Hard</option>
-          </select>
-
-          {/* Platform Dropdown */}
-          <select
-            value={selectedPlatform}
-            onChange={(e) => setSelectedPlatform(e.target.value)}
-            className="w-full sm:w-auto px-2.5 py-1.5 text-xs rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:border-brand-500"
-          >
-            <option value="all">All Platforms</option>
-            <option value="leetcode">LeetCode</option>
-            <option value="geeksforgeeks">GeeksforGeeks</option>
-            <option value="hackerrank">HackerRank</option>
-          </select>
-
-          {/* Status Dropdown */}
-          <select
-            value={selectedStatus}
-            onChange={(e) => setSelectedStatus(e.target.value)}
-            className="w-full sm:w-auto px-2.5 py-1.5 text-xs rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-200 focus:outline-none focus:border-brand-500"
-          >
-            <option value="all">All Statuses</option>
-            <option value="SOLVED">Solved</option>
-            <option value="ATTEMPTED">Attempted</option>
-            <option value="REVISION_NEEDED">Needs Revision</option>
-            <option value="NOT_STARTED">Not Started</option>
-          </select>
-
-          {/* Bookmark Filter Toggle */}
-          <button
-            onClick={() => setShowOnlyBookmarked(!showOnlyBookmarked)}
-            className={`flex items-center gap-1.5 px-2.5 py-1.5 text-xs rounded-lg border transition ${
-              showOnlyBookmarked
-                ? 'bg-amber-500/20 border-amber-500/50 text-amber-700 dark:text-amber-300 font-medium'
-                : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-            }`}
-          >
-            <Bookmark className="h-3.5 w-3.5" />
-            <span>Saved</span>
-          </button>
-
-          {/* Reset Filters */}
-          {hasActiveFilters && (
-            <button
-              onClick={resetFilters}
-              className="text-xs text-brand-600 dark:text-brand-400 hover:text-brand-500 px-2 py-1 shrink-0 font-medium"
-            >
-              Reset
-            </button>
-          )}
-        </div>
-
-        {/* Quick Tag Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pt-0.5 pb-0.5 text-[11px] scrollbar-none">
-          <span className="text-slate-500 dark:text-slate-500 text-xs shrink-0 mr-1">Tags:</span>
-          <button
-            onClick={() => setSelectedTag('all')}
-            className={`px-2 py-0.5 rounded text-[11px] shrink-0 transition ${
-              selectedTag === 'all'
-                ? 'bg-brand-600 text-white font-medium'
-                : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-            }`}
-          >
-            All
-          </button>
-          {allTags.map((tag) => (
-            <button
-              key={tag}
-              onClick={() => setSelectedTag(tag === selectedTag ? 'all' : tag)}
-              className={`px-2 py-0.5 rounded text-[11px] shrink-0 transition ${
-                selectedTag === tag
-                  ? 'bg-brand-600 text-white font-medium'
-                  : 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
-              }`}
-            >
-              #{tag}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Problem Table */}
-      <ProblemTable
-        fitScreen={true}
-        problems={filteredProblems}
-        onSelectProblem={(prob) => setSelectedProblem(prob)}
-      />
-
-      {/* Problem Modal */}
-      <ProblemModal
-        problem={selectedProblem}
-        onClose={() => setSelectedProblem(null)}
-      />
-    </div>
+  const featured = portal === 'lpu'
+    ? ['cpp', 'oop', 'arrays', 'pointers', 'linked-list']
+    : ['arrays', 'binary-search', 'linked-list', 'graphs', 'dynamic-programming'];
+  const { q, topic, platform, difficulty, status, saved } = filters;
+  const normalize = (s: string) => s.toLowerCase().replace(/[-_\s]+/g, ' ').trim();
+  const query = normalize(q);
+  const visible = problems.filter(p =>
+    (!topic || p.topicTags.includes(topic)) &&
+    (!platform || p.platform === platform) &&
+    (!difficulty || p.difficulty === difficulty) &&
+    (!saved || bookmarks.includes(p.id)) &&
+    (!status || (problemProgress[p.id]?.status ?? 'NOT_STARTED') === status) &&
+    (!query || [p.title, p.platform, ...p.topicTags, ...p.topicTags.map(tagLabel)]
+      .some(term => normalize(term).includes(query)))
   );
-};
+  const solved = problems.filter(p => problemProgress[p.id]?.status === 'SOLVED').length;
+  const review = problems.filter(p => problemProgress[p.id]?.status === 'REVISION_NEEDED').length;
+
+  return <div className="cn-practice">
+    <header className="pc-heading">
+      <div>
+        <h1><CodeXml />{portal === 'lpu' ? 'LPU problems' : 'Practice problems'}</h1>
+        <p>{portal === 'lpu' ? 'CSE202 and CSE205' : 'Global DSA'} · {problems.length} problems</p>
+      </div>
+      <div className="pc-summary">
+        <button aria-pressed={status === 'SOLVED'} onClick={() => update({status: status === 'SOLVED' ? '' : 'SOLVED'})}>{solved} solved</button>
+        <button aria-pressed={status === 'REVISION_NEEDED'} onClick={() => update({status: status === 'REVISION_NEEDED' ? '' : 'REVISION_NEEDED'})}>{review} to revise</button>
+      </div>
+    </header>
+    {params.get('problem') && !selected && <p role="status" className="pc-alert">
+      Problem unavailable. Choose a different problem below.
+      <button onClick={closeProblem}>Dismiss</button>
+    </p>}
+    <section className="pc-filters" aria-label="Problem filters">
+      <label className="pc-search">
+        <Search size={17} />
+        <input type="search" aria-label="Search problems" placeholder="Search problems, topics or sites" value={q} onChange={e => update({q: e.target.value})} />
+      </label>
+      <select aria-label="Topic" value={topic} onChange={e => update({topic: e.target.value})}>
+        <option value="">All topics</option>
+        {topics.map(t => <option key={t} value={t}>{tagLabel(t)}</option>)}
+      </select>
+      <select aria-label="Difficulty" value={difficulty} onChange={e => update({difficulty: e.target.value})}>
+        <option value="">All levels</option>
+        <option value="easy">Easy</option>
+        <option value="medium">Medium</option>
+        <option value="hard">Hard</option>
+      </select>
+      <select aria-label="Platform" value={platform} onChange={e => update({platform: e.target.value})}>
+        <option value="">All platforms</option>
+        {platforms.map(p => <option key={p} value={p}>{APP_CONFIG.platforms[p].name}</option>)}
+      </select>
+      <select aria-label="Status" value={status} onChange={e => update({status: e.target.value})}>
+        <option value="">All statuses</option>
+        {Object.entries(statuses).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+      </select>
+      <button className="pc-btn" aria-pressed={saved} onClick={() => update({saved: !saved})}><Bookmark size={15}/>Saved</button>
+      <div className="pc-shortcuts">
+        {featured.filter(t => topics.includes(t)).map(t => <button key={t}
+          onClick={() => update({ topic: t === topic ? '' : t })}
+          aria-pressed={topic === t}>{tagLabel(t)}</button>)}
+      </div>
+    </section>
+    <div className="pc-meta">
+      <span role="status">{visible.length} {visible.length === 1 ? 'problem' : 'problems'}</span>
+      {Object.values(filters).some(Boolean) && <button onClick={() => update(noFilters)}>Clear filters</button>}
+    </div>
+    <ProblemTable problems={visible} onSelectProblem={select} page={page} setPage={setPage} />
+    <ProblemModal problem={selected} onClose={closeProblem} />
+  </div>;
+}
+
+export function ProblemsPage() {
+  return <Suspense fallback={<p className="cn-practice" role="status">Loading problems…</p>}><Catalogue /></Suspense>;
+}

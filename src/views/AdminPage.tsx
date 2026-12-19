@@ -15,7 +15,7 @@ import {
   Globe, 
   Lock, 
   Unlock, 
-  Key, 
+  Eye, EyeOff,
   UserPlus, 
   X,
   ExternalLink,
@@ -30,16 +30,23 @@ import {
 import { useUserStore } from '../store/userStore';
 import { PROBLEMS, isProblemInTrack } from '../data/problems';
 import { EditProfileModal } from '../components/common/EditProfileModal';
-import { apiAdminLogin, apiGetStudents, apiSyncGoogleSheet } from '../lib/api';
+import '../components/auth/account.css';
+import Link from 'next/link';
+import { apiCreateStudent, apiAdminLogin, apiGetStudents, apiSyncGoogleSheet } from '../lib/api';
 import type { StudentRecord } from '../types';
 
-export const AdminPage: React.FC = () => {
+export function AdminPage() {
+  const signedIn = useUserStore(state => state.isAdminAuthenticated);
+  // Keep roster selections and unsaved form data inside a single faculty session.
+  return <FacultyPortal key={signedIn ? 'faculty' : 'guest'}/>;
+}
+
+function FacultyPortal() {
   const { 
     user,
     students, 
     assignedTests, 
     isAdminAuthenticated, 
-    authenticateAdmin, 
     setAuthenticatedAdminFromBackend,
     setStudentsFromBackend,
     logoutAdmin, 
@@ -48,16 +55,14 @@ export const AdminPage: React.FC = () => {
     approveStudent,
     disapproveStudent,
     deleteStudent,
-    registerStudent,
-    syncCohortData 
   } = useUserStore();
 
   // Authentication Form State
   const [passcode, setPasscode] = useState('');
-  const [authError, setAuthError] = useState(false);
+  const [showPasscode, setShowPasscode] = useState(false);
   const [authErrorMessage, setAuthErrorMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSyncing, setIsSyncing] = useState(false);
+  const [isSyncing, setIsSyncing] = useState(isAdminAuthenticated);
   const [isSyncingSheet, setIsSyncingSheet] = useState(false);
 
   // Active Admin Tab
@@ -79,103 +84,92 @@ export const AdminPage: React.FC = () => {
   const [isAdminProfileModalOpen, setIsAdminProfileModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<{ text: string; type: 'success' | 'error' | 'info' } | null>(null);
 
-  // Auto-sync roster and fetch live students on component mount
+  const [changing, setChanging] = useState(false);
+
   useEffect(() => {
-    syncCohortData();
-    if (isAdminAuthenticated) {
-      apiGetStudents().then((res) => {
-        if (res.success && res.students) {
-          setStudentsFromBackend(res.students);
-        }
-      }).catch(() => {});
-    }
-  }, [isAdminAuthenticated, setStudentsFromBackend, syncCohortData]);
+    if (!toastMessage) return;
+    const timer = window.setTimeout(() => setToastMessage(null), 4800);
+    return () => window.clearTimeout(timer);
+  }, [toastMessage]);
 
-  // Manual cohort re-sync handler (Database + local)
-  const handleManualSync = async () => {
-    setIsSyncing(true);
-    try {
-      const res = await apiGetStudents();
-      if (res.success && res.students) {
-        setStudentsFromBackend(res.students);
-      }
-    } catch {
-      // Fallback to local
-    }
-    syncCohortData();
+  const applyRoster = React.useCallback((result: Awaited<ReturnType<typeof apiGetStudents>>, showConfirmation = false) => {
+    if (!useUserStore.getState().isAdminAuthenticated) return;
     setIsSyncing(false);
-    setToastMessage({ text: 'Cohort activity & roster synchronized with database!', type: 'success' });
-    setTimeout(() => setToastMessage(null), 3000);
-  };
+    if (!result.success || !result.students) {
+      setToastMessage({ text: result.message || 'Could not load the student roster.', type: 'error' });
+      return;
+    }
+    setStudentsFromBackend(result.students);
+    if (showConfirmation) setToastMessage({ text: 'Student roster refreshed.', type: 'success' });
+  }, [setStudentsFromBackend]);
 
-  // Live Google Sheets synchronization handler
+  useEffect(() => {
+    if (!isAdminAuthenticated) return;
+    let active = true;
+    apiGetStudents().then(result => {
+      if (active) applyRoster(result);
+    });
+    return () => { active = false; };
+  }, [isAdminAuthenticated, applyRoster]);
+
+  async function refreshRoster(showConfirmation = false) {
+    setIsSyncing(true);
+    applyRoster(await apiGetStudents(), showConfirmation);
+  }
+
+  async function changeStudent(student: StudentRecord, action: 'approve' | 'suspend' | 'delete') {
+    if (changing) return;
+    setChanging(true);
+    try {
+      if (action === 'delete') {
+        await deleteStudent(student.id);
+        setStudentToDelete(null);
+        setSelectedStudentId(null);
+      } else if (action === 'approve') {
+        await approveStudent(student.id);
+      } else {
+        await disapproveStudent(student.id);
+      }
+      const message = { approve: 'Approved', suspend: 'Suspended', delete: 'Deleted' }[action];
+      setToastMessage({ text: message + ' account for ' + student.name + '.', type: 'success' });
+    } catch (err) {
+      setToastMessage({ text: err instanceof Error ? err.message : 'Unable to save this change.', type: 'error' });
+    } finally {
+      setChanging(false);
+    }
+  }
+
   const handleGoogleSheetSync = async () => {
     setIsSyncingSheet(true);
     try {
       const res = await apiSyncGoogleSheet();
+      if (!res.success) throw new Error(res.message || 'Could not sync to Google Sheets.');
+      setToastMessage({ text: res.message || 'Roster synced to Google Sheets.', type: 'success' });
+    } catch (err) {
+      setToastMessage({ text: err instanceof Error ? err.message : 'Could not sync to Google Sheets.', type: 'error' });
+    } finally {
       setIsSyncingSheet(false);
-      if (res.success) {
-        setToastMessage({ text: res.message || 'Successfully synchronized all student records to Google Sheets!', type: 'success' });
-      } else {
-        setToastMessage({ text: res.message || 'Failed to sync Google Sheets.', type: 'error' });
-      }
-      setTimeout(() => setToastMessage(null), 4000);
-    } catch (err: any) {
-      setIsSyncingSheet(false);
-      setToastMessage({ text: err.message || 'Network error syncing Google Sheets.', type: 'error' });
-      setTimeout(() => setToastMessage(null), 4000);
     }
   };
 
-  // Handle Admin Passcode Login
-  const handleLogin = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!passcode.trim()) return;
+  const handleLogin = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (isSubmitting || !passcode.trim()) return;
     setIsSubmitting(true);
-    setAuthError(false);
     setAuthErrorMessage(null);
-
     try {
       const res = await apiAdminLogin(passcode);
-      if (res.success && res.admin) {
-        setAuthenticatedAdminFromBackend(res.admin);
-        setPasscode('');
-        setIsSubmitting(false);
-
-        // Fetch live MongoDB students
-        const studentsRes = await apiGetStudents();
-        if (studentsRes.success && studentsRes.students) {
-          setStudentsFromBackend(studentsRes.students);
-        }
+      if (!res.success || !res.admin || !res.token) {
+        setAuthErrorMessage(res.message || 'Could not verify your faculty passcode.');
         return;
       }
-
-      if (res.message) {
-        setAuthError(true);
-        setAuthErrorMessage(res.message);
-        setIsSubmitting(false);
-        setTimeout(() => setAuthError(false), 3500);
-        return;
-      }
-
-      // Offline fallback
-      const success = authenticateAdmin(passcode);
-      setIsSubmitting(false);
-      if (!success) {
-        setAuthError(true);
-        setTimeout(() => setAuthError(false), 3000);
-      } else {
-        setPasscode('');
-      }
+      setAuthenticatedAdminFromBackend(res.admin);
+      setPasscode('');
+      setShowPasscode(false);
     } catch {
+      setAuthErrorMessage('Could not connect to CodeNerve. Please try again.');
+    } finally {
       setIsSubmitting(false);
-      const success = authenticateAdmin(passcode);
-      if (!success) {
-        setAuthError(true);
-        setTimeout(() => setAuthError(false), 3000);
-      } else {
-        setPasscode('');
-      }
     }
   };
 
@@ -187,17 +181,18 @@ export const AdminPage: React.FC = () => {
   const [subjectCode, setSubjectCode] = useState('CSE205');
   const [durationMinutes, setDurationMinutes] = useState(60);
   const [totalMarks, setTotalMarks] = useState(100);
-  const [dueDate, setDueDate] = useState('2026-10-25');
+  const [dueDate, setDueDate] = useState('');
   const [selectedProblemIds, setSelectedProblemIds] = useState<string[]>([]);
   const [problemSearch, setProblemSearch] = useState('');
   const [testCreatedSuccess, setTestCreatedSuccess] = useState(false);
 
-  // New Student Manual Onboarding (Future Auth Simulation)
+  // New student onboarding
   const [newStudentName, setNewStudentName] = useState('');
   const [newStudentEmail, setNewStudentEmail] = useState('');
   const [newStudentRegNo, setNewStudentRegNo] = useState('');
   const [newStudentTrack, setNewStudentTrack] = useState<'global' | 'lpu'>('lpu');
-  const [newStudentBatch, setNewStudentBatch] = useState('LPU B.Tech CSE Section K22-A');
+  const [enrollError, setEnrollError] = useState('');
+  const [newStudentBatch, setNewStudentBatch] = useState('');
   const [studentCreatedSuccess, setStudentCreatedSuccess] = useState(false);
 
   // Handle Assigning a New Test
@@ -215,8 +210,8 @@ export const AdminPage: React.FC = () => {
       durationMinutes: Number(durationMinutes),
       totalMarks: Number(totalMarks),
       dueDate,
-      createdBy: 'Dr. Auggie (Faculty Admin)',
-      totalAssignedCount: students.filter((s) => targetTrack === 'all' || s.track === targetTrack).length || 6,
+      createdBy: user.name || 'Faculty',
+      totalAssignedCount: students.filter((s) => targetTrack === 'all' || s.track === targetTrack).length,
     });
 
     setTestTitle('');
@@ -226,30 +221,43 @@ export const AdminPage: React.FC = () => {
     setTimeout(() => setTestCreatedSuccess(false), 3500);
   };
 
-  // Handle Manual Student Registration (Future Auth test)
-  const handleRegisterStudent = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newStudentName.trim() || !newStudentEmail.trim()) return;
-
-    registerStudent({
-      name: newStudentName.trim(),
-      email: newStudentEmail.trim(),
-      registrationNumber: newStudentRegNo.trim() || `REG-${Date.now().toString().slice(-4)}`,
-      track: newStudentTrack,
-      batch: newStudentBatch,
-      status: 'online',
-      currentActivity: 'Just onboarded & exploring curriculum roadmap',
-      lastActive: 'Just now',
-      solvedProblemIds: [],
-      completedLessons: [],
-      quizScores: {},
-    });
-
-    setNewStudentName('');
-    setNewStudentEmail('');
-    setNewStudentRegNo('');
-    setStudentCreatedSuccess(true);
-    setTimeout(() => setStudentCreatedSuccess(false), 3500);
+  const handleRegisterStudent = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (isSubmitting) return;
+    const form = event.currentTarget;
+    setEnrollError('');
+    setStudentCreatedSuccess(false);
+    if (!newStudentName.trim() || !newStudentEmail.trim() || !newStudentRegNo.trim()) {
+      setEnrollError('Enter a name, email address and student ID.');
+      return;
+    }
+    const password = String(new FormData(form).get('password') || '');
+    if (new TextEncoder().encode(password).length > 72) return setEnrollError('Use a shorter password. The limit is 72 UTF-8 bytes.');
+    setIsSubmitting(true);
+    try {
+      const result = await apiCreateStudent({
+        name: newStudentName.trim(),
+        email: newStudentEmail.trim(),
+        registrationNumber: newStudentRegNo.trim(),
+        password,
+        track: newStudentTrack,
+        batch: newStudentBatch.trim(),
+      });
+      if (!result.success) {
+        setEnrollError(result.message || 'Could not enroll the student.');
+        return;
+      }
+      setNewStudentName('');
+      setNewStudentEmail('');
+      setNewStudentRegNo('');
+      form.reset();
+      setStudentCreatedSuccess(true);
+      await refreshRoster();
+    } catch {
+      setEnrollError('Could not contact the server. Check the roster before retrying.');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const toggleProblemSelection = (id: string) => {
@@ -290,106 +298,59 @@ export const AdminPage: React.FC = () => {
   });
 
   // ─────────────────────────────────────────────
-  // 1. LOCKED VIEW: Admin Passcode Login Gate
-  // ─────────────────────────────────────────────
   if (!isAdminAuthenticated) {
     return (
-      <div className="min-h-[75vh] flex items-center justify-center px-4 py-12">
-        <div className="w-full max-w-md rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/95 p-8 shadow-xl dark:shadow-2xl relative transition-colors">
-          <div className="text-center space-y-3">
-            <div className="inline-flex h-14 w-14 items-center justify-center rounded-2xl bg-purple-100 dark:bg-purple-950/80 text-purple-600 dark:text-purple-400 border border-purple-200 dark:border-purple-800/80 shadow-sm mb-1">
-              <Lock className="h-7 w-7" />
-            </div>
-            
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-mono font-bold bg-slate-100 dark:bg-slate-800 text-purple-700 dark:text-purple-300 border border-slate-200 dark:border-slate-700">
-              <ShieldCheck className="h-3.5 w-3.5 text-purple-500" />
-              <span>FACULTY RESTRICTED ACCESS</span>
-            </div>
-
-            <h1 className="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-              Faculty & Admin Command Center
-            </h1>
-            <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed max-w-xs mx-auto">
-              Live cohort intelligence, student approvals, practice analytics, and curriculum assessment management.
-            </p>
-          </div>
-
-          <form onSubmit={handleLogin} className="mt-8 space-y-4">
-            <div>
-              <label className="block text-xs font-bold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-2 font-mono">
-                Faculty Passcode
-              </label>
-              <div className="relative">
-                <input
-                  type="password"
-                  value={passcode}
-                  onChange={(e) => setPasscode(e.target.value)}
-                  placeholder="Enter authorized faculty passcode"
-                  autoFocus
-                  className="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 pl-10 pr-4 py-3 text-sm text-slate-900 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:border-purple-500 transition font-mono"
-                />
-                <Key className="absolute left-3.5 top-3.5 h-4 w-4 text-slate-400" />
+      <div className="account-faculty">
+        <section className="account-panel account-stack">
+          <div className="account-symbol"><ShieldCheck size={28} /></div>
+          <h1>Faculty sign in</h1>
+          <p>Manage your student roster, review registrations and prepare assignments.</p>
+          <form className="account-stack" onSubmit={handleLogin} aria-busy={isSubmitting}>
+            <div className="account-field">
+              <label htmlFor="faculty-passcode">Faculty passcode</label>
+              <div className="account-password">
+                <input id="faculty-passcode" type={showPasscode ? 'text' : 'password'}
+                  value={passcode} required autoComplete="current-password"
+                  onChange={(e) => { setPasscode(e.target.value); setAuthErrorMessage(null); }} />
+                <button type="button" onClick={() => setShowPasscode(!showPasscode)}
+                  aria-label={showPasscode ? 'Hide passcode' : 'Show passcode'} aria-controls="faculty-passcode">
+                  {showPasscode ? <EyeOff size={18}/> : <Eye size={18}/>}
+                </button>
               </div>
-              {authError && (
-                <p className="text-xs text-rose-500 dark:text-rose-400 mt-1.5 font-medium animate-in fade-in flex items-center gap-1.5">
-                  <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-                  <span>{authErrorMessage || 'Invalid admin passcode. Access denied.'}</span>
-                </p>
-              )}
             </div>
-
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white font-bold text-xs shadow-md transition cursor-pointer"
-            >
-              {isSubmitting ? (
-                <>
-                  <RefreshCw className="h-4 w-4 animate-spin" />
-                  <span>Verifying Credentials...</span>
-                </>
-              ) : (
-                <>
-                  <Unlock className="h-4 w-4" />
-                  <span>Unlock Admin Command Center</span>
-                </>
-              )}
+            {authErrorMessage && <div role="alert" className="account-error"><AlertCircle size={17}/>{authErrorMessage}</div>}
+            <button type="submit" disabled={isSubmitting || !passcode.trim()} className="account-button account-primary">
+              <Unlock size={16} />{isSubmitting ? 'Verifying…' : 'Sign in to faculty portal'}
             </button>
           </form>
-
-          <div className="mt-6 pt-5 border-t border-slate-200 dark:border-slate-800/80 text-center">
-            <p className="text-[11px] text-slate-500 dark:text-slate-400">
-              Access restricted to verified department faculty and course coordinators.
-            </p>
-          </div>
-        </div>
+          <Link className="account-link" href="/login">Go to student sign in</Link>
+        </section>
       </div>
     );
   }
 
-  // ─────────────────────────────────────────────
   // 2. UNLOCKED VIEW: Full Admin Command Center
   // ─────────────────────────────────────────────
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <div className="faculty-tools max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       {/* Top Header & Admin Session Controls */}
       <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/90 p-6 shadow-sm dark:shadow-xl flex flex-col md:flex-row md:items-center justify-between gap-6 transition-colors">
         <div>
           <div className="flex items-center gap-2 mb-2">
             <span className="flex h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-purple-100 dark:bg-purple-950/60 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800/60">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800/60">
               <ShieldCheck className="h-3.5 w-3.5" />
-              <span>Faculty Admin Command Center</span>
+              <span>Faculty portal</span>
             </div>
             <span className="text-slate-400 text-xs hidden sm:inline">•</span>
-            <span className="text-slate-500 dark:text-slate-400 text-xs hidden sm:inline font-mono">LIVE ROSTER ENGINE</span>
+            <span className="text-slate-500 dark:text-slate-400 text-xs hidden sm:inline font-mono">CodeNerve</span>
           </div>
 
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
-            Cohort Tracking & Test Management
+            Students and assignments
           </h1>
           <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
-            Real-time visibility into what students are practicing, live cohort metrics, and curriculum assessment distribution.
+            Refresh the roster to see the latest student records and review account access.
           </p>
         </div>
 
@@ -397,13 +358,13 @@ export const AdminPage: React.FC = () => {
         <div className="flex flex-wrap items-center gap-3">
           {/* Manual Cohort Sync Button */}
           <button
-            onClick={handleManualSync}
+            onClick={() => refreshRoster(true)}
             disabled={isSyncing}
             className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition shadow-sm cursor-pointer disabled:opacity-50"
             title="Force refresh & sync live cohort activity from database"
           >
-            <RefreshCw className={`h-3.5 w-3.5 text-purple-600 dark:text-purple-400 ${isSyncing ? 'animate-spin' : ''}`} />
-            <span>{isSyncing ? 'Syncing...' : 'Sync Live Data'}</span>
+            <RefreshCw className={`h-3.5 w-3.5 text-indigo-600 dark:text-indigo-400 ${isSyncing ? 'animate-spin' : ''}`} />
+            <span>{isSyncing ? 'Syncing...' : 'Refresh roster'}</span>
           </button>
 
           {/* Sync to Google Sheets Button */}
@@ -418,22 +379,22 @@ export const AdminPage: React.FC = () => {
           </button>
 
           <div className="flex items-center gap-2.5 px-3 py-1.5 rounded-xl bg-white dark:bg-slate-900/90 border border-slate-200 dark:border-slate-800 text-xs shadow-sm">
-            <div className="h-7 w-7 rounded-lg bg-purple-100 dark:bg-purple-600/30 border border-purple-200 dark:border-purple-500/40 flex items-center justify-center font-bold text-purple-700 dark:text-purple-200 text-[11px]">
-              {(user?.name || 'Dr. Auggie')
+            <div className="h-7 w-7 rounded-lg bg-indigo-100 dark:bg-indigo-600/30 border border-indigo-200 dark:border-indigo-500/40 flex items-center justify-center font-bold text-indigo-700 dark:text-indigo-200 text-[11px]">
+              {(user?.name || 'Faculty')
                 .split(' ')
                 .filter(Boolean)
                 .map((n) => n[0])
                 .slice(0, 2)
                 .join('')
-                .toUpperCase() || 'DA'}
+                .toUpperCase() || 'FA'}
             </div>
             <div>
-              <div className="font-semibold text-slate-900 dark:text-white">{user?.name || 'Dr. Auggie'}</div>
-              <div className="text-[10px] text-purple-600 dark:text-purple-400">{user?.batch || 'Head of CSE Faculty'}</div>
+              <div className="font-semibold text-slate-900 dark:text-white">{user?.name || 'Faculty'}</div>
+              <div className="text-[10px] text-indigo-600 dark:text-indigo-400">{user?.batch || 'Administrator'}</div>
             </div>
             <button
               onClick={() => setIsAdminProfileModalOpen(true)}
-              className="ml-1 p-1 rounded-lg text-slate-400 hover:text-purple-600 dark:hover:text-purple-400 hover:bg-purple-50 dark:hover:bg-purple-950/40 transition cursor-pointer"
+              className="ml-1 p-1 rounded-lg text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 transition cursor-pointer"
               title="Edit Admin Faculty Profile"
             >
               <Edit3 className="h-3.5 w-3.5" />
@@ -457,7 +418,7 @@ export const AdminPage: React.FC = () => {
         <div className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 shadow-sm dark:shadow-lg space-y-2 transition-colors">
           <div className="flex items-center justify-between text-slate-500 dark:text-slate-400 text-xs font-medium">
             <span>Enrolled Students</span>
-            <Users className="h-4 w-4 text-purple-600 dark:text-purple-400" />
+            <Users className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
           </div>
           <div className="text-3xl font-extrabold text-slate-900 dark:text-white">{totalStudentsCount}</div>
           <div className="text-[11px] text-slate-500 dark:text-slate-400">Across LPU & Global Tracks</div>
@@ -466,11 +427,11 @@ export const AdminPage: React.FC = () => {
         {/* Live Active Online */}
         <div className="p-5 rounded-2xl border border-emerald-200 dark:border-emerald-900/40 bg-emerald-50/50 dark:bg-slate-900/60 shadow-sm dark:shadow-lg space-y-2 transition-colors">
           <div className="flex items-center justify-between text-emerald-700 dark:text-emerald-400 text-xs font-semibold">
-            <span>Online Right Now</span>
+            <span>Marked online</span>
             <span className="flex h-2.5 w-2.5 rounded-full bg-emerald-500 animate-ping" />
           </div>
           <div className="text-3xl font-extrabold text-emerald-600 dark:text-emerald-300">{onlineStudentsCount}</div>
-          <div className="text-[11px] text-emerald-700/80 dark:text-emerald-400/80">Active in roadmap & problems</div>
+          <div className="text-[11px] text-emerald-700/80 dark:text-emerald-400/80">At last refresh</div>
         </div>
 
         {/* Active Assigned Tests */}
@@ -480,7 +441,7 @@ export const AdminPage: React.FC = () => {
             <FileText className="h-4 w-4 text-brand-500 dark:text-brand-400" />
           </div>
           <div className="text-3xl font-extrabold text-slate-900 dark:text-white">{activeTestsCount}</div>
-          <div className="text-[11px] text-slate-500 dark:text-slate-400">Published to cohort batches</div>
+          <div className="text-[11px] text-slate-500 dark:text-slate-400">Stored in this browser</div>
         </div>
 
         {/* Total Solved Across Cohort */}
@@ -490,7 +451,7 @@ export const AdminPage: React.FC = () => {
             <BarChart3 className="h-4 w-4 text-indigo-500 dark:text-indigo-400" />
           </div>
           <div className="text-3xl font-extrabold text-slate-900 dark:text-white">{totalProblemsSolvedCohort}</div>
-          <div className="text-[11px] text-slate-500 dark:text-slate-400">Cumulative verified submissions</div>
+          <div className="text-[11px] text-slate-500 dark:text-slate-400">Recorded in student profiles</div>
         </div>
       </div>
 
@@ -500,13 +461,13 @@ export const AdminPage: React.FC = () => {
           onClick={() => setActiveTab('students')}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition ${
             activeTab === 'students'
-              ? 'bg-purple-600 text-white shadow-lg shadow-purple-500/25'
+              ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-500/25'
               : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800'
           }`}
         >
           <Users className="h-4 w-4" />
-          <span>Live Student Tracking & Roster</span>
-          <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-purple-100 dark:bg-purple-500/30 text-purple-700 dark:text-purple-200">
+          <span>Student roster</span>
+          <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-indigo-100 dark:bg-indigo-500/30 text-indigo-700 dark:text-indigo-200">
             {students.length}
           </span>
           {pendingStudentsCount > 0 && (
@@ -520,7 +481,7 @@ export const AdminPage: React.FC = () => {
           onClick={() => setActiveTab('assign-test')}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition ${
             activeTab === 'assign-test'
-              ? 'bg-purple-600 text-white shadow-lg shadow-purple-500/25'
+              ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-500/25'
               : 'bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white hover:bg-slate-50 dark:hover:bg-slate-800'
           }`}
         >
@@ -546,32 +507,6 @@ export const AdminPage: React.FC = () => {
           </span>
         </button>
       </div>
-
-      {/* Toast Alert Message Banner */}
-      {toastMessage && (
-        <div className={`p-3.5 rounded-2xl border text-xs flex items-center justify-between shadow-lg animate-in fade-in ${
-          toastMessage.type === 'success'
-            ? 'bg-emerald-50 dark:bg-emerald-950/70 border-emerald-200 dark:border-emerald-500/40 text-emerald-800 dark:text-emerald-200'
-            : toastMessage.type === 'error'
-            ? 'bg-rose-50 dark:bg-rose-950/70 border-rose-200 dark:border-rose-500/40 text-rose-800 dark:text-rose-200'
-            : 'bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-200'
-        }`}>
-          <div className="flex items-center gap-2.5 font-medium">
-            {toastMessage.type === 'success' ? (
-              <CheckCircle2 className="h-4 w-4 text-emerald-500 dark:text-emerald-400 shrink-0" />
-            ) : (
-              <AlertCircle className="h-4 w-4 text-rose-500 dark:text-rose-400 shrink-0" />
-            )}
-            <span>{toastMessage.text}</span>
-          </div>
-          <button
-            onClick={() => setToastMessage(null)}
-            className="text-slate-400 hover:text-slate-600 dark:hover:text-white p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800/60"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      )}
 
       {/* ─────────────────────────────────────────────────────────────
           TAB 1: LIVE STUDENT TRACKING & ROSTER
@@ -608,7 +543,7 @@ export const AdminPage: React.FC = () => {
           <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/50 p-4 space-y-3 shadow-sm dark:shadow-md transition-colors">
             <div className="flex items-center gap-2 text-xs font-bold text-slate-700 dark:text-slate-300">
               <Activity className="h-4 w-4 text-emerald-500 dark:text-emerald-400" />
-              <span>Real-Time Activity Pulse (Live Student Tracking)</span>
+              <span>Recent student activity</span>
             </div>
             
             {students.length > 0 ? (
@@ -637,11 +572,11 @@ export const AdminPage: React.FC = () => {
               <div className="p-3.5 rounded-xl bg-slate-50 dark:bg-slate-950/40 border border-dashed border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 text-xs">
                 <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400">
                   <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                  <span>Real-Time Pulse Standby · Live student actions stream here as registered learners solve problems.</span>
+                  <span>Refresh the roster to see recent activity.</span>
                 </div>
                 <button
                   onClick={() => setActiveTab('onboard-student')}
-                  className="text-xs font-bold text-purple-600 dark:text-purple-400 hover:underline shrink-0"
+                  className="text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:underline shrink-0"
                 >
                   Enroll Student ➔
                 </button>
@@ -659,7 +594,7 @@ export const AdminPage: React.FC = () => {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search student by name, email, or registration number..."
-                  className="w-full rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 pl-9 pr-3 py-2 text-xs text-slate-900 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-purple-500 transition"
+                  className="w-full rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 pl-9 pr-3 py-2 text-xs text-slate-900 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-indigo-500 transition"
                 />
               </div>
 
@@ -675,7 +610,7 @@ export const AdminPage: React.FC = () => {
                 <button
                   onClick={() => setApprovalFilter('all')}
                   className={`px-2.5 py-1 rounded-lg font-medium transition ${
-                    approvalFilter === 'all' ? 'bg-purple-600 text-white font-bold' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
+                    approvalFilter === 'all' ? 'bg-indigo-600 text-white font-bold' : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200'
                   }`}
                 >
                   All Verification
@@ -771,7 +706,7 @@ export const AdminPage: React.FC = () => {
                   <th className="py-3.5 px-4">Student</th>
                   <th className="py-3.5 px-4">Track & Institution</th>
                   <th className="py-3.5 px-4">Approval Status</th>
-                  <th className="py-3.5 px-4">Live Activity</th>
+                  <th className="py-3.5 px-4">Recent activity</th>
                   <th className="py-3.5 px-4">Progress</th>
                   <th className="py-3.5 px-4">Tests</th>
                   <th className="py-3.5 px-4 text-right">Actions</th>
@@ -783,16 +718,16 @@ export const AdminPage: React.FC = () => {
                     <tr>
                       <td colSpan={7} className="py-14 text-center">
                         <div className="max-w-md mx-auto space-y-3 px-4">
-                          <div className="h-12 w-12 rounded-2xl bg-purple-500/10 border border-purple-500/20 text-purple-600 dark:text-purple-400 flex items-center justify-center mx-auto">
+                          <div className="h-12 w-12 rounded-2xl bg-indigo-500/10 border border-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto">
                             <Users className="h-6 w-6" />
                           </div>
                           <h3 className="text-sm font-bold text-slate-900 dark:text-white">Active Cohort Roster · Standby</h3>
                           <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">
-                            No dummy accounts exist. Real students will appear here as soon as they register on the Student Portal. You can also provision learners directly.
+                            Refresh the roster after students register, or enroll a student here.
                           </p>
                           <button
                             onClick={() => setActiveTab('onboard-student')}
-                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-purple-600 hover:bg-purple-500 text-white text-xs font-bold transition shadow-md cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition shadow-md cursor-pointer"
                           >
                             <UserPlus className="h-3.5 w-3.5" />
                             <span>Enroll First Student</span>
@@ -820,7 +755,7 @@ export const AdminPage: React.FC = () => {
                         <td className="py-3 px-4">
                           <div className="flex items-center gap-3">
                             <div className="relative">
-                              <div className="h-9 w-9 rounded-xl bg-gradient-to-tr from-purple-600 to-indigo-600 flex items-center justify-center font-bold text-white shadow-sm">
+                              <div className="h-9 w-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-indigo-600 flex items-center justify-center font-bold text-white shadow-sm">
                                 {std.name[0]}
                               </div>
                               <span 
@@ -837,7 +772,7 @@ export const AdminPage: React.FC = () => {
                             <div>
                               <div className="font-bold text-slate-900 dark:text-white">{std.name}</div>
                               <div className="text-[11px] text-slate-500 dark:text-slate-400">{std.email}</div>
-                              <div className="text-[10px] font-mono text-purple-600 dark:text-purple-400 font-semibold">Reg: {std.registrationNumber}</div>
+                              <div className="text-[10px] font-mono text-indigo-600 dark:text-indigo-400 font-semibold">Reg: {std.registrationNumber}</div>
                             </div>
                           </div>
                         </td>
@@ -896,7 +831,7 @@ export const AdminPage: React.FC = () => {
                           </div>
                           <div className="h-1.5 w-full bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
                             <div 
-                              className="h-full bg-gradient-to-r from-purple-500 to-emerald-400"
+                              className="h-full bg-gradient-to-r from-indigo-500 to-emerald-400"
                               style={{ width: `${progressPct}%` }}
                             />
                           </div>
@@ -919,11 +854,7 @@ export const AdminPage: React.FC = () => {
                             {approval === 'pending' ? (
                               <>
                                 <button
-                                  onClick={() => {
-                                    approveStudent(std.id);
-                                    setToastMessage({ text: `Approved student account for ${std.name}!`, type: 'success' });
-                                    setTimeout(() => setToastMessage(null), 3500);
-                                  }}
+                                  disabled={changing} onClick={() => changeStudent(std, 'approve')}
                                   className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-bold shadow-sm transition cursor-pointer"
                                   title="Approve student registration"
                                 >
@@ -931,11 +862,7 @@ export const AdminPage: React.FC = () => {
                                   <span>Approve</span>
                                 </button>
                                 <button
-                                  onClick={() => {
-                                    disapproveStudent(std.id);
-                                    setToastMessage({ text: `Disapproved registration request for ${std.name}.`, type: 'error' });
-                                    setTimeout(() => setToastMessage(null), 3500);
-                                  }}
+                                  disabled={changing} onClick={() => changeStudent(std, 'suspend')}
                                   className="flex items-center gap-1 px-2 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800/50 text-[11px] font-semibold transition cursor-pointer"
                                   title="Disapprove student registration"
                                 >
@@ -945,11 +872,7 @@ export const AdminPage: React.FC = () => {
                               </>
                             ) : approval === 'disapproved' ? (
                               <button
-                                onClick={() => {
-                                  approveStudent(std.id);
-                                  setToastMessage({ text: `Re-approved student account for ${std.name}!`, type: 'success' });
-                                  setTimeout(() => setToastMessage(null), 3500);
-                                }}
+                                disabled={changing} onClick={() => changeStudent(std, 'approve')}
                                 className="flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-600/30 hover:bg-emerald-100 dark:hover:bg-emerald-600/40 text-emerald-700 dark:text-emerald-300 border border-emerald-300 dark:border-emerald-500/40 text-[11px] font-bold transition cursor-pointer"
                                 title="Re-approve student account"
                               >
@@ -958,11 +881,7 @@ export const AdminPage: React.FC = () => {
                               </button>
                             ) : (
                               <button
-                                onClick={() => {
-                                  disapproveStudent(std.id);
-                                  setToastMessage({ text: `Suspended access for ${std.name}.`, type: 'info' });
-                                  setTimeout(() => setToastMessage(null), 3500);
-                                }}
+                                disabled={changing} onClick={() => changeStudent(std, 'suspend')}
                                 className="px-2 py-1 rounded-lg bg-slate-100 hover:bg-rose-50 dark:bg-slate-800 dark:hover:bg-rose-950/40 text-slate-600 hover:text-rose-700 dark:text-slate-400 dark:hover:text-rose-300 border border-slate-200 dark:border-slate-700 hover:border-rose-300 dark:hover:border-rose-800/40 text-[11px] font-medium transition cursor-pointer"
                                 title="Disapprove/suspend student account"
                               >
@@ -973,7 +892,7 @@ export const AdminPage: React.FC = () => {
                             {/* Edit Student Profile Button */}
                             <button
                               onClick={() => setStudentToEdit(std)}
-                              className="p-1.5 rounded-lg bg-slate-100 hover:bg-purple-100 dark:bg-slate-800 dark:hover:bg-purple-950/60 text-slate-500 dark:text-slate-400 hover:text-purple-600 dark:hover:text-purple-300 border border-slate-200 dark:border-slate-700 hover:border-purple-300 dark:hover:border-purple-800/60 transition cursor-pointer"
+                              className="p-1.5 rounded-lg bg-slate-100 hover:bg-indigo-100 dark:bg-slate-800 dark:hover:bg-indigo-950/60 text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-300 border border-slate-200 dark:border-slate-700 hover:border-indigo-300 dark:hover:border-indigo-800/60 transition cursor-pointer"
                               title={`Edit ${std.name}'s profile`}
                             >
                               <Edit3 className="h-3.5 w-3.5" />
@@ -1018,67 +937,73 @@ export const AdminPage: React.FC = () => {
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-lg font-bold text-slate-900 dark:text-white">Assign New Curriculum Test</h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Distribute assessments to student batches</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Tests are stored in this browser. Share each problem with your students separately.</p>
               </div>
               {testCreatedSuccess && (
                 <span className="px-2.5 py-1 rounded-lg bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 dark:border-emerald-500/40 text-xs font-bold animate-in fade-in">
-                  ✓ Test Assigned to Batch!
+                  Test saved.
                 </span>
               )}
             </div>
 
             <form onSubmit={handleAssignTest} className="space-y-4 pt-2">
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                <label htmlFor="assignment-testTitle" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
                   Test Title
                 </label>
-                <input
+                <input id="assignment-testTitle"
                   type="text"
                   required
                   value={testTitle}
                   onChange={(e) => setTestTitle(e.target.value)}
                   placeholder="e.g. CSE205 Midterm Evaluation: Stacks, Queues & Trees"
-                  className="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-xs text-slate-900 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:border-purple-500"
+                  className="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-xs text-slate-900 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:border-indigo-500"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                <label htmlFor="assignment-testDescription" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
                   Description / Exam Instructions
                 </label>
-                <textarea
+                <textarea id="assignment-testDescription"
                   rows={2}
                   value={testDescription}
                   onChange={(e) => setTestDescription(e.target.value)}
                   placeholder="e.g. Mandatory 60-min continuous evaluation test for Unit 3 Linked Lists."
-                  className="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2 text-xs text-slate-900 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:border-purple-500"
+                  className="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2 text-xs text-slate-900 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:border-indigo-500"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                  <label htmlFor="assignment-targetTrack" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
                     Target Track
                   </label>
-                  <select
+                  <select id="assignment-targetTrack"
                     value={targetTrack}
-                    onChange={(e) => setTargetTrack(e.target.value as 'all' | 'global' | 'lpu')}
-                    className="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-2 text-xs text-slate-900 dark:text-slate-200 focus:outline-none focus:border-purple-500"
+                    onChange={(e) => {
+                      const track = e.target.value as 'all' | 'global' | 'lpu';
+                      setTargetTrack(track);
+                      setSelectedProblemIds(ids => ids.filter(id => PROBLEMS.some(problem =>
+                        problem.id === id && (track === 'all' || isProblemInTrack(problem, track))
+                      )));
+                    }}
+                    className="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-2 text-xs text-slate-900 dark:text-slate-200 focus:outline-none focus:border-indigo-500"
                   >
-                    <option value="lpu">🎓 LPU Academic Portal</option>
-                    <option value="global">🌐 Global DSA Track</option>
+                    <option value="lpu">LPU</option>
+                    <option value="global">Global DSA</option>
                     <option value="all">All Cohorts</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                  <label htmlFor="assignment-subjectCode" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
                     Subject Code
                   </label>
-                  <select
+                  <select id="assignment-subjectCode"
                     value={subjectCode}
                     onChange={(e) => setSubjectCode(e.target.value)}
-                    className="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-2 text-xs text-slate-900 dark:text-slate-200 focus:outline-none focus:border-purple-500"
+                    className="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-2 text-xs text-slate-900 dark:text-slate-200 focus:outline-none focus:border-indigo-500"
                   >
                     <option value="CSE205">CSE205 (Data Structures)</option>
                     <option value="CSE202">CSE202 (OOP C++)</option>
@@ -1087,55 +1012,55 @@ export const AdminPage: React.FC = () => {
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                  <label htmlFor="assignment-targetBatch" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
                     Target Batch
                   </label>
-                  <input
+                  <input id="assignment-targetBatch"
                     type="text"
                     value={targetBatch}
                     onChange={(e) => setTargetBatch(e.target.value)}
                     placeholder="e.g. LPU CSE Section K22-A"
-                    className="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-2 text-xs text-slate-900 dark:text-slate-200 focus:outline-none focus:border-purple-500"
+                    className="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-2 text-xs text-slate-900 dark:text-slate-200 focus:outline-none focus:border-indigo-500"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-3 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                  <label htmlFor="assignment-durationMinutes" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
                     Duration (Min)
                   </label>
-                  <input
+                  <input id="assignment-durationMinutes"
                     type="number"
                     min={15}
                     max={180}
                     value={durationMinutes}
                     onChange={(e) => setDurationMinutes(Number(e.target.value))}
-                    className="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-2 text-xs text-slate-900 dark:text-slate-200 focus:outline-none focus:border-purple-500"
+                    className="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-2 text-xs text-slate-900 dark:text-slate-200 focus:outline-none focus:border-indigo-500"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                  <label htmlFor="assignment-totalMarks" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
                     Total Marks
                   </label>
-                  <input
-                    type="number"
+                  <input id="assignment-totalMarks"
+                    type="number" min={1} required
                     value={totalMarks}
                     onChange={(e) => setTotalMarks(Number(e.target.value))}
-                    className="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-2 text-xs text-slate-900 dark:text-slate-200 focus:outline-none focus:border-purple-500"
+                    className="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-2 text-xs text-slate-900 dark:text-slate-200 focus:outline-none focus:border-indigo-500"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
+                  <label htmlFor="assignment-dueDate" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
                     Due Date
                   </label>
-                  <input
-                    type="date"
+                  <input id="assignment-dueDate"
+                    type="date" required
                     value={dueDate}
                     onChange={(e) => setDueDate(e.target.value)}
-                    className="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-2 text-xs text-slate-900 dark:text-slate-200 focus:outline-none focus:border-purple-500"
+                    className="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-2 text-xs text-slate-900 dark:text-slate-200 focus:outline-none focus:border-indigo-500"
                   />
                 </div>
               </div>
@@ -1146,7 +1071,7 @@ export const AdminPage: React.FC = () => {
                   <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider">
                     Select Test Questions ({selectedProblemIds.length} Selected)
                   </label>
-                  <span className="text-[11px] text-purple-600 dark:text-purple-400 font-medium">From Canonical Bank</span>
+                  <span className="text-[11px] text-indigo-600 dark:text-indigo-400 font-medium">From Canonical Bank</span>
                 </div>
 
                 <input
@@ -1154,7 +1079,7 @@ export const AdminPage: React.FC = () => {
                   value={problemSearch}
                   onChange={(e) => setProblemSearch(e.target.value)}
                   placeholder="Filter problems to include in test..."
-                  className="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-1.5 text-xs text-slate-900 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:border-purple-500"
+                  className="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-1.5 text-xs text-slate-900 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:border-indigo-500"
                 />
 
                 <div className="max-h-48 overflow-y-auto space-y-1.5 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 p-2">
@@ -1166,7 +1091,7 @@ export const AdminPage: React.FC = () => {
                         onClick={() => toggleProblemSelection(p.id)}
                         className={`flex items-center justify-between p-2 rounded-lg text-xs cursor-pointer transition ${
                           isSelected
-                            ? 'bg-purple-100 text-purple-900 border border-purple-300 dark:bg-purple-900/40 dark:text-purple-200 dark:border-purple-500/40'
+                            ? 'bg-indigo-100 text-indigo-900 border border-indigo-300 dark:bg-indigo-900/40 dark:text-indigo-200 dark:border-indigo-500/40'
                             : 'bg-white hover:bg-slate-100 dark:bg-slate-900/60 text-slate-700 dark:text-slate-300 dark:hover:bg-slate-800/80 border border-slate-200/80 dark:border-transparent'
                         }`}
                       >
@@ -1174,7 +1099,7 @@ export const AdminPage: React.FC = () => {
                         <div className="flex items-center gap-1.5 shrink-0">
                           <span className="text-[10px] uppercase font-bold text-slate-500 dark:text-slate-400">{p.difficulty}</span>
                           <span className={`h-4 w-4 rounded-md flex items-center justify-center text-[10px] ${
-                            isSelected ? 'bg-purple-600 text-white font-bold' : 'border border-slate-300 dark:border-slate-700'
+                            isSelected ? 'bg-indigo-600 text-white font-bold' : 'border border-slate-300 dark:border-slate-700'
                           }`}>
                             {isSelected ? '✓' : ''}
                           </span>
@@ -1188,10 +1113,10 @@ export const AdminPage: React.FC = () => {
               <button
                 type="submit"
                 disabled={selectedProblemIds.length === 0}
-                className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white font-bold text-xs shadow-lg shadow-purple-600/30 transition cursor-pointer"
+                className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-bold text-xs shadow-lg shadow-indigo-600/30 transition cursor-pointer"
               >
                 <Plus className="h-4 w-4" />
-                <span>Publish Test to {targetBatch}</span>
+                <span>Save test for {targetBatch || 'the selected track'}</span>
               </button>
             </form>
           </div>
@@ -1201,9 +1126,9 @@ export const AdminPage: React.FC = () => {
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-lg font-bold text-slate-900 dark:text-white">Active Assigned Tests</h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">Tests published to students</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400">Saved in this browser</p>
               </div>
-              <span className="text-xs text-purple-600 dark:text-purple-400 font-semibold">{assignedTests.length} Live Tests</span>
+              <span className="text-xs text-indigo-600 dark:text-indigo-400 font-semibold">{assignedTests.length} saved</span>
             </div>
 
             <div className="space-y-3">
@@ -1215,7 +1140,7 @@ export const AdminPage: React.FC = () => {
                   <div className="flex items-start justify-between">
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-purple-100 dark:bg-purple-500/20 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-500/30">
+                        <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-indigo-100 dark:bg-indigo-500/20 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30">
                           {t.subjectCode || 'EXAM'}
                         </span>
                         <h4 className="text-sm font-bold text-slate-900 dark:text-white">{t.title}</h4>
@@ -1234,7 +1159,7 @@ export const AdminPage: React.FC = () => {
 
                   <div className="flex flex-wrap items-center gap-3 text-xs text-slate-500 dark:text-slate-400 pt-1">
                     <span className="flex items-center gap-1">
-                      <Clock className="h-3.5 w-3.5 text-purple-500 dark:text-purple-400" />
+                      <Clock className="h-3.5 w-3.5 text-indigo-500 dark:text-indigo-400" />
                       <span>{t.durationMinutes} mins</span>
                     </span>
                     <span>&bull;</span>
@@ -1242,7 +1167,7 @@ export const AdminPage: React.FC = () => {
                     <span>&bull;</span>
                     <span>Due: {t.dueDate}</span>
                     <span>&bull;</span>
-                    <span className="text-purple-600 dark:text-purple-300 font-medium">Batch: {t.targetBatch}</span>
+                    <span className="text-indigo-600 dark:text-indigo-300 font-medium">Batch: {t.targetBatch}</span>
                   </div>
 
                   {/* Submission Rate Bar */}
@@ -1271,7 +1196,7 @@ export const AdminPage: React.FC = () => {
           TAB 3: DIRECT STUDENT ENROLLMENT & PROVISIONING
          ───────────────────────────────────────────────────────────── */}
       {activeTab === 'onboard-student' && (
-        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-8 space-y-6 max-w-3xl mx-auto shadow-xl">
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-4 sm:p-8 space-y-6 max-w-3xl mx-auto shadow-xl">
           <div className="flex items-center gap-3">
             <div className="h-12 w-12 rounded-2xl bg-indigo-50 dark:bg-indigo-600/20 text-indigo-600 dark:text-indigo-400 border border-indigo-200 dark:border-indigo-500/30 flex items-center justify-center font-bold">
               <UserPlus className="h-6 w-6" />
@@ -1279,105 +1204,40 @@ export const AdminPage: React.FC = () => {
             <div>
               <h2 className="text-xl font-bold text-slate-900 dark:text-white">Direct Student Enrollment</h2>
               <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
-                Register, verify, and provision new student accounts directly into the active cohort roster.
+                Create a student account and add it to the roster.
               </p>
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-xs text-slate-700 dark:text-slate-300 space-y-2 leading-relaxed">
-            <p>
-              Students who self-register on the <strong>Student Portal</strong> will appear automatically in the Live Roster for instant review and telemetry tracking. You can also provision learners directly here with their university registration credentials.
-            </p>
-          </div>
-
-          <form onSubmit={handleRegisterStudent} className="space-y-4 pt-2">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
-                  Full Name
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={newStudentName}
-                  onChange={(e) => setNewStudentName(e.target.value)}
-                  placeholder="e.g. Vikramaditya Singh"
-                  className="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-xs text-slate-900 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:border-indigo-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
-                  Email Address
-                </label>
-                <input
-                  type="email"
-                  required
-                  value={newStudentEmail}
-                  onChange={(e) => setNewStudentEmail(e.target.value)}
-                  placeholder="e.g. vikram.s@lpu.in"
-                  className="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-xs text-slate-900 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:border-indigo-500"
-                />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
-                  Registration / Roll No
-                </label>
-                <input
-                  type="text"
-                  value={newStudentRegNo}
-                  onChange={(e) => setNewStudentRegNo(e.target.value)}
-                  placeholder="e.g. 12104882"
-                  className="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-xs text-slate-900 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:border-indigo-500"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
-                  Portal Track
-                </label>
-                <select
-                  value={newStudentTrack}
-                  onChange={(e) => setNewStudentTrack(e.target.value as 'lpu' | 'global')}
-                  className="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-2.5 text-xs text-slate-900 dark:text-slate-200 focus:outline-none focus:border-indigo-500"
-                >
-                  <option value="lpu">🎓 LPU Academic Portal</option>
-                  <option value="global">🌐 Global DSA Track</option>
+          <form onSubmit={handleRegisterStudent} className="account-stack">
+            <div className="account-grid">
+              <label className="account-field">Full name
+                <input required maxLength={100} value={newStudentName} onChange={event => setNewStudentName(event.target.value)}/>
+              </label>
+              <label className="account-field">Email address
+                <input type="email" required value={newStudentEmail} onChange={event => setNewStudentEmail(event.target.value)}/>
+              </label>
+              <label className="account-field">Student ID or registration no.
+                <input required maxLength={30} value={newStudentRegNo} onChange={event => setNewStudentRegNo(event.target.value)}/>
+              </label>
+              <label className="account-field">Password (at least 6 characters)
+                <input type="password" required minLength={6} maxLength={128} autoComplete="new-password" name="password"/>
+              </label>
+              <label className="account-field">Track
+                <select value={newStudentTrack} onChange={event => setNewStudentTrack(event.target.value === 'global' ? 'global' : 'lpu')}>
+                  <option value="lpu">LPU</option>
+                  <option value="global">Global DSA</option>
                 </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
-                  Class / Cohort Batch
-                </label>
-                <input
-                  type="text"
-                  value={newStudentBatch}
-                  onChange={(e) => setNewStudentBatch(e.target.value)}
-                  placeholder="e.g. CSE-K22-B"
-                  className="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3.5 py-2.5 text-xs text-slate-900 dark:text-slate-200 placeholder:text-slate-400 dark:placeholder:text-slate-600 focus:outline-none focus:border-indigo-500"
-                />
-              </div>
+              </label>
+              <label className="account-field">Batch or section
+                <input maxLength={150} value={newStudentBatch} onChange={event => setNewStudentBatch(event.target.value)}/>
+              </label>
             </div>
-
-            <div className="flex items-center justify-between pt-2">
-              <button
-                type="submit"
-                className="flex items-center gap-2 px-6 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs shadow-md transition cursor-pointer"
-              >
-                <UserPlus className="h-4 w-4" />
-                <span>Enroll Student to Active Roster</span>
-              </button>
-
-              {studentCreatedSuccess && (
-                <span className="text-xs text-emerald-600 dark:text-emerald-400 font-bold animate-in fade-in">
-                  ✓ Student enrolled and live on roster!
-                </span>
-              )}
-            </div>
+            {enrollError && <div role="alert" className="account-error">{enrollError}</div>}
+            {studentCreatedSuccess && <p role="status" className="text-sm">Student account created.</p>}
+            <button type="submit" disabled={isSubmitting} className="account-button account-primary">
+              <UserPlus size={17}/>{isSubmitting ? 'Enrolling…' : 'Enroll student'}
+            </button>
           </form>
         </div>
       )}
@@ -1391,7 +1251,7 @@ export const AdminPage: React.FC = () => {
             {/* Modal Header */}
             <div className="p-5 border-b border-slate-200 dark:border-slate-800 flex items-start justify-between gap-4 bg-slate-50/80 dark:bg-slate-900/90 shrink-0">
               <div className="flex items-center gap-3.5">
-                <div className="h-12 w-12 rounded-xl bg-purple-600 flex items-center justify-center text-lg font-bold text-white shadow-md">
+                <div className="h-12 w-12 rounded-xl bg-indigo-600 flex items-center justify-center text-lg font-bold text-white shadow-md">
                   {selectedStudent.name[0]}
                 </div>
                 <div>
@@ -1439,7 +1299,7 @@ export const AdminPage: React.FC = () => {
                 onClick={() => setDossierTab('profile')}
                 className={`px-3 py-2 text-xs font-bold border-b-2 transition ${
                   dossierTab === 'profile'
-                    ? 'border-purple-600 text-purple-600 dark:text-purple-400'
+                    ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
                     : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
@@ -1449,7 +1309,7 @@ export const AdminPage: React.FC = () => {
                 onClick={() => setDossierTab('problems')}
                 className={`px-3 py-2 text-xs font-bold border-b-2 transition flex items-center gap-1.5 ${
                   dossierTab === 'problems'
-                    ? 'border-purple-600 text-purple-600 dark:text-purple-400'
+                    ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
                     : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
@@ -1462,7 +1322,7 @@ export const AdminPage: React.FC = () => {
                 onClick={() => setDossierTab('lessons')}
                 className={`px-3 py-2 text-xs font-bold border-b-2 transition flex items-center gap-1.5 ${
                   dossierTab === 'lessons'
-                    ? 'border-purple-600 text-purple-600 dark:text-purple-400'
+                    ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
                     : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
@@ -1475,7 +1335,7 @@ export const AdminPage: React.FC = () => {
                 onClick={() => setDossierTab('quizzes')}
                 className={`px-3 py-2 text-xs font-bold border-b-2 transition flex items-center gap-1.5 ${
                   dossierTab === 'quizzes'
-                    ? 'border-purple-600 text-purple-600 dark:text-purple-400'
+                    ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
                     : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
@@ -1488,7 +1348,7 @@ export const AdminPage: React.FC = () => {
                 onClick={() => setDossierTab('tests')}
                 className={`px-3 py-2 text-xs font-bold border-b-2 transition flex items-center gap-1.5 ${
                   dossierTab === 'tests'
-                    ? 'border-purple-600 text-purple-600 dark:text-purple-400'
+                    ? 'border-indigo-600 text-indigo-600 dark:text-indigo-400'
                     : 'border-transparent text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
@@ -1508,7 +1368,7 @@ export const AdminPage: React.FC = () => {
                   <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-950/80 border border-slate-200 dark:border-slate-800 space-y-1">
                     <div className="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5 font-mono">
                       <Activity className="h-3.5 w-3.5" />
-                      <span>Live Heartbeat Telemetry</span>
+                      <span>Latest activity</span>
                     </div>
                     <div className="text-sm font-semibold text-slate-900 dark:text-white">{selectedStudent.currentActivity}</div>
                     <div className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">Last active heartbeat: {selectedStudent.lastActive}</div>
@@ -1532,7 +1392,7 @@ export const AdminPage: React.FC = () => {
 
                       <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
                         <span className="text-[10px] text-slate-400 dark:text-slate-500 uppercase tracking-wider font-semibold">Registration / Roll No</span>
-                        <div className="font-bold text-purple-600 dark:text-purple-400 mt-0.5 font-mono">{selectedStudent.registrationNumber}</div>
+                        <div className="font-bold text-indigo-600 dark:text-indigo-400 mt-0.5 font-mono">{selectedStudent.registrationNumber}</div>
                       </div>
 
                       <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
@@ -1642,7 +1502,7 @@ export const AdminPage: React.FC = () => {
                                   href={matched.externalUrl}
                                   target="_blank"
                                   rel="noopener noreferrer"
-                                  className="p-1 text-slate-400 hover:text-purple-600"
+                                  className="p-1 text-slate-400 hover:text-indigo-600"
                                   title="View on platform"
                                 >
                                   <ExternalLink className="h-3.5 w-3.5" />
@@ -1796,15 +1656,11 @@ export const AdminPage: React.FC = () => {
             </div>
 
             {/* Modal Actions Footer: Approve, Disapprove, Edit, Delete */}
-            <div className="p-4 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between bg-slate-50 dark:bg-slate-950 shrink-0">
-              <div className="flex items-center gap-2">
+            <div className="p-4 border-t border-slate-200 dark:border-slate-800 flex flex-wrap gap-2 items-center justify-between bg-slate-50 dark:bg-slate-950 shrink-0">
+              <div className="flex items-center gap-2 flex-wrap">
                 {selectedStudent.approvalStatus !== 'approved' ? (
                   <button
-                    onClick={() => {
-                      approveStudent(selectedStudent.id);
-                      setToastMessage({ text: `Approved student ${selectedStudent.name}`, type: 'success' });
-                      setTimeout(() => setToastMessage(null), 3000);
-                    }}
+                    disabled={changing} onClick={() => changeStudent(selectedStudent, 'approve')}
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md transition cursor-pointer"
                   >
                     <Check className="h-3.5 w-3.5" />
@@ -1812,11 +1668,7 @@ export const AdminPage: React.FC = () => {
                   </button>
                 ) : (
                   <button
-                    onClick={() => {
-                      disapproveStudent(selectedStudent.id);
-                      setToastMessage({ text: `Disapproved student ${selectedStudent.name}`, type: 'info' });
-                      setTimeout(() => setToastMessage(null), 3000);
-                    }}
+                    disabled={changing} onClick={() => changeStudent(selectedStudent, 'suspend')}
                     className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/60 dark:hover:bg-rose-900/60 text-rose-700 dark:text-rose-300 border border-rose-300 dark:border-rose-800/50 font-bold text-xs transition cursor-pointer"
                   >
                     <X className="h-3.5 w-3.5" />
@@ -1829,7 +1681,7 @@ export const AdminPage: React.FC = () => {
                     const student = selectedStudent;
                     setStudentToEdit(student);
                   }}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-purple-50 hover:bg-purple-100 dark:bg-purple-950/60 dark:hover:bg-purple-900/60 text-purple-700 dark:text-purple-300 border border-purple-300 dark:border-purple-800/50 font-bold text-xs transition cursor-pointer"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:hover:bg-indigo-900/60 text-indigo-700 dark:text-indigo-300 border border-indigo-300 dark:border-indigo-800/50 font-bold text-xs transition cursor-pointer"
                   title="Edit student profile details"
                 >
                   <Edit3 className="h-3.5 w-3.5" />
@@ -1870,30 +1722,24 @@ export const AdminPage: React.FC = () => {
             </div>
 
             <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-              Are you sure you want to permanently delete student <span className="font-bold text-slate-900 dark:text-white">{studentToDelete.name}</span> (<code className="text-purple-600 dark:text-purple-300 font-medium">{studentToDelete.email}</code>)?
+              Are you sure you want to permanently delete student <span className="font-bold text-slate-900 dark:text-white">{studentToDelete.name}</span> (<code className="text-indigo-600 dark:text-indigo-300 font-medium">{studentToDelete.email}</code>)?
             </p>
 
             <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-[11px] text-slate-600 dark:text-slate-400 space-y-1">
               <div>• Registration No: <span className="text-slate-900 dark:text-slate-200 font-mono font-medium">{studentToDelete.registrationNumber}</span></div>
               <div>• Problems Solved: <span className="text-slate-900 dark:text-slate-200 font-bold">{studentToDelete.totalSolved}</span></div>
-              <div>• If currently logged in, this user will be immediately logged out.</div>
+              <div>• This account cannot be recovered after deletion.</div>
             </div>
 
-            <div className="flex items-center justify-end gap-3 pt-2">
+            <div className="flex flex-wrap items-center justify-end gap-3 pt-2">
               <button
-                onClick={() => setStudentToDelete(null)}
+                disabled={changing} onClick={() => setStudentToDelete(null)}
                 className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
               >
                 Cancel
               </button>
               <button
-                onClick={() => {
-                  const name = studentToDelete.name;
-                  deleteStudent(studentToDelete.id);
-                  setStudentToDelete(null);
-                  setToastMessage({ text: `Permanently deleted student ${name}`, type: 'error' });
-                  setTimeout(() => setToastMessage(null), 3500);
-                }}
+                disabled={changing} onClick={() => changeStudent(studentToDelete, 'delete')}
                 className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs shadow-lg shadow-rose-600/30 transition cursor-pointer"
               >
                 <Trash2 className="h-3.5 w-3.5" />
@@ -1908,11 +1754,12 @@ export const AdminPage: React.FC = () => {
           FLOATING TOAST NOTIFICATION
          ───────────────────────────────────────────────────────────── */}
       {toastMessage && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl text-xs font-semibold text-slate-900 dark:text-white animate-in slide-in-from-bottom-3">
+        <div role={toastMessage.type === 'error' ? 'alert' : 'status'} className="fixed bottom-6 right-4 max-w-[calc(100vw-32px)] z-[100] flex items-center gap-2.5 px-4 py-3 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 shadow-2xl text-xs font-semibold text-slate-900 dark:text-white animate-in slide-in-from-bottom-3">
           {toastMessage.type === 'success' && <Check className="h-4 w-4 text-emerald-500 dark:text-emerald-400" />}
           {toastMessage.type === 'error' && <AlertCircle className="h-4 w-4 text-rose-500 dark:text-rose-400" />}
           {toastMessage.type === 'info' && <AlertCircle className="h-4 w-4 text-blue-500 dark:text-blue-400" />}
           <span>{toastMessage.text}</span>
+          <button aria-label="Dismiss notification" onClick={() => setToastMessage(null)}><X size={16}/></button>
         </div>
       )}
 
@@ -1923,7 +1770,6 @@ export const AdminPage: React.FC = () => {
         mode="admin-self"
         onSuccess={(msg) => {
           setToastMessage({ text: msg, type: 'success' });
-          setTimeout(() => setToastMessage(null), 3500);
         }}
       />
 
@@ -1935,7 +1781,6 @@ export const AdminPage: React.FC = () => {
         student={studentToEdit}
         onSuccess={(msg) => {
           setToastMessage({ text: msg, type: 'success' });
-          setTimeout(() => setToastMessage(null), 3500);
         }}
       />
     </div>

@@ -5,7 +5,6 @@ import mongoose from 'mongoose';
  * Prevents multiple connections during hot-reloads in development.
  */
 declare global {
-  // eslint-disable-next-line no-var
   var mongooseCache: {
     conn: typeof mongoose | null;
     promise: Promise<typeof mongoose> | null;
@@ -19,7 +18,7 @@ if (!cached) {
 }
 
 export async function connectDB(): Promise<typeof mongoose> {
-  let uri = process.env.MONGODB_URI;
+  const uri = process.env.MONGODB_URI;
 
   if (!uri) {
     throw new Error(
@@ -30,8 +29,13 @@ export async function connectDB(): Promise<typeof mongoose> {
   // Strip wrapping quotes or whitespace if present
   const cleanUri = uri.replace(/^["']|["']$/g, '').trim();
 
-  if (cached.conn) {
+  if (cached.conn && cached.conn.connection.readyState === 1) {
     return cached.conn;
+  }
+
+  if (cached.conn) {
+    cached.conn = null;
+    cached.promise = null;
   }
 
   if (!cached.promise) {
@@ -43,17 +47,13 @@ export async function connectDB(): Promise<typeof mongoose> {
       maxPoolSize: 10,
     };
 
-    cached.promise = mongoose.connect(cleanUri, opts).then((m) => {
-      console.log(`✅ [MongoDB Atlas] Connected to database: ${m.connection.name}`);
-      return m;
-    });
+    cached.promise = mongoose.connect(cleanUri, opts);
   }
 
   try {
     cached.conn = await cached.promise;
-  } catch (e: any) {
+  } catch (e) {
     cached.promise = null;
-    console.error(`❌ [MongoDB Atlas] Connection error:`, e.message);
     throw e;
   }
 

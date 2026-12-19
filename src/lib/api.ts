@@ -1,47 +1,52 @@
-/**
- * CodeNerve Frontend API Client
- * Native Next.js 15 App Router Route Handlers (/api).
- */
+import type { StudentRecord, UserProfile } from '../types';
 
-const TOKEN_KEY = 'codenerve_auth_token';
-const ADMIN_TOKEN_KEY = 'codenerve_admin_token';
+export const TOKEN_KEY = 'codenerve_auth_token';
+export const ADMIN_TOKEN_KEY = 'codenerve_admin_token';
 
-export function getStoredToken(): string | null {
+// A storage-restricted browser can still use the site for the current tab.
+const memory = new Map<string, string | null>();
+function readToken(key: string) {
   if (typeof window === 'undefined') return null;
-  return localStorage.getItem(TOKEN_KEY);
+  if (memory.has(key)) return memory.get(key) ?? null;
+  try { return window.localStorage.getItem(key); } catch { return null; }
 }
 
-export function setStoredToken(token: string | null): void {
+function storeToken(key: string, value: string | null) {
   if (typeof window === 'undefined') return;
-  if (token) {
-    localStorage.setItem(TOKEN_KEY, token);
-  } else {
-    localStorage.removeItem(TOKEN_KEY);
+  try {
+    if (value) window.localStorage.setItem(key, value);
+    else window.localStorage.removeItem(key);
+    memory.delete(key);
+  } catch {
+    memory.set(key, value);
   }
 }
 
-export function getStoredAdminToken(): string | null {
-  if (typeof window === 'undefined') return null;
-  return localStorage.getItem(ADMIN_TOKEN_KEY) || localStorage.getItem(TOKEN_KEY);
-}
+export const getStoredToken = () => readToken(TOKEN_KEY);
+export const getStoredAdminToken = () => readToken(ADMIN_TOKEN_KEY);
+export const setStoredToken = (token: string | null) => storeToken(TOKEN_KEY, token);
+export const setStoredAdminToken = (token: string | null) => storeToken(ADMIN_TOKEN_KEY, token);
 
-export function setStoredAdminToken(token: string | null): void {
-  if (typeof window === 'undefined') return;
-  if (token) {
-    localStorage.setItem(ADMIN_TOKEN_KEY, token);
-  } else {
-    localStorage.removeItem(ADMIN_TOKEN_KEY);
-  }
-}
+export type StudentData = Partial<StudentRecord> & {
+  _id?: string;
+  createdAt?: string;
+  role?: UserProfile['role'];
+  name: string;
+  email: string;
+  registrationNumber: string;
+};
 
-export interface ApiResponse<T = any> {
+export type FacultyData = Partial<UserProfile> & { id: string; name: string; role: 'admin' };
+
+export interface ApiResponse {
   success: boolean;
   message?: string;
-  data?: T;
+  status?: number;
   token?: string;
-  user?: any;
-  admin?: any;
-  students?: any[];
+  user?: StudentData;
+  admin?: FacultyData;
+  student?: StudentData;
+  students?: StudentData[];
   count?: number;
 }
 
@@ -54,196 +59,71 @@ export interface RegisterPayload {
   batch?: string;
 }
 
-/**
- * Health check helper
- */
-export async function apiCheckHealth(): Promise<{ isOnline: boolean; mongoConnected: boolean; details?: any }> {
+async function request(path: string, method: string, body?: object, token?: string | null): Promise<ApiResponse> {
   try {
-    const res = await fetch('/api/health');
-    if (!res.ok) return { isOnline: false, mongoConnected: false };
-    const data = await res.json();
-    return {
-      isOnline: true,
-      mongoConnected: Boolean(data?.database?.connected),
-      details: data,
-    };
+    const response = await fetch('/api/' + path, {
+      method,
+      headers: {
+        ...(body && { 'Content-Type': 'application/json' }),
+        ...(token && { Authorization: 'Bearer ' + token }),
+      },
+      cache: 'no-store',
+      body: body && JSON.stringify(body),
+    });
+    if (token && !(path === 'auth/me' && method === 'GET') && (response.status === 401 || response.status === 403)) {
+      if (token === getStoredAdminToken()) setStoredAdminToken(null);
+      else if (token === getStoredToken()) setStoredToken(null);
+      if (!getStoredToken() && !getStoredAdminToken() && typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('codenerve:expired'));
+      }
+    }
+    const result = await response.json();
+    return { ...result, status: response.status, success: response.ok && result?.success === true };
+  } catch {
+    return { success: false, message: 'Could not reach CodeNerve. Check your connection and try again.' };
+  }
+}
+
+export async function apiCheckHealth() {
+  try {
+    const response = await fetch('/api/health', { cache: 'no-store' });
+    const details = await response.json();
+    return { isOnline: response.ok, mongoConnected: Boolean(details?.database?.connected), details };
   } catch {
     return { isOnline: false, mongoConnected: false };
   }
 }
 
-/**
- * Register a new student account
- */
-export async function apiRegister(payload: RegisterPayload): Promise<ApiResponse> {
-  try {
-    const res = await fetch('/api/auth/register', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(payload),
-    });
-
-    const data = await res.json();
-    if (res.ok && data.token) {
-      setStoredToken(data.token);
-    }
-    return data;
-  } catch (err: any) {
-    return {
-      success: false,
-      message: 'Unable to connect to the authentication service. Please try again.',
-    };
+async function authenticate(path: 'login' | 'register' | 'admin', body: object): Promise<ApiResponse> {
+  const result = await request('auth/' + path, 'POST', body);
+  if (!result.success) return result;
+  const validProfile = path === 'admin' ? result.admin?.role === 'admin' && result.admin.id
+    : (result.user?._id || result.user?.id) && result.user?.role === 'student' && result.user.approvalStatus === 'approved';
+  if (!validProfile || typeof result.token !== 'string' || !result.token) {
+    return { success: false, message: 'CodeNerve could not confirm your account. Please sign in again.' };
   }
+  if (path === 'admin') {
+    setStoredToken(null);
+    setStoredAdminToken(result.token);
+  } else {
+    setStoredAdminToken(null);
+    setStoredToken(result.token);
+  }
+  return result;
 }
 
-/**
- * Login with email or registration number and password
- */
-export async function apiLogin(identifier: string, password?: string): Promise<ApiResponse> {
-  try {
-    const res = await fetch('/api/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ identifier, password }),
-    });
-
-    const data = await res.json();
-    if (res.ok && data.token) {
-      setStoredToken(data.token);
-    }
-    return data;
-  } catch (err: any) {
-    return {
-      success: false,
-      message: 'Unable to reach the server. Please check your network connection.',
-    };
-  }
-}
-
-/**
- * Faculty/Admin passcode authentication
- */
-export async function apiAdminLogin(passcode: string): Promise<ApiResponse> {
-  try {
-    const res = await fetch('/api/auth/admin', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ passcode }),
-    });
-
-    const data = await res.json();
-    if (res.ok && data.token) {
-      setStoredAdminToken(data.token);
-    }
-    return data;
-  } catch (err: any) {
-    return {
-      success: false,
-      message: 'Unable to connect to admin authentication service.',
-    };
-  }
-}
-
-/**
- * Fetch current authenticated user from token
- */
-export async function apiGetMe(): Promise<ApiResponse> {
-  const token = getStoredToken();
-  if (!token) return { success: false, message: 'No auth token found.' };
-
-  try {
-    const res = await fetch('/api/auth/me', {
-      headers: { Authorization: `Bearer ${token}` },
-    });
-
-    if (!res.ok) {
-      if (res.status === 401 || res.status === 403) {
-        setStoredToken(null);
-      }
-      return { success: false, message: 'Session expired.' };
-    }
-
-    return await res.json();
-  } catch {
-    return { success: false, message: 'Could not reach server to verify session.' };
-  }
-}
-
-/**
- * Fetch all students for the admin live roster (requires admin token)
- */
-export async function apiGetStudents(): Promise<ApiResponse> {
-  const token = getStoredAdminToken();
-  try {
-    const res = await fetch('/api/students', {
-      headers: {
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-    });
-    return await res.json();
-  } catch {
-    return { success: false, message: 'Could not fetch students from server.' };
-  }
-}
-
-/**
- * Trigger manual Google Sheets roster synchronization (requires admin token)
- */
-export async function apiSyncGoogleSheet(): Promise<ApiResponse> {
-  const token = getStoredAdminToken();
-  try {
-    const res = await fetch('/api/students/sync-sheet', {
-      method: 'POST',
-      headers: {
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-    });
-    return await res.json();
-  } catch (err: any) {
-    return {
-      success: false,
-      message: 'Failed to contact server to sync Google Sheet.',
-    };
-  }
-}
-
-/**
- * Update student approval status in database (requires admin token)
- */
-export async function apiUpdateStudentApproval(
-  studentId: string,
-  status: 'approved' | 'pending' | 'disapproved'
-): Promise<ApiResponse> {
-  const token = getStoredAdminToken();
-  try {
-    const res = await fetch(`/api/students/${studentId}/approval`, {
-      method: 'PUT',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-      body: JSON.stringify({ status }),
-    });
-    return await res.json();
-  } catch {
-    return { success: false, message: 'Could not contact server to update approval.' };
-  }
-}
-
-/**
- * Delete a student from database (requires admin token)
- */
-export async function apiDeleteStudent(studentId: string): Promise<ApiResponse> {
-  const token = getStoredAdminToken();
-  try {
-    const res = await fetch(`/api/students/${studentId}`, {
-      method: 'DELETE',
-      headers: {
-        ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      },
-    });
-    return await res.json();
-  } catch {
-    return { success: false, message: 'Could not contact server to delete student.' };
-  }
-}
+export const apiRegister = (payload: RegisterPayload) => authenticate('register', payload);
+export const apiLogin = (identifier: string, password: string) => authenticate('login', { identifier, password });
+export const apiAdminLogin = (passcode: string) => authenticate('admin', { passcode });
+export const apiGetMe = (token = getStoredToken()) => request('auth/me', 'GET', undefined, token);
+export const apiUpdateProfile = (profile: Partial<UserProfile>) => request('auth/me', 'PATCH', profile, getStoredToken());
+export const apiCreateStudent = (payload: RegisterPayload) =>
+  request('auth/register', 'POST', { ...payload, byFaculty: true }, getStoredAdminToken());
+export const apiGetStudents = () => request('students', 'GET', undefined, getStoredAdminToken());
+export const apiSyncGoogleSheet = () => request('students/sync-sheet', 'POST', undefined, getStoredAdminToken());
+export const apiUpdateStudentApproval = (id: string, status: 'approved' | 'pending' | 'disapproved') =>
+  request('students/' + encodeURIComponent(id) + '/approval', 'PUT', { status }, getStoredAdminToken());
+export const apiDeleteStudent = (id: string) =>
+  request('students/' + encodeURIComponent(id), 'DELETE', undefined, getStoredAdminToken());
+export const apiUpdateStudent = (id: string, profile: Partial<StudentRecord>) =>
+  request('students/' + encodeURIComponent(id), 'PATCH', profile, getStoredAdminToken());

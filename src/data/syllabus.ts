@@ -1154,7 +1154,7 @@ const cse202Units: Unit[] = [
         subtopics: [
           "Manipulator Functions"
 ],
-        problemIds: ['p-cpp-io-1', 'p-cpp-stringstream-1'],
+        problemIds: ['p-cpp-io-1', 'p-lpu-202-6-all-the-manipulators'],
       },
       {
         id: 'cse202-u1-t9',
@@ -1321,7 +1321,7 @@ const cse202Units: Unit[] = [
           "Modes of file",
           "File stream functions"
 ],
-        problemIds: ['p-cpp-filestreams-1', 'p-cpp-file-stream-operations-1'],
+        problemIds: ['p-cpp-filestreams-1', 'p-lpu-202-64-file-handling-with-c-classes'],
       },
       {
         id: 'cse202-u3-t2',
@@ -1334,7 +1334,7 @@ const cse202Units: Unit[] = [
           "Reading/Writing of files",
           "Sequential access and random access file processing"
 ],
-        problemIds: ['p-cpp-constructors-1', 'p-cpp-constructor-overload-1'],
+        problemIds: ['p-cpp-file-stream-operations-1'],
       },
       {
         id: 'cse202-u3-t3',
@@ -1348,7 +1348,7 @@ const cse202Units: Unit[] = [
           "Classes and file operations",
           "Structures and file operations"
 ],
-        problemIds: ['p-cpp-constructors-1', 'p-cpp-copy-constructor-deep-1'],
+        problemIds: ['p-cpp-filestreams-1', 'p-cpp-file-stream-operations-1'],
       },
       {
         id: 'cse202-u3-t4',
@@ -1365,7 +1365,7 @@ const cse202Units: Unit[] = [
           "Copy constructor",
           "Initializer lists"
 ],
-        problemIds: ['p-cpp-destructors-1', 'p-cpp-virtual-destructor-1', 'p-cpp-unique-ptr-1'],
+        problemIds: ['p-cpp-constructors-1', 'p-cpp-constructor-overload-1', 'p-cpp-copy-constructor-deep-1'],
       },
       {
         id: 'cse202-u3-t5',
@@ -1377,7 +1377,7 @@ const cse202Units: Unit[] = [
         subtopics: [
           "Destructors"
 ],
-        problemIds: ['p-cpp-destructors-1'],
+        problemIds: ['p-cpp-destructors-1', 'p-cpp-virtual-destructor-1', 'p-cpp-unique-ptr-1'],
       },
     ],
   },
@@ -1409,7 +1409,7 @@ const cse202Units: Unit[] = [
         subtopics: [
           "Type conversions - basic type to class type, class type to basic type"
 ],
-        problemIds: ['p-cpp-inheritance-1', 'p-cpp-hierarchical-inheritance-1'],
+        problemIds: ['p-cpp-operator-overload-1', 'p-cpp-constructors-1'],
       },
       {
         id: 'cse202-u4-t3',
@@ -1423,7 +1423,7 @@ const cse202Units: Unit[] = [
           "Types (simple, multi-level, multiple and hierarchical)",
           "Modes (private, protected, public inheritance)"
 ],
-        problemIds: ['p-cpp-multiple-inheritance-order-1', 'p-cpp-diamond-problem-1'],
+        problemIds: ['p-cpp-inheritance-1', 'p-cpp-multiple-inheritance-order-1'],
       },
       {
         id: 'cse202-u4-t4',
@@ -1438,7 +1438,7 @@ const cse202Units: Unit[] = [
           "Resolving ambiguities in inheritance, Virtual base class",
           "Aggregation and Composition"
 ],
-        problemIds: ['p-cpp-diamond-problem-1'],
+        problemIds: ['p-cpp-hierarchical-inheritance-1', 'p-cpp-diamond-problem-1'],
       },
     ],
   },
@@ -1474,7 +1474,7 @@ const cse202Units: Unit[] = [
           "Virtual functions",
           "Early binding and late binding"
 ],
-        problemIds: ['p-cpp-abstract-class-1', 'p-cpp-pure-virtual-interface-1', 'p-cpp-virtual-destructor-1'],
+        problemIds: ['p-cpp-polymorphism-1', 'p-cpp-virtual-destructor-1'],
       },
       {
         id: 'cse202-u5-t3',
@@ -1487,7 +1487,7 @@ const cse202Units: Unit[] = [
           "Abstract classes and concrete class",
           "Pure virtual functions"
 ],
-        problemIds: ['p-cpp-abstract-class-1'],
+        problemIds: ['p-cpp-abstract-class-1', 'p-cpp-pure-virtual-interface-1'],
       },
       {
         id: 'cse202-u5-t4',
@@ -1561,7 +1561,7 @@ const cse202Units: Unit[] = [
         subtopics: [
           "Container - Vector and List"
 ],
-        problemIds: ['p-cpp-stl-vector-1', 'p-dsa-binary-search-1'],
+        problemIds: ['p-cpp-stl-algorithms-lambda-1', 'p-lpu-202-88-binary-search-functions-in-c-stl'],
       },
     ],
   },
@@ -1604,7 +1604,7 @@ const cse205Units: Unit[] = [
           "Linear arrays: memory representation",
           "Array operations: traversal, insertion, deletion, sorting, searching and merging and their complexity analysis"
 ],
-        problemIds: ['p-lpu-array-traversal-1', 'p-lpu-array-insert-1', 'p-lpu-linear-search-1'],
+        problemIds: ['p-lpu-array-traversal-1', 'p-lpu-array-insert-1', 'p-lpu-205-27-remove-element'],
       },
       {
         id: 'cse205-u1-t3',
@@ -1617,7 +1617,7 @@ const cse205Units: Unit[] = [
           "Bubble sort"
 ],
         visualizerId: 'bubble-sort',
-        problemIds: ['p-lpu-array-traversal-1', 'p-lpu-array-insert-1', 'p-lpu-linear-search-1'],
+        problemIds: ['p-lpu-bubble-sort-1'],
       },
       {
         id: 'cse205-u1-t4',
@@ -1630,7 +1630,7 @@ const cse205Units: Unit[] = [
           "Insertion sort"
 ],
         visualizerId: 'insertion-sort',
-        problemIds: ['p-lpu-array-traversal-1', 'p-lpu-array-insert-1', 'p-lpu-linear-search-1'],
+        problemIds: ['p-lpu-insertion-sort-1', 'p-lpu-205-147-insertion-sort-list'],
       },
       {
         id: 'cse205-u1-t5',
@@ -1643,7 +1643,7 @@ const cse205Units: Unit[] = [
           "Selection sort"
 ],
         visualizerId: 'selection-sort',
-        problemIds: ['p-lpu-array-traversal-1', 'p-lpu-array-insert-1', 'p-lpu-linear-search-1'],
+        problemIds: ['p-lpu-selection-sort-1'],
       },
       {
         id: 'cse205-u1-t6',
@@ -1656,7 +1656,7 @@ const cse205Units: Unit[] = [
           "Searching: Linear Search"
 ],
         visualizerId: 'linear-search',
-        problemIds: ['p-lpu-array-traversal-1', 'p-lpu-array-insert-1', 'p-lpu-linear-search-1'],
+        problemIds: ['p-lpu-linear-search-1'],
       },
       {
         id: 'cse205-u1-t7',
@@ -1669,7 +1669,7 @@ const cse205Units: Unit[] = [
           "Searching: Binary Search"
 ],
         visualizerId: 'binary-search',
-        problemIds: ['p-lpu-array-traversal-1', 'p-lpu-array-insert-1', 'p-lpu-linear-search-1'],
+        problemIds: ['p-lpu-binary-search-1', 'p-lpu-205-35-search-insert-position'],
       },
     ],
   },
@@ -1694,7 +1694,7 @@ const cse205Units: Unit[] = [
           "Insertion"
 ],
         visualizerId: 'singly-linked-list',
-        problemIds: ['p-lpu-merge-sort-1', 'p-lpu-quick-sort-1', 'p-lpu-kadane-1'],
+        problemIds: ['p-lpu-ll-middle-1', 'p-lpu-205-21-merge-two-sorted-lists'],
       },
       {
         id: 'cse205-u2-t2',
@@ -1706,8 +1706,8 @@ const cse205Units: Unit[] = [
         subtopics: [
           "Deletion"
 ],
-        visualizerId: 'singly-linked-list',
-        problemIds: ['p-lpu-merge-sort-1', 'p-lpu-quick-sort-1', 'p-lpu-kadane-1'],
+        visualizerId: 'reverse-linked-list',
+        problemIds: ['p-lpu-ll-reverse-1', 'p-lpu-205-203-remove-linked-list-elements', 'p-lpu-205-92-reverse-linked-list-ii'],
       },
       {
         id: 'cse205-u2-t3',
@@ -1719,7 +1719,8 @@ const cse205Units: Unit[] = [
         subtopics: [
           "Two-way lists: operations on two way linked lists"
 ],
-        problemIds: ['p-lpu-merge-sort-1', 'p-lpu-quick-sort-1', 'p-lpu-kadane-1'],
+        visualizerId: 'doubly-linked-list',
+        problemIds: ['p-lpu-dll-1'],
       },
       {
         id: 'cse205-u2-t4',
@@ -1731,7 +1732,8 @@ const cse205Units: Unit[] = [
         subtopics: [
           "Header linked lists: Grounded and Circular"
 ],
-        problemIds: ['p-lpu-merge-sort-1', 'p-lpu-quick-sort-1', 'p-lpu-kadane-1'],
+        visualizerId: 'circular-linked-list',
+        problemIds: ['p-lpu-cll-1', 'p-lpu-ll-cycle-1'],
       },
     ],
   },
@@ -1752,8 +1754,8 @@ const cse205Units: Unit[] = [
           "Introduction: List and Array representations",
           "Operations on stack (traversal, push and pop)"
 ],
-        visualizerId: 'stack-operations',
-        problemIds: ['p-lpu-ll-middle-1', 'p-lpu-ll-reverse-1', 'p-lpu-dll-1'],
+        visualizerId: 'stack-ops',
+        problemIds: ['p-lpu-min-stack-1', 'p-lpu-205-225-implement-stack-using-queues', 'p-lpu-205-946-validate-stack-sequences'],
       },
       {
         id: 'cse205-u3-t2',
@@ -1765,8 +1767,8 @@ const cse205Units: Unit[] = [
         subtopics: [
           "Arithmetic expressions: polish notation, evaluation and transformation of expressions"
 ],
-        visualizerId: 'stack-operations',
-        problemIds: ['p-lpu-ll-middle-1', 'p-lpu-ll-reverse-1', 'p-lpu-dll-1'],
+        visualizerId: 'postfix-eval',
+        problemIds: ['p-lpu-stack-postfix-1', 'p-lpu-stack-valid-parens-1'],
       },
       {
         id: 'cse205-u3-t3',
@@ -1779,8 +1781,8 @@ const cse205Units: Unit[] = [
           "Array and list representation",
           "Operations (traversal, insertion and deletion)"
 ],
-        visualizerId: 'queue-operations',
-        problemIds: ['p-lpu-ll-middle-1', 'p-lpu-ll-reverse-1', 'p-lpu-dll-1'],
+        visualizerId: 'queue-ops',
+        problemIds: ['p-lpu-queue-1', 'p-lpu-circular-queue-1', 'p-lpu-205-232-implement-queue-using-stacks'],
       },
       {
         id: 'cse205-u3-t4',
@@ -1793,7 +1795,8 @@ const cse205Units: Unit[] = [
           "Priority Queues",
           "Deques"
 ],
-        problemIds: ['p-lpu-ll-middle-1', 'p-lpu-ll-reverse-1', 'p-lpu-dll-1'],
+        visualizerId: 'double-ended-queue',
+        problemIds: ['p-lpu-205-641-design-circular-deque', 'p-lpu-205-703-kth-largest-element-in-a-stream'],
       },
     ],
   },
@@ -1814,8 +1817,8 @@ const cse205Units: Unit[] = [
           "Introduction to Recursion",
           "Recursive implementation of Towers of Hanoi"
 ],
-        visualizerId: 'hanoi',
-        problemIds: ['p-lpu-stack-valid-parens-1', 'p-lpu-queue-1', 'p-lpu-circular-queue-1'],
+        visualizerId: 'tower-of-hanoi',
+        problemIds: ['p-lpu-205-509-fibonacci-number', 'p-lpu-205-22-generate-parentheses'],
       },
       {
         id: 'cse205-u4-t2',
@@ -1828,7 +1831,8 @@ const cse205Units: Unit[] = [
           "Binary trees: introduction (complete and extended binary trees)",
           "Memory representation (linked, sequential)"
 ],
-        problemIds: ['p-lpu-stack-valid-parens-1', 'p-lpu-queue-1', 'p-lpu-circular-queue-1'],
+        visualizerId: 'tree-inorder',
+        problemIds: ['p-lpu-tree-traversal-1', 'p-lpu-tree-level-order-1', 'p-lpu-205-94-binary-tree-inorder-traversal'],
       },
       {
         id: 'cse205-u4-t3',
@@ -1843,8 +1847,8 @@ const cse205Units: Unit[] = [
           "Pre-order traversal",
           "Post-order traversal using recursion"
 ],
-        visualizerId: 'bst-insert',
-        problemIds: ['p-lpu-stack-valid-parens-1', 'p-lpu-queue-1', 'p-lpu-circular-queue-1'],
+        visualizerId: 'bst',
+        problemIds: ['p-lpu-bst-insert-1', 'p-lpu-bst-validate-1', 'p-lpu-lca-bst-1'],
       },
       {
         id: 'cse205-u4-t4',
@@ -1857,7 +1861,7 @@ const cse205Units: Unit[] = [
           "Merge sort"
 ],
         visualizerId: 'merge-sort',
-        problemIds: ['p-lpu-stack-valid-parens-1', 'p-lpu-queue-1', 'p-lpu-circular-queue-1'],
+        problemIds: ['p-lpu-merge-sort-1'],
       },
       {
         id: 'cse205-u4-t5',
@@ -1870,7 +1874,7 @@ const cse205Units: Unit[] = [
           "Quick sort"
 ],
         visualizerId: 'quick-sort',
-        problemIds: ['p-lpu-stack-valid-parens-1', 'p-lpu-queue-1', 'p-lpu-circular-queue-1'],
+        problemIds: ['p-lpu-quick-sort-1'],
       },
     ],
   },
@@ -1892,7 +1896,7 @@ const cse205Units: Unit[] = [
           "HeapSort"
 ],
         visualizerId: 'heap-sort',
-        problemIds: ['p-lpu-tree-traversal-1', 'p-lpu-bst-insert-1', 'p-lpu-bst-validate-1'],
+        problemIds: ['p-lpu-heap-kth-1', 'p-lpu-heap-sort-1', 'p-lpu-205-1046-last-stone-weight'],
       },
       {
         id: 'cse205-u5-t2',
@@ -1904,8 +1908,8 @@ const cse205Units: Unit[] = [
         subtopics: [
           "AVL Trees & Height Balancing"
 ],
-        visualizerId: 'avl-balancing',
-        problemIds: ['p-lpu-tree-traversal-1', 'p-lpu-bst-insert-1', 'p-lpu-bst-validate-1'],
+        visualizerId: 'avl-tree',
+        problemIds: ['p-lpu-avl-tree-1', 'p-lpu-205-110-balanced-binary-tree'],
       },
       {
         id: 'cse205-u5-t3',
@@ -1919,7 +1923,8 @@ const cse205Units: Unit[] = [
           "Open hashing (separate chaining)",
           "Closed hashing (open addressing): linear probing, quadratic probing and double hashing"
 ],
-        problemIds: ['p-lpu-tree-traversal-1', 'p-lpu-bst-insert-1', 'p-lpu-bst-validate-1'],
+        visualizerId: 'hash-frequency-count',
+        problemIds: ['p-lpu-hash-chaining-1', 'p-lpu-205-217-contains-duplicate'],
       },
     ],
   },
@@ -1940,7 +1945,7 @@ const cse205Units: Unit[] = [
           "Graph Traversal: BFS"
 ],
         visualizerId: 'bfs',
-        problemIds: ['p-lpu-heap-kth-1', 'p-lpu-heap-sort-1', 'p-lpu-bfs-1'],
+        problemIds: ['p-lpu-bfs-1', 'p-lpu-205-127-word-ladder'],
       },
       {
         id: 'cse205-u6-t2',
@@ -1953,7 +1958,7 @@ const cse205Units: Unit[] = [
           "Graph Traversal: DFS"
 ],
         visualizerId: 'dfs',
-        problemIds: ['p-lpu-heap-kth-1', 'p-lpu-heap-sort-1', 'p-lpu-bfs-1'],
+        problemIds: ['p-lpu-dfs-1', 'p-lpu-205-841-keys-and-rooms', 'p-lpu-205-547-number-of-provinces'],
       },
       {
         id: 'cse205-u6-t3',
@@ -1966,7 +1971,7 @@ const cse205Units: Unit[] = [
           "Shortest path algorithm: Dijkstra's Algorithm"
 ],
         visualizerId: 'dijkstra',
-        problemIds: ['p-lpu-heap-kth-1', 'p-lpu-heap-sort-1', 'p-lpu-bfs-1'],
+        problemIds: ['p-lpu-dijkstra-1', 'p-lpu-205-1514-path-with-maximum-probability'],
       },
       {
         id: 'cse205-u6-t4',
@@ -1978,7 +1983,8 @@ const cse205Units: Unit[] = [
         subtopics: [
           "Bellman-Ford Algorithm"
 ],
-        problemIds: ['p-lpu-heap-kth-1', 'p-lpu-heap-sort-1', 'p-lpu-bfs-1'],
+        visualizerId: 'bellman-ford',
+        problemIds: ['p-dsa-bellman-ford-1'],
       },
       {
         id: 'cse205-u6-t5',
@@ -1991,8 +1997,8 @@ const cse205Units: Unit[] = [
           "Floyd Warshall Algorithm",
           "Minimum Spanning Trees"
 ],
-        visualizerId: 'prim',
-        problemIds: ['p-lpu-heap-kth-1', 'p-lpu-heap-sort-1', 'p-lpu-bfs-1'],
+        visualizerId: 'floyd-warshall',
+        problemIds: ['p-lpu-205-1334-find-the-city-with-the-smallest-number-of-neighbors-at-a-threshold-distance', 'p-lpu-mst-kruskal-1'],
       },
     ],
   },

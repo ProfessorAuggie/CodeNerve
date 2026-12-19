@@ -479,8 +479,8 @@ export const PROBLEMS: Problem[] = [
     title: 'Array Insertion and Element Shifting',
     slug: 'insert-element-position',
     description: 'Practice array insertion by shifting elements rightward to accommodate a new value at a target index.',
-    platform: 'geeksforgeeks',
-    externalUrl: 'https://www.geeksforgeeks.org/problems/insert-an-element-at-the-bottom-of-a-stack/0',
+    platform: 'leetcode',
+    externalUrl: 'https://leetcode.com/problems/create-target-array-in-the-given-order/',
     difficulty: 'easy',
     topicTags: ['arrays', 'insertion'],
     track: 'global',
@@ -3799,16 +3799,16 @@ export const PROBLEMS: Problem[] = [
     prerequisites: ['Basic C++ arrays', 'Loops'],
     isActive: true,
     lastVerified: '2026-03-30',
-    learningPathIds: ['cse205-path'],
+    learningPathIds: ['dsa-roadmap'],
     syllabusUnitIds: ['cse205-u1'],
   },
   {
     id: 'p-lpu-array-insert-1',
-    title: 'Array Element Insertion and Deletion at Position k',
+    title: 'Insert an Array Element at Position k',
     slug: 'lpu-array-insert-delete-cxx',
-    description: "LPU CSE205 Unit 1 Lab 2: Implement element insertion and deletion at index k with memory shifts in contiguous buffer.",
-    platform: 'geeksforgeeks',
-    externalUrl: 'https://www.geeksforgeeks.org/problems/insert-in-sorted-and-non-sorted-array/1',
+    description: "Insert each value at the requested index, shifting the existing elements one place to the right.",
+    platform: 'leetcode',
+    externalUrl: 'https://leetcode.com/problems/create-target-array-in-the-given-order/',
     difficulty: 'easy',
     topicTags: ['arrays', 'insertion', 'cpp', 'lpu-cse205'],
     track: 'lpu',
@@ -3816,7 +3816,7 @@ export const PROBLEMS: Problem[] = [
     prerequisites: ['Array bounds', 'Element shifting'],
     isActive: true,
     lastVerified: '2026-03-30',
-    learningPathIds: ['cse205-path'],
+    learningPathIds: ['dsa-roadmap'],
     syllabusUnitIds: ['cse205-u1'],
   },
   {
@@ -3833,7 +3833,7 @@ export const PROBLEMS: Problem[] = [
     prerequisites: ['Array indexing', 'Conditional statements'],
     isActive: true,
     lastVerified: '2026-03-30',
-    learningPathIds: ['cse205-path'],
+    learningPathIds: ['dsa-roadmap'],
     syllabusUnitIds: ['cse205-u1'],
   },
   {
@@ -3850,7 +3850,7 @@ export const PROBLEMS: Problem[] = [
     prerequisites: ['Sorted arrays', 'Divide and conquer'],
     isActive: true,
     lastVerified: '2026-03-30',
-    learningPathIds: ['cse205-path'],
+    learningPathIds: ['dsa-roadmap'],
     syllabusUnitIds: ['cse205-u1'],
   },
   {
@@ -3867,7 +3867,7 @@ export const PROBLEMS: Problem[] = [
     prerequisites: ['Swapping values', 'Nested loops'],
     isActive: true,
     lastVerified: '2026-03-30',
-    learningPathIds: ['cse205-path'],
+    learningPathIds: ['dsa-roadmap'],
     syllabusUnitIds: ['cse205-u1'],
   },
   {
@@ -3884,7 +3884,7 @@ export const PROBLEMS: Problem[] = [
     prerequisites: ['Array scanning', 'Nested loops'],
     isActive: true,
     lastVerified: '2026-03-30',
-    learningPathIds: ['cse205-path'],
+    learningPathIds: ['dsa-roadmap'],
     syllabusUnitIds: ['cse205-u1'],
   },
   {
@@ -3901,7 +3901,7 @@ export const PROBLEMS: Problem[] = [
     prerequisites: ['Array indexing', 'While loops'],
     isActive: true,
     lastVerified: '2026-03-30',
-    learningPathIds: ['cse205-path'],
+    learningPathIds: ['dsa-roadmap'],
     syllabusUnitIds: ['cse205-u1'],
   },
   {
@@ -3918,7 +3918,7 @@ export const PROBLEMS: Problem[] = [
     prerequisites: ['Recursion in C++', 'Dynamic arrays'],
     isActive: true,
     lastVerified: '2026-03-30',
-    learningPathIds: ['cse205-path'],
+    learningPathIds: ['dsa-roadmap'],
     syllabusUnitIds: ['cse205-u2'],
   },
   {
@@ -3935,7 +3935,7 @@ export const PROBLEMS: Problem[] = [
     prerequisites: ['Recursion', 'Two-pointer partitioning'],
     isActive: true,
     lastVerified: '2026-03-30',
-    learningPathIds: ['cse205-path'],
+    learningPathIds: ['dsa-roadmap'],
     syllabusUnitIds: ['cse205-u2'],
   },
   {
@@ -3952,7 +3952,7 @@ export const PROBLEMS: Problem[] = [
     prerequisites: ['Running sums', 'Loop invariants'],
     isActive: true,
     lastVerified: '2026-03-30',
-    learningPathIds: ['cse205-path'],
+    learningPathIds: ['dsa-roadmap'],
     syllabusUnitIds: ['cse205-u2'],
   },
   {
@@ -3969,7 +3969,7 @@ export const PROBLEMS: Problem[] = [
     prerequisites: ['2D arrays in C++', 'Matrix transposition'],
     isActive: true,
     lastVerified: '2026-03-30',
-    learningPathIds: ['cse205-path'],
+    learningPathIds: ['dsa-roadmap'],
     syllabusUnitIds: ['cse205-u2'],
   },
   {
@@ -3986,7 +3986,7 @@ export const PROBLEMS: Problem[] = [
     prerequisites: ['Node struct in C++', 'Pointer manipulation'],
     isActive: true,
     lastVerified: '2026-03-30',
-    learningPathIds: ['cse205-path'],
+    learningPathIds: ['dsa-roadmap'],
     syllabusUnitIds: ['cse205-u3'],
   },
   {
@@ -4003,7 +4003,7 @@ export const PROBLEMS: Problem[] = [
     prerequisites: ['Linked list traversal', 'Pointers'],
     isActive: true,
     lastVerified: '2026-03-30',
-    learningPathIds: ['cse205-path'],
+    learningPathIds: ['dsa-roadmap'],
     syllabusUnitIds: ['cse205-u3'],
   },
   {
@@ -4020,7 +4020,7 @@ export const PROBLEMS: Problem[] = [
     prerequisites: ['Node pointers', 'Memory management'],
     isActive: true,
     lastVerified: '2026-03-30',
-    learningPathIds: ['cse205-path'],
+    learningPathIds: ['dsa-roadmap'],
     syllabusUnitIds: ['cse205-u3'],
   },
   {
@@ -4037,7 +4037,7 @@ export const PROBLEMS: Problem[] = [
     prerequisites: ['Singly linked lists', 'Pointers'],
     isActive: true,
     lastVerified: '2026-03-30',
-    learningPathIds: ['cse205-path'],
+    learningPathIds: ['dsa-roadmap'],
     syllabusUnitIds: ['cse205-u3'],
   },
   {
@@ -4054,7 +4054,7 @@ export const PROBLEMS: Problem[] = [
     prerequisites: ['Pointers', 'Do-while traversal loops'],
     isActive: true,
     lastVerified: '2026-03-30',
-    learningPathIds: ['cse205-path'],
+    learningPathIds: ['dsa-roadmap'],
     syllabusUnitIds: ['cse205-u3'],
   },
   {
@@ -4071,7 +4071,7 @@ export const PROBLEMS: Problem[] = [
     prerequisites: ['Stack push/pop', 'Character handling'],
     isActive: true,
     lastVerified: '2026-03-30',
-    learningPathIds: ['cse205-path'],
+    learningPathIds: ['dsa-roadmap'],
     syllabusUnitIds: ['cse205-u4'],
   },
   {
@@ -4088,7 +4088,7 @@ export const PROBLEMS: Problem[] = [
     prerequisites: ['Array indexing', 'Pointers'],
     isActive: true,
     lastVerified: '2026-03-30',
-    learningPathIds: ['cse205-path'],
+    learningPathIds: ['dsa-roadmap'],
     syllabusUnitIds: ['cse205-u4'],
   },
   {
@@ -4105,7 +4105,7 @@ export const PROBLEMS: Problem[] = [
     prerequisites: ['Queue fundamentals', 'Modular arithmetic'],
     isActive: true,
     lastVerified: '2026-03-30',
-    learningPathIds: ['cse205-path'],
+    learningPathIds: ['dsa-roadmap'],
     syllabusUnitIds: ['cse205-u4'],
   },
   {
@@ -4122,7 +4122,7 @@ export const PROBLEMS: Problem[] = [
     prerequisites: ['Stack operations', 'String parsing'],
     isActive: true,
     lastVerified: '2026-03-30',
-    learningPathIds: ['cse205-path'],
+    learningPathIds: ['dsa-roadmap'],
     syllabusUnitIds: ['cse205-u4'],
   },
   {
@@ -4139,7 +4139,7 @@ export const PROBLEMS: Problem[] = [
     prerequisites: ['Stack mechanics', 'Class design'],
     isActive: true,
     lastVerified: '2026-03-30',
-    learningPathIds: ['cse205-path'],
+    learningPathIds: ['dsa-roadmap'],
     syllabusUnitIds: ['cse205-u4'],
   },
   {
@@ -4156,7 +4156,7 @@ export const PROBLEMS: Problem[] = [
     prerequisites: ['Binary tree node pointer structure', 'Recursion'],
     isActive: true,
     lastVerified: '2026-03-30',
-    learningPathIds: ['cse205-path'],
+    learningPathIds: ['dsa-roadmap'],
     syllabusUnitIds: ['cse205-u5'],
   },
   {
@@ -4173,7 +4173,7 @@ export const PROBLEMS: Problem[] = [
     prerequisites: ['Binary trees', 'BST invariant'],
     isActive: true,
     lastVerified: '2026-03-30',
-    learningPathIds: ['cse205-path'],
+    learningPathIds: ['dsa-roadmap'],
     syllabusUnitIds: ['cse205-u5'],
   },
   {
@@ -4190,7 +4190,7 @@ export const PROBLEMS: Problem[] = [
     prerequisites: ['BST definition', 'Range validation'],
     isActive: true,
     lastVerified: '2026-03-30',
-    learningPathIds: ['cse205-path'],
+    learningPathIds: ['dsa-roadmap'],
     syllabusUnitIds: ['cse205-u5'],
   },
   {
@@ -4207,7 +4207,7 @@ export const PROBLEMS: Problem[] = [
     prerequisites: ['Tree nodes', 'Queue data structure'],
     isActive: true,
     lastVerified: '2026-03-30',
-    learningPathIds: ['cse205-path'],
+    learningPathIds: ['dsa-roadmap'],
     syllabusUnitIds: ['cse205-u5'],
   },
   {
@@ -4224,7 +4224,7 @@ export const PROBLEMS: Problem[] = [
     prerequisites: ['BST properties', 'Pointer tracing'],
     isActive: true,
     lastVerified: '2026-03-30',
-    learningPathIds: ['cse205-path'],
+    learningPathIds: ['dsa-roadmap'],
     syllabusUnitIds: ['cse205-u5'],
   },
   {
@@ -4241,7 +4241,7 @@ export const PROBLEMS: Problem[] = [
     prerequisites: ['BST insertion', 'Height balancing'],
     isActive: true,
     lastVerified: '2026-03-30',
-    learningPathIds: ['cse205-path'],
+    learningPathIds: ['dsa-roadmap'],
     syllabusUnitIds: ['cse205-u5'],
   },
   {
@@ -4258,7 +4258,7 @@ export const PROBLEMS: Problem[] = [
     prerequisites: ['Binary heaps', 'Heapify algorithm'],
     isActive: true,
     lastVerified: '2026-03-30',
-    learningPathIds: ['cse205-path'],
+    learningPathIds: ['dsa-roadmap'],
     syllabusUnitIds: ['cse205-u6'],
   },
   {
@@ -4275,7 +4275,7 @@ export const PROBLEMS: Problem[] = [
     prerequisites: ['Heapify', 'Array mapping'],
     isActive: true,
     lastVerified: '2026-03-30',
-    learningPathIds: ['cse205-path'],
+    learningPathIds: ['dsa-roadmap'],
     syllabusUnitIds: ['cse205-u6'],
   },
   {
@@ -4292,7 +4292,7 @@ export const PROBLEMS: Problem[] = [
     prerequisites: ['Adjacency lists', 'Queue'],
     isActive: true,
     lastVerified: '2026-03-30',
-    learningPathIds: ['cse205-path'],
+    learningPathIds: ['dsa-roadmap'],
     syllabusUnitIds: ['cse205-u6'],
   },
   {
@@ -4309,7 +4309,7 @@ export const PROBLEMS: Problem[] = [
     prerequisites: ['Adjacency representation', 'Call stack'],
     isActive: true,
     lastVerified: '2026-03-30',
-    learningPathIds: ['cse205-path'],
+    learningPathIds: ['dsa-roadmap'],
     syllabusUnitIds: ['cse205-u6'],
   },
   {
@@ -4326,7 +4326,7 @@ export const PROBLEMS: Problem[] = [
     prerequisites: ['Weighted graphs', 'Priority queue in C++'],
     isActive: true,
     lastVerified: '2026-03-30',
-    learningPathIds: ['cse205-path'],
+    learningPathIds: ['dsa-roadmap'],
     syllabusUnitIds: ['cse205-u6'],
   },
   {
@@ -4343,7 +4343,7 @@ export const PROBLEMS: Problem[] = [
     prerequisites: ['Graph edges', 'Union-Find structure'],
     isActive: true,
     lastVerified: '2026-03-30',
-    learningPathIds: ['cse205-path'],
+    learningPathIds: ['dsa-roadmap'],
     syllabusUnitIds: ['cse205-u6'],
   },
   {
@@ -4360,7 +4360,7 @@ export const PROBLEMS: Problem[] = [
     prerequisites: ['Hash functions', 'Linked list nodes'],
     isActive: true,
     lastVerified: '2026-03-30',
-    learningPathIds: ['cse205-path'],
+    learningPathIds: ['dsa-roadmap'],
     syllabusUnitIds: ['cse205-u6'],
   },
 
@@ -6787,9 +6787,9 @@ export const PROBLEMS: Problem[] = [
   },
   {
     id: "p-lpu-202-35-gfg-4-link-in-the-end",
-    title: "GFG-4(Link in the end)",
+    title: "Leaders in an Array",
     slug: "gfg-4-link-in-the-end",
-    description: "LPU CSE202 (Unit 2: Pointers, References, Arrays & Strings) problem on Arrays: GFG-4(Link in the end). Solved using C++ object-oriented principles.",
+    description: "Scan from the end and keep the largest value seen so far to identify leaders.",
     platform: "geeksforgeeks",
     externalUrl: "https://www.geeksforgeeks.org/problems/leaders-in-an-array-1587115620/1",
     difficulty: "medium",
@@ -6805,9 +6805,9 @@ export const PROBLEMS: Problem[] = [
   },
   {
     id: "p-lpu-202-36-gfg-5-link-in-the-end",
-    title: "GFG-5(Link in the end)",
+    title: "Check Whether an Array Is Sorted and Rotated",
     slug: "gfg-5-link-in-the-end",
-    description: "LPU CSE202 (Unit 2: Pointers, References, Arrays & Strings) problem on Arrays: GFG-5(Link in the end). Solved using C++ object-oriented principles.",
+    description: "Count breaks in sorted order, including the wrap from the last value to the first.",
     platform: "geeksforgeeks",
     externalUrl: "https://www.geeksforgeeks.org/dsa/check-if-an-array-is-sorted-and-rotated/",
     difficulty: "medium",
@@ -6823,9 +6823,9 @@ export const PROBLEMS: Problem[] = [
   },
   {
     id: "p-lpu-202-37-gfg-6-link-in-the-end",
-    title: "GFG-6(Link in the end)",
+    title: "Count Frequencies in an Array",
     slug: "gfg-6-link-in-the-end",
-    description: "LPU CSE202 (Unit 2: Pointers, References, Arrays & Strings) problem on Arrays: GFG-6(Link in the end). Solved using C++ object-oriented principles.",
+    description: "Track how often each value appears and report the counts.",
     platform: "geeksforgeeks",
     externalUrl: "https://www.geeksforgeeks.org/dsa/counting-frequencies-of-array-elements/",
     difficulty: "medium",
@@ -6841,9 +6841,9 @@ export const PROBLEMS: Problem[] = [
   },
   {
     id: "p-lpu-202-38-gfg-7-link-in-the-end",
-    title: "GFG-7(Link in the end)",
+    title: "Missing Number in an Array",
     slug: "gfg-7-link-in-the-end",
-    description: "LPU CSE202 (Unit 2: Pointers, References, Arrays & Strings) problem on Arrays: GFG-7(Link in the end). Solved using C++ object-oriented principles.",
+    description: "Find the missing value in a sequence of distinct integers from 1 to n.",
     platform: "geeksforgeeks",
     externalUrl: "https://www.geeksforgeeks.org/problems/missing-number-in-array1416/1",
     difficulty: "medium",
@@ -6859,9 +6859,9 @@ export const PROBLEMS: Problem[] = [
   },
   {
     id: "p-lpu-202-39-gfg-8-link-in-the-end",
-    title: "GFG-8(Link in the end)",
+    title: "Find the Equilibrium Point",
     slug: "gfg-8-link-in-the-end",
-    description: "LPU CSE202 (Unit 2: Pointers, References, Arrays & Strings) problem on Arrays: GFG-8(Link in the end). Solved using C++ object-oriented principles.",
+    description: "Find a position where the elements on the left and right have the same sum.",
     platform: "geeksforgeeks",
     externalUrl: "https://www.geeksforgeeks.org/problems/equilibrium-point-1587115620/1",
     difficulty: "medium",
