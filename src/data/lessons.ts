@@ -118,7 +118,7 @@ int main() {
       },
     ],
     complexity: { time: 'O(n)', space: 'O(1)' },
-    relatedProblemIds: ['p-dsa-array-traversal-1', 'p-dsa-two-sum-1'],
+    relatedProblemIds: ['p-dsa-array-traversal-1', 'p-dsa-three-sum-1', 'p-lpu-205-26-remove-duplicates-from-sorted-array'],
     topicIds: ['cse205-u1-t1', 'cse205-u1-t2'],
   },
   {

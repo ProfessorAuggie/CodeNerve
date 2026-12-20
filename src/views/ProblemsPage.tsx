@@ -9,6 +9,7 @@ import { ProblemModal } from '../components/problems/ProblemModal';
 import { statuses, tagLabel } from '../components/problems/labels';
 import { useUserStore } from '../store/userStore';
 import { APP_CONFIG } from '../lib/config';
+import { AlgoNerveLinks } from '../components/AlgoNerveLinks';
 import './practice.css';
 
 const noFilters = { q: '', topic: '', platform: '', difficulty: '', status: '', saved: false };
@@ -125,6 +126,7 @@ function ProblemBrowser({ params, portal }: {
           aria-pressed={topic === t}>{tagLabel(t)}</button>)}
       </div>
     </section>
+    {topic && <AlgoNerveLinks topic={topic}/>}
     <div className="pc-meta">
       <span role="status">{visible.length} {visible.length === 1 ? 'problem' : 'problems'}</span>
       {Object.values(filters).some(Boolean) && <button onClick={() => update(noFilters)}>Clear filters</button>}

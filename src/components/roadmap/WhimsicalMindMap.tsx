@@ -10,32 +10,6 @@ import { TopicDrawer } from './TopicDrawer';
 function flatten(nodes: Node[]): Node[] {
   return nodes.flatMap(node => [node, ...flatten(node.children ?? [])]);
 }
-const categories: Record<string,string> = {
-  array:'arrays', string:'strings', hashmap:'hashing', stack:'stack', queue:'queue', linkedlist:'linked-list',
-  trees:'trees', recursion:'recursion', heap:'heaps', graphs:'graphs', trie:'tries', dp:'dynamic-programming',
-  greedy:'greedy', bits:'bit-manipulation', sorting:'sorting', range:'arrays'
-};
-const topicById = new Map(tree.flatMap(category => flatten([category]).map(n =>
-  [n.id, categories[category.id.slice(4)]] as const
-)));
-const demos: Record<string,string> = {
-  'sw-monotonic':'sliding-window-maximum', 'bs-index':'binary-search', 'hm-freq':'hash-frequency-count',
-  'hm-grouping':'hash-group-anagrams', 'stack-range-span':'stock-span', 'stack-min-max':'min-stack',
-  'stack-expression':'postfix-eval', 'stack-histogram':'largest-rectangle-histogram', 'queue-fifo':'queue-ops',
-  'queue-level':'tree-levelorder', 'queue-circular':'circular-queue', 'queue-deque':'double-ended-queue',
-  'll-full-reverse':'reverse-linked-list', 'll-merge':'merge-linked-lists', 'tree-diameter':'tree-diameter',
-  'tree-bst':'bst', 'bt-subsets':'subset-generation', 'bt-permutations':'permutations-backtracking',
-  'bt-word-search':'word-search', 'dc-mergesort':'merge-sort', 'heap-top-k':'k-largest-elements',
-  'heap-huffman':'huffman-coding-greedy', 'heap-k-way-merge':'merge-k-lists', 'graph-bfs':'bfs',
-  'graph-dfs':'dfs', 'graph-kahn':'topological-kahn', 'graph-topo-dfs':'topological-dfs',
-  'graph-dijkstra':'dijkstra', 'graph-dsu':'union-find', 'trie-bitwise':'trie-xor-max-pair',
-  'dp-1d':'climbing-stairs', 'dp-sequence':'lcs', 'dp-bitmask':'tsp-dp', 'dp-tab':'fibonacci-dp',
-  'greedy-huffman':'huffman-coding-greedy', 'range-lazy':'segment-tree-lazy',
-};
-function demoFor(id: string) {
-  return id.startsWith('pat-sort-') ? id.slice(9)+'-sort' : demos[id.slice(4)];
-}
-
 const nodes = flatten(tree);
 const ids = [...new Set(nodes.filter(n => !n.children?.length).flatMap(n => n.problemIds ?? []))];
 const problems = getProblemsByIds(ids);
@@ -245,7 +219,9 @@ export function WhimsicalMindMap({fitScreen = true}: {fitScreen?: boolean}) {
         </div>}
     </div>
     {selected && <TopicDrawer title={selected.title} category="DSA pattern" description={selected.description}
-      rule={selected.keyRule} visualizerId={demoFor(selected.id)} relatedTopic={topicById.get(selected.id)}
-      problems={getProblemsByIds(selected.problemIds ?? [])} onClose={()=>select(undefined)}/>}
+      rule={selected.keyRule} comparison={selected.comparison} visualizerId={selected.algorithmId} topicId={selected.id}
+      problems={getProblemsByIds(selected.problemIds ?? []).map(problem =>
+        selected.applyToPractice
+          ? {...problem, algorithmId:selected.algorithmId} : problem)} onClose={()=>select(undefined)}/>}
   </section>;
 }

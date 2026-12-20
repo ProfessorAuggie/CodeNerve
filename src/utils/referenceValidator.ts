@@ -1,7 +1,8 @@
 import { PROBLEMS } from '../data/problems';
+import { topicDemos, demosFor } from '../data/topicDemos';
 import { VISUALIZER_MAPPINGS } from '../data/visualizers';
 import { LESSONS } from '../data/lessons';
-import { SUBJECTS } from '../data/syllabus';
+import { SUBJECTS, LPU_CHECKLIST_DATA, CSE202_PRACTICALS, CSE205_PRACTICALS } from '../data/syllabus';
 import { DSA_ROADMAP, CPP_PATH } from '../data/learningPaths';
 import {
   CSE205_NODES, CSE202_NODES, GRAPH_NODES, CSE205_EDGES, CSE202_EDGES, GRAPH_EDGES,
@@ -116,6 +117,27 @@ export function validateReferences(): ValidationResult {
 
   // 7. Check Learning Paths (DSA_ROADMAP & CPP_PATH)
   const registeredAlgoIds = new Set(VISUALIZER_MAPPINGS.map(v => v.algorithmId));
+  for (const problem of PROBLEMS) {
+    if (problem.algorithmId && !registeredAlgoIds.has(problem.algorithmId)) {
+      errors.push(`Unknown AlgoNerve lesson ${problem.algorithmId} for ${problem.id}.`);
+    }
+  }
+  for (const item of [...LPU_CHECKLIST_DATA, ...CSE202_PRACTICALS, ...CSE205_PRACTICALS]) {
+    for (const id of item.algorithmIds ?? []) {
+      if (!registeredAlgoIds.has(id)) errors.push('Unknown course demonstration ' + id);
+    }
+  }
+  for (const [key, demos] of Object.entries(topicDemos)) {
+    for (const id of demos) {
+      if (!registeredAlgoIds.has(id)) errors.push(`Unknown AlgoNerve lesson ${id} for ${key}.`);
+    }
+  }
+  for (const topic of [...GRAPH_NODES, ...CSE205_NODES, ...DSA_ROADMAP.groups]) {
+    if (!demosFor(topic.id).length) errors.push(`Missing lesson for ${topic.id}.`);
+  }
+  for (const topic of SUBJECTS.find(subject => subject.id === 'cse205')!.units.flatMap(unit => unit.topics)) {
+    if (!VISUALIZER_MAPPINGS.some(v => v.topicIds.includes(topic.id))) errors.push(`No visualization for ${topic.id}.`);
+  }
   const paths = [DSA_ROADMAP, CPP_PATH];
   for (const path of paths) {
     for (const group of path.groups) {
@@ -166,9 +188,6 @@ export function validateReferences(): ValidationResult {
 
   // Check DSA Dependency Flowchart Nodes visualizer IDs
   for (const node of GRAPH_NODES) {
-    for (const id of node.problemIds ?? []) {
-      if (!validProblemIds.has(id)) errors.push(`DSA node ${node.id} references missing problem ${id}.`);
-    }
     if (node.visualizerId && !registeredAlgoIds.has(node.visualizerId)) {
       errors.push(`DSA Graph Node "${node.id}" references unregistered visualizerId: "${node.visualizerId}".`);
     }
@@ -209,8 +228,15 @@ export function validateReferences(): ValidationResult {
     }
   }
 
+  const patternIds = new Set<string>();
   function checkBranches(nodes: WhimsicalTreeNode[]) {
     for (const node of nodes) {
+      if (patternIds.has(node.id)) errors.push(`Duplicate pattern ${node.id}.`);
+      patternIds.add(node.id);
+      if (!node.children?.length) {
+        if (!node.algorithmId || !registeredAlgoIds.has(node.algorithmId)) errors.push(`Missing or invalid lesson for ${node.id}.`);
+        if (!node.problemIds?.length) errors.push(`Missing practice for ${node.id}.`);
+      }
       for (const id of node.problemIds ?? []) {
         if (!validProblemIds.has(id)) errors.push(`Pattern ${node.id} references missing problem ${id}.`);
       }

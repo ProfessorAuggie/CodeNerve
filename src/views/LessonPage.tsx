@@ -1,13 +1,14 @@
 'use client';
 
 import { useState } from 'react';
-import { ArrowLeft, ArrowRight, ArrowUpRight, CheckCircle2, Circle, Play } from 'lucide-react';
+import { ArrowLeft, ArrowRight, CheckCircle2, Circle } from 'lucide-react';
 import { Link, useParams } from '../lib/router';
 import { useUserStore } from '../store/userStore';
 import { getLessonById, getLessonsByTopic } from '../data/lessons';
 import { getProblemsByIds } from '../data/problems';
 import { SUBJECTS } from '../data/syllabus';
-import { getAlgoNerveUrl, getVisualizerForTopic } from '../data/visualizers';
+import { VISUALIZER_MAPPINGS } from '../data/visualizers';
+import { AlgoNerveLinks } from '../components/AlgoNerveLinks';
 import { PracticeRows } from '../components/roadmap/TopicDrawer';
 import { ProblemModal } from '../components/problems/ProblemModal';
 import type { Problem } from '../types';
@@ -47,8 +48,10 @@ export function LessonPage() {
   const topic = current?.topic;
   const key = topic?.id ?? lesson!.id;
   const done = completedLessons.includes(key);
-  const problems = getProblemsByIds([...new Set([...(topic?.problemIds ?? []),...(lesson?.relatedProblemIds ?? [])])]);
-  const visual = topic?.visualizerId ?? getVisualizerForTopic(key)?.algorithmId ?? lesson?.relatedVisualizerId;
+  const problems = getProblemsByIds([...new Set([...(topic?.problemIds ?? []),...(topic ? [] : lesson?.relatedProblemIds ?? [])])]);
+  const visuals = VISUALIZER_MAPPINGS.filter(v => v.topicIds.includes(key)).map(v => v.algorithmId);
+  if (topic?.visualizerId) visuals.unshift(topic.visualizerId);
+  if (!topic && lesson?.relatedVisualizerId) visuals.unshift(lesson.relatedVisualizerId);
   const details = topic?.subtopics ?? lesson?.objectives ?? [];
   const prereqs = topic?.prerequisites ?? lesson?.prerequisites;
   const index = current ? topics.indexOf(current) : -1;
@@ -68,10 +71,8 @@ export function LessonPage() {
         <button className="cm-btn cm-primary" aria-pressed={done} onClick={() => markLessonComplete(key,!done)}>
           {done ? <CheckCircle2 size={17}/> : <Circle size={17}/>}{done ? 'Completed' : 'Mark as complete'}
         </button>
-        {visual && <a className="cm-btn" href={getAlgoNerveUrl(visual)} target="_blank" rel="noopener noreferrer">
-          <Play size={15}/>Open in AlgoNerve<ArrowUpRight size={15}/>
-        </a>}
       </div>
+      <AlgoNerveLinks topic={key} algorithms={visuals}/>
     </header>
     {!!details.length && <section className="cm-panel">
       <h2>{topic ? 'What to study' : 'Learning objectives'}</h2>

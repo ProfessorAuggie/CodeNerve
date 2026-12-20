@@ -24,7 +24,13 @@ export const CSE202_REFERENCES = [
   'OBJECT ORIENTED PROGRAMMING IN C++ by E BALAGURUSAMY, MCGRAW HILL EDUCATION'
 ];
 
-export const CSE202_PRACTICALS = [
+interface Practical {
+  title: string;
+  description: string;
+  algorithmIds?: string[];
+}
+
+export const CSE202_PRACTICALS: Practical[] = [
   {
     title: 'Concepts and Basics of C++ Programming',
     description: 'Programs to define classes and structures; Program to demonstrate inline, non-inline member functions and static functions.'
@@ -35,6 +41,7 @@ export const CSE202_PRACTICALS = [
   },
   {
     title: 'Pointers, Reference Variables, Arrays and String Concepts',
+    algorithmIds: ["matrix-transpose"],
     description: 'Program to demonstrate the type of pointers; Program to process multidimensional arrays and array of objects.'
   },
   {
@@ -59,6 +66,7 @@ export const CSE202_PRACTICALS = [
   },
   {
     title: 'Exception Handling, Templates and STL',
+    algorithmIds: ["binary-search", "introsort"],
     description: 'Program to demonstrate exception handling, function and class templates, and STL Containers, Algorithms, and Iterators.'
   }
 ];
@@ -80,45 +88,55 @@ export const CSE205_REFERENCES = [
   'DATA STRUCTURES AND ALGORITHMS by ALFRED V. AHO, JEFFREY D. ULLMAN AND JOHN E. HOPCROFT, PEARSON'
 ];
 
-export const CSE205_PRACTICALS = [
+export const CSE205_PRACTICALS: Practical[] = [
   {
     title: 'Arrays & Sorting/Searching',
+    algorithmIds: ["linear-search", "binary-search", "bubble-sort"],
     description: 'Program to implement linear and binary search, traversal, insertion, deletion, and sorting operations in linear arrays.'
   },
   {
     title: 'Doubly Linked List & Circular Lists',
+    algorithmIds: ["singly-linked-list", "doubly-linked-list", "circular-linked-list"],
     description: 'Program to implement searching, insertion and deletion operations in singly, doubly, and circular linked lists.'
   },
   {
     title: 'Stacks (Array & Linked List)',
+    algorithmIds: ["stack-ops", "infix-to-postfix"],
     description: 'Program to implement push and pop operations in stacks using both arrays and linked list; arithmetic polish expression conversion.'
   },
   {
     title: 'Queues & Circular Queues',
+    algorithmIds: ["queue-ops", "circular-queue", "double-ended-queue", "priority-queue"],
     description: 'Program to implement enqueue and dequeue operations in queues using both arrays and linked list; priority queues and deques.'
   },
   {
     title: 'Recursion & Tower of Hanoi',
+    algorithmIds: ["tower-of-hanoi"],
     description: 'Program to demonstrate concept of recursion with the problem of Tower of Hanoi.'
   },
   {
     title: 'Recursive Sorting (Merge & Quick Sort)',
+    algorithmIds: ["merge-sort", "quick-sort"],
     description: 'Program to implement recursive sorting techniques - merge sort and quick sort.'
   },
   {
     title: 'Binary Tree Traversals',
+    algorithmIds: ["tree-inorder", "tree-preorder", "tree-postorder"],
     description: 'Program to create and traverse a binary tree recursively (inorder, preorder, postorder).'
   },
   {
     title: 'Binary Search Tree (BST)',
+    algorithmIds: ["bst", "bst-delete"],
     description: 'Program to implement insertion and deletion operations in BST.'
   },
   {
     title: 'Heaps & Heap Sort',
+    algorithmIds: ["heapify-ops", "heap-sort"],
     description: 'Program to implement insertion and deletion operations in Heaps and Heap Sort.'
   },
   {
     title: 'Graph Traversals (BFS & DFS)',
+    algorithmIds: ["bfs", "dfs"],
     description: 'Program to represent graphs with adjacency lists and perform Breadth-First Search and Depth-First Search.'
   }
 ];
@@ -130,6 +148,7 @@ export interface ChecklistItem {
   unitTitle: string;
   topicGroup: string;
   subtopic: string;
+  algorithmIds?: string[];
 }
 
 export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
@@ -256,6 +275,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 16,
     "subjectCode": "CSE202",
+    "algorithmIds": ["factorial", "fibonacci-recursive"],
     "unitNumber": 1,
     "unitTitle": "Concepts and Basics of C++ Programming, and Functions",
     "topicGroup": "Functions",
@@ -664,6 +684,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 67,
     "subjectCode": "CSE202",
+    "algorithmIds": ["binary-search", "introsort"],
     "unitNumber": 6,
     "unitTitle": "Exception Handling, Templates and Standard Template Library (STL)",
     "topicGroup": "Exception Handling, Templates and STL",
@@ -672,6 +693,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 68,
     "subjectCode": "CSE202",
+    "algorithmIds": ["singly-linked-list"],
     "unitNumber": 6,
     "unitTitle": "Exception Handling, Templates and Standard Template Library (STL)",
     "topicGroup": "Exception Handling, Templates and STL",
@@ -680,6 +702,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 1,
     "subjectCode": "CSE205",
+    "algorithmIds": ["linear-search"],
     "unitNumber": 1,
     "unitTitle": "Introduction, Arrays, and Sorting and Searching",
     "topicGroup": "Introduction",
@@ -688,6 +711,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 2,
     "subjectCode": "CSE205",
+    "algorithmIds": ["linear-search", "binary-search"],
     "unitNumber": 1,
     "unitTitle": "Introduction, Arrays, and Sorting and Searching",
     "topicGroup": "Introduction",
@@ -696,6 +720,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 3,
     "subjectCode": "CSE205",
+    "algorithmIds": ["linear-search"],
     "unitNumber": 1,
     "unitTitle": "Introduction, Arrays, and Sorting and Searching",
     "topicGroup": "Introduction",
@@ -704,6 +729,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 4,
     "subjectCode": "CSE205",
+    "algorithmIds": ["merge-sort"],
     "unitNumber": 1,
     "unitTitle": "Introduction, Arrays, and Sorting and Searching",
     "topicGroup": "Introduction",
@@ -712,6 +738,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 5,
     "subjectCode": "CSE205",
+    "algorithmIds": ["binary-search"],
     "unitNumber": 1,
     "unitTitle": "Introduction, Arrays, and Sorting and Searching",
     "topicGroup": "Introduction",
@@ -720,6 +747,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 6,
     "subjectCode": "CSE205",
+    "algorithmIds": ["stack-ops", "queue-ops"],
     "unitNumber": 1,
     "unitTitle": "Introduction, Arrays, and Sorting and Searching",
     "topicGroup": "Introduction",
@@ -728,6 +756,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 7,
     "subjectCode": "CSE205",
+    "algorithmIds": ["linear-search"],
     "unitNumber": 1,
     "unitTitle": "Introduction, Arrays, and Sorting and Searching",
     "topicGroup": "Arrays",
@@ -736,6 +765,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 8,
     "subjectCode": "CSE205",
+    "algorithmIds": ["linear-search", "merge-sort"],
     "unitNumber": 1,
     "unitTitle": "Introduction, Arrays, and Sorting and Searching",
     "topicGroup": "Arrays",
@@ -744,6 +774,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 9,
     "subjectCode": "CSE205",
+    "algorithmIds": ["bubble-sort"],
     "unitNumber": 1,
     "unitTitle": "Introduction, Arrays, and Sorting and Searching",
     "topicGroup": "Sorting and Searching",
@@ -752,6 +783,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 10,
     "subjectCode": "CSE205",
+    "algorithmIds": ["insertion-sort"],
     "unitNumber": 1,
     "unitTitle": "Introduction, Arrays, and Sorting and Searching",
     "topicGroup": "Sorting and Searching",
@@ -760,6 +792,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 11,
     "subjectCode": "CSE205",
+    "algorithmIds": ["selection-sort"],
     "unitNumber": 1,
     "unitTitle": "Introduction, Arrays, and Sorting and Searching",
     "topicGroup": "Sorting and Searching",
@@ -768,6 +801,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 12,
     "subjectCode": "CSE205",
+    "algorithmIds": ["linear-search", "binary-search"],
     "unitNumber": 1,
     "unitTitle": "Introduction, Arrays, and Sorting and Searching",
     "topicGroup": "Sorting and Searching",
@@ -776,6 +810,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 13,
     "subjectCode": "CSE205",
+    "algorithmIds": ["singly-linked-list"],
     "unitNumber": 2,
     "unitTitle": "Linked Lists",
     "topicGroup": "Linked Lists",
@@ -784,6 +819,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 14,
     "subjectCode": "CSE205",
+    "algorithmIds": ["singly-linked-list"],
     "unitNumber": 2,
     "unitTitle": "Linked Lists",
     "topicGroup": "Linked Lists",
@@ -792,6 +828,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 15,
     "subjectCode": "CSE205",
+    "algorithmIds": ["singly-linked-list"],
     "unitNumber": 2,
     "unitTitle": "Linked Lists",
     "topicGroup": "Linked Lists",
@@ -800,6 +837,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 16,
     "subjectCode": "CSE205",
+    "algorithmIds": ["singly-linked-list"],
     "unitNumber": 2,
     "unitTitle": "Linked Lists",
     "topicGroup": "Linked Lists",
@@ -808,6 +846,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 17,
     "subjectCode": "CSE205",
+    "algorithmIds": ["singly-linked-list"],
     "unitNumber": 2,
     "unitTitle": "Linked Lists",
     "topicGroup": "Linked Lists",
@@ -816,6 +855,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 18,
     "subjectCode": "CSE205",
+    "algorithmIds": ["remove-nth-node"],
     "unitNumber": 2,
     "unitTitle": "Linked Lists",
     "topicGroup": "Linked Lists",
@@ -824,6 +864,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 19,
     "subjectCode": "CSE205",
+    "algorithmIds": ["circular-linked-list"],
     "unitNumber": 2,
     "unitTitle": "Linked Lists",
     "topicGroup": "Linked Lists",
@@ -832,6 +873,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 20,
     "subjectCode": "CSE205",
+    "algorithmIds": ["doubly-linked-list"],
     "unitNumber": 2,
     "unitTitle": "Linked Lists",
     "topicGroup": "Linked Lists",
@@ -840,6 +882,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 21,
     "subjectCode": "CSE205",
+    "algorithmIds": ["stack-ops"],
     "unitNumber": 3,
     "unitTitle": "Stacks, and Queue",
     "topicGroup": "Stacks",
@@ -848,6 +891,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 22,
     "subjectCode": "CSE205",
+    "algorithmIds": ["stack-ops"],
     "unitNumber": 3,
     "unitTitle": "Stacks, and Queue",
     "topicGroup": "Stacks",
@@ -856,6 +900,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 23,
     "subjectCode": "CSE205",
+    "algorithmIds": ["postfix-eval", "prefix-eval", "infix-to-postfix"],
     "unitNumber": 3,
     "unitTitle": "Stacks, and Queue",
     "topicGroup": "Stacks",
@@ -864,6 +909,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 24,
     "subjectCode": "CSE205",
+    "algorithmIds": ["queue-ops"],
     "unitNumber": 3,
     "unitTitle": "Stacks, and Queue",
     "topicGroup": "Queue",
@@ -872,6 +918,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 25,
     "subjectCode": "CSE205",
+    "algorithmIds": ["queue-ops"],
     "unitNumber": 3,
     "unitTitle": "Stacks, and Queue",
     "topicGroup": "Queue",
@@ -880,6 +927,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 26,
     "subjectCode": "CSE205",
+    "algorithmIds": ["priority-queue"],
     "unitNumber": 3,
     "unitTitle": "Stacks, and Queue",
     "topicGroup": "Queue",
@@ -888,6 +936,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 27,
     "subjectCode": "CSE205",
+    "algorithmIds": ["double-ended-queue"],
     "unitNumber": 3,
     "unitTitle": "Stacks, and Queue",
     "topicGroup": "Queue",
@@ -896,6 +945,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 28,
     "subjectCode": "CSE205",
+    "algorithmIds": ["factorial", "fibonacci-recursive"],
     "unitNumber": 4,
     "unitTitle": "Recursion and Trees",
     "topicGroup": "Recursion and Trees",
@@ -904,6 +954,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 29,
     "subjectCode": "CSE205",
+    "algorithmIds": ["tree-traversals-recursive"],
     "unitNumber": 4,
     "unitTitle": "Recursion and Trees",
     "topicGroup": "Recursion and Trees",
@@ -912,6 +963,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 30,
     "subjectCode": "CSE205",
+    "algorithmIds": ["tree-traversals-recursive"],
     "unitNumber": 4,
     "unitTitle": "Recursion and Trees",
     "topicGroup": "Recursion and Trees",
@@ -920,6 +972,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 31,
     "subjectCode": "CSE205",
+    "algorithmIds": ["bst", "bst-search", "bst-delete"],
     "unitNumber": 4,
     "unitTitle": "Recursion and Trees",
     "topicGroup": "Recursion and Trees",
@@ -928,6 +981,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 32,
     "subjectCode": "CSE205",
+    "algorithmIds": ["tree-inorder"],
     "unitNumber": 4,
     "unitTitle": "Recursion and Trees",
     "topicGroup": "Recursion and Trees",
@@ -936,6 +990,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 33,
     "subjectCode": "CSE205",
+    "algorithmIds": ["tree-preorder"],
     "unitNumber": 4,
     "unitTitle": "Recursion and Trees",
     "topicGroup": "Recursion and Trees",
@@ -944,6 +999,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 34,
     "subjectCode": "CSE205",
+    "algorithmIds": ["tree-postorder"],
     "unitNumber": 4,
     "unitTitle": "Recursion and Trees",
     "topicGroup": "Recursion and Trees",
@@ -952,6 +1008,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 35,
     "subjectCode": "CSE205",
+    "algorithmIds": ["tower-of-hanoi"],
     "unitNumber": 4,
     "unitTitle": "Recursion and Trees",
     "topicGroup": "Recursion and Trees",
@@ -960,6 +1017,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 36,
     "subjectCode": "CSE205",
+    "algorithmIds": ["merge-sort"],
     "unitNumber": 4,
     "unitTitle": "Recursion and Trees",
     "topicGroup": "Recursion and Trees",
@@ -968,6 +1026,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 37,
     "subjectCode": "CSE205",
+    "algorithmIds": ["quick-sort"],
     "unitNumber": 4,
     "unitTitle": "Recursion and Trees",
     "topicGroup": "Recursion and Trees",
@@ -976,6 +1035,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 38,
     "subjectCode": "CSE205",
+    "algorithmIds": ["heapify-ops", "build-heap"],
     "unitNumber": 5,
     "unitTitle": "Heaps and Hashing",
     "topicGroup": "Heaps and Hashing",
@@ -984,6 +1044,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 39,
     "subjectCode": "CSE205",
+    "algorithmIds": ["heap-sort"],
     "unitNumber": 5,
     "unitTitle": "Heaps and Hashing",
     "topicGroup": "Heaps and Hashing",
@@ -992,6 +1053,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 40,
     "subjectCode": "CSE205",
+    "algorithmIds": ["hash-frequency-count", "hash-two-sum"],
     "unitNumber": 5,
     "unitTitle": "Heaps and Hashing",
     "topicGroup": "Heaps and Hashing",
@@ -1000,6 +1062,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 41,
     "subjectCode": "CSE205",
+    "algorithmIds": ["hash-frequency-count"],
     "unitNumber": 5,
     "unitTitle": "Heaps and Hashing",
     "topicGroup": "Heaps and Hashing",
@@ -1008,6 +1071,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 42,
     "subjectCode": "CSE205",
+    "algorithmIds": ["hash-two-sum"],
     "unitNumber": 5,
     "unitTitle": "Heaps and Hashing",
     "topicGroup": "Heaps and Hashing",
@@ -1016,6 +1080,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 43,
     "subjectCode": "CSE205",
+    "algorithmIds": ["bfs", "dfs"],
     "unitNumber": 6,
     "unitTitle": "Graphs",
     "topicGroup": "Graphs",
@@ -1024,6 +1089,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 44,
     "subjectCode": "CSE205",
+    "algorithmIds": ["dijkstra"],
     "unitNumber": 6,
     "unitTitle": "Graphs",
     "topicGroup": "Graphs",
@@ -1032,6 +1098,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 45,
     "subjectCode": "CSE205",
+    "algorithmIds": ["bellman-ford"],
     "unitNumber": 6,
     "unitTitle": "Graphs",
     "topicGroup": "Graphs",
@@ -1040,6 +1107,7 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 46,
     "subjectCode": "CSE205",
+    "algorithmIds": ["floyd-warshall"],
     "unitNumber": 6,
     "unitTitle": "Graphs",
     "topicGroup": "Graphs",
@@ -1142,7 +1210,7 @@ const cse202Units: Unit[] = [
         subtopics: [
           "Functions with Default parameters/arguments"
 ],
-        problemIds: ['p-cpp-func-overload-1', 'p-cpp-constructor-overload-1'],
+        problemIds: ['p-cpp-func-overload-1'],
       },
       {
         id: 'cse202-u1-t8',
@@ -1216,7 +1284,7 @@ const cse202Units: Unit[] = [
           "Recursion (Function, Member Function)"
 ],
         visualizerId: 'factorial',
-        problemIds: ['p-cpp-recursion-1', 'p-dsa-powx-n-1'],
+        problemIds: ['p-cpp-recursion-1', 'p-lpu-202-16-fibonacci-numbers-via-recursion'],
       },
     ],
   },
@@ -1273,7 +1341,7 @@ const cse202Units: Unit[] = [
         subtopics: [
           "Array of objects"
 ],
-        problemIds: ['p-cpp-classes-1', 'p-cpp-matrix-dynamic-2d-1', 'p-dsa-array-traversal-1'],
+        problemIds: ['p-cpp-dynamic-arr-1', 'p-cpp-matrix-dynamic-2d-1'],
       },
       {
         id: 'cse202-u2-t5',
@@ -1286,7 +1354,7 @@ const cse202Units: Unit[] = [
           "The Standard C++ string class - defining and assigning string objects",
           "Member functions, Modifiers of string class"
 ],
-        problemIds: ['p-cpp-strings-1', 'p-cpp-string-pointers-reverse-1', 'p-cpp-stringstream-1'],
+        problemIds: ['p-cpp-strings-1', 'p-cpp-string-pointers-reverse-1', 'p-lpu-202-15-reverse-a-string'],
       },
       {
         id: 'cse202-u2-t6',
@@ -1694,7 +1762,7 @@ const cse205Units: Unit[] = [
           "Insertion"
 ],
         visualizerId: 'singly-linked-list',
-        problemIds: ['p-lpu-ll-middle-1', 'p-lpu-205-21-merge-two-sorted-lists'],
+        problemIds: ['p-lpu-ll-middle-1', 'p-lpu-205-21-merge-two-sorted-lists', 'p-lpu-202-29-design-a-linked-list'],
       },
       {
         id: 'cse205-u2-t2',
@@ -1832,7 +1900,7 @@ const cse205Units: Unit[] = [
           "Memory representation (linked, sequential)"
 ],
         visualizerId: 'tree-inorder',
-        problemIds: ['p-lpu-tree-traversal-1', 'p-lpu-tree-level-order-1', 'p-lpu-205-94-binary-tree-inorder-traversal'],
+        problemIds: ['p-lpu-tree-traversal-1', 'p-lpu-tree-level-order-1', 'p-lpu-205-144-binary-tree-preorder-traversal', 'p-lpu-205-145-binary-tree-postorder-traversal'],
       },
       {
         id: 'cse205-u4-t3',
@@ -1958,7 +2026,7 @@ const cse205Units: Unit[] = [
           "Graph Traversal: DFS"
 ],
         visualizerId: 'dfs',
-        problemIds: ['p-lpu-dfs-1', 'p-lpu-205-841-keys-and-rooms', 'p-lpu-205-547-number-of-provinces'],
+        problemIds: ['p-lpu-dfs-1', 'p-lpu-205-841-keys-and-rooms', 'p-lpu-205-547-number-of-provinces', 'p-dsa-cycle-graph-1'],
       },
       {
         id: 'cse205-u6-t3',

@@ -1,11 +1,11 @@
 import { useState } from 'react';
-import { ArrowUpRight, Check, ChevronDown, BookOpen, Play } from 'lucide-react';
+import { Check, ChevronDown, BookOpen } from 'lucide-react';
 import { Link } from '../../lib/router';
 import { useUserStore } from '../../store/userStore';
 import { getProblemsByIds } from '../../data/problems';
 import { getTopicById } from '../../data/syllabus';
 import { getLessonById } from '../../data/lessons';
-import { getAlgoNerveUrl, getVisualizerByAlgorithmId } from '../../data/visualizers';
+import { AlgoNerveLinks } from '../AlgoNerveLinks';
 import { PracticeRows } from './TopicDrawer';
 import { ProblemModal } from '../problems/ProblemModal';
 import type { LearningPath, Problem } from '../../types';
@@ -52,12 +52,10 @@ export function RoadmapView({roadmap}: {roadmap: LearningPath}) {
                   {completedLessons.includes(ref) ? <Check size={16}/> : <BookOpen size={16}/>}{topic.title}
                 </Link>;
               }
-              if (type === 'visualization') return <a className="cm-btn" key={id} href={getAlgoNerveUrl(ref)} target="_blank" rel="noopener noreferrer">
-                <Play size={15}/>{getVisualizerByAlgorithmId(ref)?.label || ref.replaceAll('-',' ')}<ArrowUpRight size={15}/>
-              </a>;
               return null;
             })}
           </div>
+          <AlgoNerveLinks topic={group.id} algorithms={group.items.filter(i => i.type === 'visualization').map(i => i.referenceId)}/>
           <PracticeRows problems={group.problems} select={select}/>
         </div>}
       </section>;

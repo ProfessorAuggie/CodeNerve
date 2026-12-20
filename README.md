@@ -12,10 +12,10 @@ Choose a number in the binary search demo. Step through the comparisons, or pres
 
 | Track | Contents |
 | --- | --- |
-| [Global DSA](https://codenerve.vercel.app/roadmap/patterns) | 282 problems, a prerequisite graph and a map of coding patterns |
+| [Global DSA](https://codenerve.vercel.app/roadmap/patterns) | 308 problems, a prerequisite graph and a map of coding patterns |
 | [LPU](https://codenerve.vercel.app/lpu) | 289 problems and 12 units across CSE202 and CSE205 |
 
-The tracks share 100 problems, for **471 distinct problems**. Filter by topic, difficulty, platform or completion status. **Solve** opens the exercise on the original coding platform. Where available, **Visualize** opens the matching lesson in [AlgoNerve](https://algonerve.vercel.app/).
+The tracks share 100 problems, for **497 practice entries**. Filter by topic, difficulty, platform or completion status. **Solve** opens the exercise on the original coding platform. **Visualize** opens an [AlgoNerve](https://algonerve.vercel.app/) lesson for the exercise or a related technique. The [pattern map](https://codenerve.vercel.app/roadmap/patterns) pairs 127 patterns with exercises. When the lesson teaches a related method, a note explains how to apply it. Some exercises appear in multiple courses or with different solution methods and keep separate progress records.
 
 Visitors can browse without an account. Signed-in students can mark attempts, store solution notes and links, bookmark questions and see recent activity. Progress is stored per student in the current browser. Resetting progress affects both tracks and requires confirmation. Clearing browser data can also remove saved work.
 

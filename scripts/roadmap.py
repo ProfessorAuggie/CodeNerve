@@ -79,7 +79,9 @@ def interaction(page):
     page.goto(BASE+'/roadmap/flowchart')
     expect(locate('.cm-node')).to_have_count(18)
     page.set_viewport_size(dict(width=375, height=812))
+    expect(locate('.cm-zoom button').nth(1)).to_have_text('82%')
     page.get_by_label('Fit to window').tap()
+    expect(locate('.cm-zoom button').nth(1)).not_to_have_text('82%')
     geometry(page)
     page.get_by_label('Reset zoom').tap()
     expect(locate('.cm-zoom button').nth(1)).to_have_text('100%')
@@ -128,13 +130,66 @@ def patterns(page):
     expect(locate('.wm-node')).to_have_count(181)
     expect(locate('.wm-links path')).to_have_count(181)
     page.get_by_label('Fit map').tap()
-    assert locate('.wm-viewport').evaluate('v=>v.scrollWidth<=v.clientWidth+1 && v.scrollHeight<=v.clientHeight+1')
+    page.wait_for_function('''() => {
+        const v = document.querySelector('.wm-viewport');
+        return v.scrollWidth <= v.clientWidth+1 && v.scrollHeight <= v.clientHeight+1;
+    }''')
     page.get_by_label('Collapse all', exact=True).tap()
     expect(locate('.wm-node')).to_have_count(16)
     for width in [320, 390, 768, 1440]:
         page.set_viewport_size(dict(width=width, height=820))
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'), width
     print('Pattern expansion, search, recovery, fit and responsive widths passed.')
+
+
+def alignment(page):
+    """Check that related pages use the intended technique, including shared exercises."""
+    locate = page.locator
+    dest = 'https://algonerve.vercel.app/visualize/'
+    page.set_viewport_size(dict(width=375, height=812))
+    page.goto(BASE+'/roadmap/patterns')
+    expect(locate('.wm-category')).to_have_count(16)
+    page.get_by_label('Expand all', exact=True).click()
+    expect(locate('.wm-leaf')).to_have_count(127)
+    for pattern, lesson, question in [
+        ('str-kmp', 'kmp', 'First Occurrence'),
+        ('str-rabin-karp', 'hash-rabin-karp', 'First Occurrence'),
+        ('ll-cycle', 'detect-cycle-linked-list', 'Cycle'),
+        ('ll-middle', 'find-middle-linked-list', 'Middle'),
+        ('range-lazy', 'segment-tree-lazy', 'Handling Sum Queries'),
+        ('tree-max-path', 'tree-max-path-sum', 'Maximum Path Sum'),
+    ]:
+        locate(f'[data-node="pat-{pattern}"]').click()
+        expect(locate('.cm-drawer .cn-demos a').first).to_have_attribute('href', dest+lesson)
+        row = locate('.cm-problem-title').first
+        expect(row).to_contain_text(question)
+        assert locate('.cm-drawer').evaluate('d => d.scrollWidth <= d.clientWidth+1')
+        row.click()
+        expect(locate('.pc-visual-link')).to_have_attribute('href', dest+lesson)
+        page.keyboard.press('Escape')
+        expect(locate('.cm-drawer')).to_be_visible()
+        page.keyboard.press('Escape')
+    page.goto(BASE+'/roadmap/dsa-roadmap')
+    locate('.cm-controls button').first.click()
+    expect(locate('.cm-details .cn-demos')).to_have_count(16)
+    expect(locate('.cm-details').nth(9)).not_to_contain_text('AVL')
+    expect(locate('.cm-details').nth(7)).to_contain_text('AVL')
+    page.goto(BASE+'/problems?topic=graphs')
+    expect(locate('.pc-meta')).to_be_visible()
+    expect(locate('.cn-demos a').first).to_have_attribute('href',dest+'bfs')
+    locate('.pc-search input').fill('binary tree')
+    expect(locate('.pc-meta')).to_contain_text('0 problems')
+    page.goto(BASE+'/lesson/cse205-u4-t2')
+    expect(locate('.cn-demos a[href$="/tree-preorder"]')).to_be_visible()
+    page.goto(BASE+'/syllabus?subject=cse205&unit=6')
+    expect(locate('#ac-unit-6')).to_have_attribute('aria-expanded','true')
+    expect(locate('.ac-topic a[href$="/bellman-ford"]')).to_be_visible()
+    locate('.ac-resources details').last.locator('summary').click()
+    expect(locate('.ac-resources .ac-demos')).to_have_count(10)
+    locate('.ac-switch button').last.click()
+    expect(locate('.ac-checklist .ac-demos')).to_have_count(46)
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
+    print('Pattern questions, lesson destinations, track topics, filters and academic links passed.')
 
 
 def run(browser, **options):
@@ -146,6 +201,7 @@ def run(browser, **options):
     diagrams(page)
     interaction(page)
     patterns(page)
+    alignment(page)
     assert not errors, errors[:3]
     ctx.close()
 

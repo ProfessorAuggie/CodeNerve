@@ -141,3 +141,8 @@ a.ac-kicker:hover,.ac-empty a:hover,.ac-empty button:hover,.ac-checklist td butt
   .ac-switch button svg,.ac-heading .ac-actions svg {display:none}
   .ac-heading .ac-actions {gap:6px}
 }
+
+.ac-demos {display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;margin-top:5px}
+.ac-demos a {display:inline-flex;gap:4px;align-items:center;color:var(--accent);font-size:12px;font-weight:650;min-height:28px}
+.ac-demos svg {flex-shrink:0}
+.ac-demos a:hover {text-decoration:underline}

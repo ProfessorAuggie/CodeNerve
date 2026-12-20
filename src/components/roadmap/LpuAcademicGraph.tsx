@@ -39,6 +39,9 @@ function academicTopic(subject: Subject, problem: Problem) {
 
   // Earlier C++ imports use exercise codes as tags. Match named concepts
   // in those titles before falling back to the introductory exercises.
+  if (has('stl', 'stack', 'priority-queue', 'hashing')) return 'cse202-stl';
+  if (has('linked-list','arrays','strings','matrix')) return 'cse202-pointers';
+  if (has('recursion', 'recursion-function')) return 'cse202-basics';
   if (has('basic-constructs-of-c')) return 'cse202-basics';
   if (has('pointers', 'dynamic-memory', 'dynamic-memory-management') || /pointer/i.test(problem.title)) return 'cse202-pointers';
   if (has('operator-overloading', 'type-conversion') || /operator/i.test(problem.title)) return 'cse202-operator-overload';

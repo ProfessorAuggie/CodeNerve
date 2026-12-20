@@ -13,7 +13,7 @@ import {
   CSE205_TEXTBOOKS, CSE205_REFERENCES, CSE205_COURSE_OUTCOMES, CSE205_PRACTICALS,
 } from '../data/syllabus';
 import { getLessonsByTopic } from '../data/lessons';
-import { VISUALIZER_MAPPINGS, getAlgoNerveUrl } from '../data/visualizers';
+import { VISUALIZER_MAPPINGS, getAlgoNerveUrl, getVisualizerByAlgorithmId } from '../data/visualizers';
 import { getProblemsByIds } from '../data/problems';
 import { useUserStore } from '../store/userStore';
 import { ProblemModal } from '../components/problems/ProblemModal';
@@ -163,6 +163,15 @@ export function CourseUnits({ subject, initialUnit }: { subject: Subject; initia
   );
 }
 
+function RelatedLessons({ids}: {ids?: string[]}) {
+  if (!ids?.length) return null;
+  return <div className="ac-demos" role="group" aria-label="Related AlgoNerve lessons">
+    {ids.map(id => <a key={id} target="_blank" rel="noopener noreferrer" href={getAlgoNerveUrl(id)}>
+      {getVisualizerByAlgorithmId(id)?.label}<ArrowUpRight size={14}/>
+    </a>)}
+  </div>;
+}
+
 function Resources({ subject }: { subject: Subject }) {
   const cpp = subject.id === 'cse202';
   const outcomes = cpp ? CSE202_COURSE_OUTCOMES : CSE205_COURSE_OUTCOMES;
@@ -188,7 +197,7 @@ function Resources({ subject }: { subject: Subject }) {
         </details>
         <details>
           <summary><Code2 size={18} />Practical labs<ChevronDown size={16} /></summary>
-          <ol>{labs.map(lab => <li key={lab.title}><strong>{lab.title}</strong><p>{lab.description}</p></li>)}</ol>
+          <ol>{labs.map(lab => <li key={lab.title}><strong>{lab.title}</strong><p>{lab.description}</p><RelatedLessons ids={lab.algorithmIds}/></li>)}</ol>
         </details>
       </div>
     </aside>
@@ -230,7 +239,7 @@ function Checklist({ subject, showUnit }: { subject: Subject; showUnit: (id: num
                     Unit {row.unitNumber} <ArrowRight size={14} />
                   </button>
                 </td>
-                <td>{row.topicGroup}</td><td>{row.subtopic}</td>
+                <td>{row.topicGroup}</td><td>{row.subtopic}<RelatedLessons ids={row.algorithmIds}/></td>
               </tr>
             ))}
           </tbody>

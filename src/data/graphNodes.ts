@@ -4,7 +4,6 @@ export interface NodeData {
   x: number;
   y: number;
   topicTags: string[];
-  problemIds?: string[];
   visualizerId?: string;
   description: string;
   prerequisites?: string[];
@@ -24,10 +23,7 @@ export const GRAPH_NODES: NodeData[] = [
     title: 'Arrays & Hashing',
     x: 442,
     y: 35,
-    topicTags: ['arrays', 'hashing', 'array-operations', 'array-traversal', 'linear-search',
-      'bubble-sort', 'selection-sort', 'merge-sort', 'quick-sort'],
-    problemIds: ['p-dsa-insertion-sort-1', 'p-lpu-205-905-sort-array-by-parity',
-      'p-lpu-205-922-sort-array-by-parity-ii', 'p-lpu-205-324-wiggle-sort-ii'],
+    topicTags: ['arrays', 'hashing'],
     description: 'Core arrays, hash sets, hash maps, and linear frequency tracking.',
     prerequisites: ['Basic variables & loops', 'Arrays & indexing'],
   },
@@ -80,7 +76,6 @@ export const GRAPH_NODES: NodeData[] = [
     y: 215,
     visualizerId: 'singly-linked-list',
     topicTags: ['linked-list', 'linked-list-cycle', 'doubly-linked-list', 'circular-linked-list'],
-    problemIds: ['p-lpu-205-147-insertion-sort-list', 'p-lpu-205-142-linked-list-cycle-ii'],
     description: 'Singly, doubly, and circular node structures with pointer rewiring.',
     prerequisites: ['Two Pointers', 'Pointers / References'],
   },
@@ -124,7 +119,6 @@ export const GRAPH_NODES: NodeData[] = [
     y: 405,
     visualizerId: 'n-queens',
     topicTags: ['backtracking', 'recursion-backtracking'],
-    problemIds: ['p-lpu-205-22-generate-parentheses', 'p-lpu-205-17-letter-combinations-of-a-phone-number'],
     description: 'Systematic state space tree exploration with pruning.',
     prerequisites: ['Trees', 'Recursion'],
   },
@@ -144,7 +138,7 @@ export const GRAPH_NODES: NodeData[] = [
     title: 'Greedy',
     x: 265,
     y: 585,
-    topicTags: ['greedy', 'heap-greedy', 'sorting-comparator'],
+    topicTags: ['greedy', 'heap-greedy'],
     description: 'Making locally optimal choices to achieve global optimization.',
     prerequisites: ['Heap / Priority Queue'],
   },
@@ -164,7 +158,7 @@ export const GRAPH_NODES: NodeData[] = [
     x: 580,
     y: 495,
     visualizerId: 'bfs',
-    topicTags: ['graphs', 'bfs', 'dfs', 'dfs-bfs', 'bfs-dfs', 'graph-dfs'],
+    topicTags: ['graphs'],
     description: 'Adjacency structures, BFS layer traversal, and DFS cycle detection.',
     prerequisites: ['Backtracking', 'Trees'],
   },
@@ -175,7 +169,6 @@ export const GRAPH_NODES: NodeData[] = [
     y: 495,
     visualizerId: 'fibonacci-dp',
     topicTags: ['1d-dp'],
-    problemIds: ['p-dsa-climbing-stairs-1', 'p-dsa-coin-change-1', 'p-lpu-205-509-fibonacci-number'],
     description: 'Optimal substructure and memoization on linear state arrays.',
     prerequisites: ['Backtracking', 'Recursion'],
   },
@@ -187,8 +180,7 @@ export const GRAPH_NODES: NodeData[] = [
     x: 615,
     y: 610,
     visualizerId: 'lcs',
-    topicTags: ['2d-dp'],
-    problemIds: ['p-dsa-lcs-1'],
+    topicTags: ['2d-dp', 'interval-dp'],
     description: 'Grid-based dynamic programming, LCS, Knapsack, and matrix states.',
     prerequisites: ['1-D Dynamic Programming', 'Graphs'],
   },
@@ -208,7 +200,7 @@ export const GRAPH_NODES: NodeData[] = [
     title: 'Math & Geometry',
     x: 705,
     y: 705,
-    topicTags: ['math', 'geometry'],
+    topicTags: ['math', 'geometry', 'matrix'],
     description: 'GCD, modular arithmetic, matrix rotations, and computational geometry.',
     prerequisites: ['2-D Dynamic Programming', 'Bit Manipulation'],
   },

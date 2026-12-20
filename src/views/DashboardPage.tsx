@@ -3,11 +3,12 @@
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
-  ArrowRight, ArrowUpRight, Bookmark, ChartColumn, Clock3, Pencil,
+  ArrowRight, ArrowUpRight, Bookmark, ChartColumn, Clock3, Pencil, Play,
   RotateCcw, Trash2, UserRound, type LucideIcon,
 } from 'lucide-react';
 import { useUserStore } from '../store/userStore';
 import { getProblemsByTrack, getProblemsByIds } from '../data/problems';
+import { getAlgoNerveUrl } from '../data/visualizers';
 import { ProblemModal } from '../components/problems/ProblemModal';
 import { EditProfileModal } from '../components/common/EditProfileModal';
 import { APP_CONFIG } from '../lib/config';
@@ -55,6 +56,10 @@ function ProblemList({ items, open }: { items: Problem[]; open: (p: Problem) => 
         {problem.title}
         <small>{APP_CONFIG.platforms[problem.platform].name} · {problem.difficulty}</small>
       </button>
+      {problem.algorithmId && <a className="pc-icon" href={getAlgoNerveUrl(problem.algorithmId)}
+        target="_blank" rel="noopener noreferrer" aria-label={'Explore in AlgoNerve · '+problem.title}>
+        <Play size={16}/>
+      </a>}
       <a className="pc-icon" href={problem.externalUrl} target="_blank" rel="noopener noreferrer" aria-label={`Solve ${problem.title}`}>
         <ArrowUpRight size={18}/>
       </a>

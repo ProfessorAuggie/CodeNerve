@@ -107,6 +107,7 @@ export interface Problem {
   externalUrl: string;
   difficulty: Difficulty;
   topicTags: string[];
+  algorithmId?: string;
   track?: 'global' | 'lpu' | 'both';
   problemType?: string;
   estimatedTime?: number; // minutes

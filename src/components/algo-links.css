@@ -1,0 +1,21 @@
+.cn-demos {
+  padding:13px 15px;border:1px solid var(--line);background:var(--soft);border-radius:13px;
+  margin:14px 0;min-width:0;color:var(--ink);
+}
+.cn-demos strong,.cn-demos a,.cn-demos>div {display:flex;align-items:center;gap:7px}
+.cn-demos strong {color:var(--accent);font-size:13px;font-weight:700;margin-bottom:9px}
+.cn-demos p {color:var(--muted);font-size:13px;line-height:1.55;margin:0 0 12px}
+.cn-demos>div {flex-wrap:wrap}
+.cn-demos a {
+  min-height:35px;max-width:100%;padding:6px 10px;font-size:13px;font-weight:620;
+  background:var(--paper);border:1px solid var(--edge);border-radius:9px;line-height:1.35;
+  overflow-wrap:anywhere;
+}
+.cn-demos a:hover,.cn-demos a:focus-visible {color:var(--accent);border-color:var(--accent)}
+.cn-demos svg {flex-shrink:0;color:var(--accent)}
+.cm-practice .cm-demo {color:var(--accent)}
+@media(max-width:440px) {
+  .cn-demos {padding:11px}
+  .cn-demos a {font-size:12px;padding:6px 8px;min-height:38px}
+  .cm-practice .cm-demo {min-width:30px}
+}

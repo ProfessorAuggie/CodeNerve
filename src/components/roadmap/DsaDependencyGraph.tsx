@@ -6,9 +6,7 @@ export { GRAPH_NODES };
 
 const problems = getProblemsByTrack('global');
 const mapped = Object.fromEntries(GRAPH_NODES.map(node => [
-  node.id, problems.filter(problem =>
-    node.problemIds?.includes(problem.id) || problem.topicTags.some(tag => node.topicTags.includes(tag))
-  )
+  node.id, problems.filter(problem => problem.topicTags.some(tag => node.topicTags.includes(tag)))
 ]));
 
 export function DsaDependencyGraph() {

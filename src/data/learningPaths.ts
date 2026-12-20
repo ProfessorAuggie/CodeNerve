@@ -17,6 +17,8 @@ export const DSA_ROADMAP: LearningPath = {
       prerequisites: [],
       items: [
         { id: 'dsa-g1-i1', type: 'lesson', referenceId: 'cse205-u1-t1', order: 1, isRequired: true },
+        { id: 'dsa-g1-extra2', type: 'problem', referenceId: 'p-dsa-linear-search-1', order: 2, isRequired: false },
+        { id: 'dsa-g1-extra3', type: 'problem', referenceId: 'p-dsa-binary-search-1', order: 3, isRequired: false },
       ],
     },
     {
@@ -30,6 +32,9 @@ export const DSA_ROADMAP: LearningPath = {
         { id: 'dsa-g2-i1', type: 'lesson', referenceId: 'cse205-u1-t2', order: 1, isRequired: true },
         { id: 'dsa-g2-i2', type: 'problem', referenceId: 'p-dsa-array-traversal-1', order: 2, isRequired: true },
         { id: 'dsa-g2-i3', type: 'problem', referenceId: 'p-dsa-array-insert-1', order: 3, isRequired: false },
+        { id: 'dsa-g2-extra4', type: 'problem', referenceId: 'p-lpu-205-26-remove-duplicates-from-sorted-array', order: 4, isRequired: false },
+        { id: 'dsa-g2-extra5', type: 'problem', referenceId: 'p-lpu-205-283-move-zeroes', order: 5, isRequired: false },
+        { id: 'dsa-g2-extra6', type: 'problem', referenceId: 'p-pattern-range-sum-query-immutable', order: 6, isRequired: false },
       ],
     },
     {
@@ -72,6 +77,8 @@ export const DSA_ROADMAP: LearningPath = {
         { id: 'dsa-g4-i13', type: 'lesson', referenceId: 'cse205-u4-t5', order: 13, isRequired: true },
         { id: 'dsa-g4-i14', type: 'visualization', referenceId: 'quick-sort', order: 14, isRequired: false },
         { id: 'dsa-g4-i15', type: 'problem', referenceId: 'p-dsa-quick-sort-1', order: 15, isRequired: true },
+        { id: 'dsa-g4-extra16', type: 'problem', referenceId: 'p-dsa-heap-sort-1', order: 16, isRequired: false },
+        { id: 'dsa-g4-extra17', type: 'problem', referenceId: 'p-pattern-sort-an-array', order: 17, isRequired: false },
       ],
     },
     {
@@ -88,6 +95,9 @@ export const DSA_ROADMAP: LearningPath = {
         { id: 'dsa-g5-i4', type: 'problem', referenceId: 'p-dsa-ll-middle-1', order: 4, isRequired: true },
         { id: 'dsa-g5-i5', type: 'lesson', referenceId: 'cse205-u2-t3', order: 5, isRequired: true },
         { id: 'dsa-g5-i6', type: 'problem', referenceId: 'p-dsa-dll-1', order: 6, isRequired: false },
+        { id: 'dsa-g5-extra7', type: 'problem', referenceId: 'p-dsa-ll-cycle-1', order: 7, isRequired: false },
+        { id: 'dsa-g5-extra8', type: 'problem', referenceId: 'p-dsa-ll-merge-two-1', order: 8, isRequired: false },
+        { id: 'dsa-g5-extra9', type: 'problem', referenceId: 'p-dsa-cll-1', order: 9, isRequired: false },
       ],
     },
     {
@@ -107,6 +117,9 @@ export const DSA_ROADMAP: LearningPath = {
         { id: 'dsa-g6-i7', type: 'visualization', referenceId: 'queue-ops', order: 7, isRequired: false },
         { id: 'dsa-g6-i8', type: 'problem', referenceId: 'p-dsa-queue-1', order: 8, isRequired: true },
         { id: 'dsa-g6-i9', type: 'lesson', referenceId: 'cse205-u3-t4', order: 9, isRequired: true },
+        { id: 'dsa-g6-extra10', type: 'problem', referenceId: 'p-dsa-min-stack-1', order: 10, isRequired: false },
+        { id: 'dsa-g6-extra11', type: 'problem', referenceId: 'p-dsa-circular-queue-1', order: 11, isRequired: false },
+        { id: 'dsa-g6-extra12', type: 'problem', referenceId: 'p-lpu-205-641-design-circular-deque', order: 12, isRequired: false },
       ],
     },
     {
@@ -119,6 +132,8 @@ export const DSA_ROADMAP: LearningPath = {
       items: [
         { id: 'dsa-g7-i1', type: 'lesson', referenceId: 'cse205-u4-t1', order: 1, isRequired: true },
         { id: 'dsa-g7-i2', type: 'visualization', referenceId: 'tower-of-hanoi', order: 2, isRequired: false },
+        { id: 'dsa-g7-extra3', type: 'problem', referenceId: 'p-lpu-205-509-fibonacci-number', order: 3, isRequired: false },
+        { id: 'dsa-g7-extra4', type: 'problem', referenceId: 'p-dsa-subsets-1', order: 4, isRequired: false },
       ],
     },
     {
@@ -135,6 +150,9 @@ export const DSA_ROADMAP: LearningPath = {
         { id: 'dsa-g8-i4', type: 'visualization', referenceId: 'bst', order: 4, isRequired: false },
         { id: 'dsa-g8-i5', type: 'problem', referenceId: 'p-dsa-bst-insert-1', order: 5, isRequired: true },
         { id: 'dsa-g8-i6', type: 'problem', referenceId: 'p-dsa-bst-validate-1', order: 6, isRequired: true },
+        { id: 'dsa-g8-extra7', type: 'lesson', referenceId: 'cse205-u5-t2', order: 7, isRequired: false },
+        { id: 'dsa-g8-extra8', type: 'problem', referenceId: 'p-dsa-avl-tree-1', order: 8, isRequired: false },
+        { id: 'dsa-g8-extra9', type: 'problem', referenceId: 'p-dsa-diameter-tree-1', order: 9, isRequired: false },
       ],
     },
     {
@@ -148,6 +166,7 @@ export const DSA_ROADMAP: LearningPath = {
         { id: 'dsa-g9-i1', type: 'lesson', referenceId: 'cse205-u5-t1', order: 1, isRequired: true },
         { id: 'dsa-g9-i2', type: 'visualization', referenceId: 'heap-sort', order: 2, isRequired: false },
         { id: 'dsa-g9-i3', type: 'problem', referenceId: 'p-dsa-heap-kth-1', order: 3, isRequired: true },
+        { id: 'dsa-g9-extra4', type: 'problem', referenceId: 'p-dsa-median-data-stream-1', order: 4, isRequired: false },
       ],
     },
     {
@@ -158,9 +177,10 @@ export const DSA_ROADMAP: LearningPath = {
       icon: '#️⃣',
       prerequisites: ['dsa-g2'],
       items: [
-        { id: 'dsa-g10-i1', type: 'lesson', referenceId: 'cse205-u5-t2', order: 1, isRequired: true },
-        { id: 'dsa-g10-i2', type: 'lesson', referenceId: 'cse205-u5-t3', order: 2, isRequired: true },
-        { id: 'dsa-g10-i3', type: 'problem', referenceId: 'p-dsa-two-sum-1', order: 3, isRequired: true },
+        { id: 'dsa-g10-i2', type: 'lesson', referenceId: 'cse205-u5-t3', order: 1, isRequired: true },
+        { id: 'dsa-g10-i3', type: 'problem', referenceId: 'p-dsa-two-sum-1', order: 2, isRequired: true },
+        { id: 'dsa-g10-extra3', type: 'problem', referenceId: 'p-dsa-hash-chaining-1', order: 3, isRequired: false },
+        { id: 'dsa-g10-extra4', type: 'problem', referenceId: 'p-dsa130-group-anagrams', order: 4, isRequired: false },
       ],
     },
     {
@@ -177,6 +197,8 @@ export const DSA_ROADMAP: LearningPath = {
         { id: 'dsa-g11-i4', type: 'lesson', referenceId: 'cse205-u6-t2', order: 4, isRequired: true },
         { id: 'dsa-g11-i5', type: 'visualization', referenceId: 'dfs', order: 5, isRequired: false },
         { id: 'dsa-g11-i6', type: 'problem', referenceId: 'p-dsa-dfs-1', order: 6, isRequired: true },
+        { id: 'dsa-g11-extra7', type: 'problem', referenceId: 'p-dsa-cycle-graph-1', order: 7, isRequired: false },
+        { id: 'dsa-g11-extra8', type: 'problem', referenceId: 'p-dsa-course-schedule-ii-1', order: 8, isRequired: false },
       ],
     },
     {
@@ -192,6 +214,8 @@ export const DSA_ROADMAP: LearningPath = {
         { id: 'dsa-g12-i3', type: 'problem', referenceId: 'p-dsa-dijkstra-1', order: 3, isRequired: true },
         { id: 'dsa-g12-i4', type: 'lesson', referenceId: 'cse205-u6-t4', order: 4, isRequired: true },
         { id: 'dsa-g12-i5', type: 'lesson', referenceId: 'cse205-u6-t5', order: 5, isRequired: true },
+        { id: 'dsa-g12-extra6', type: 'problem', referenceId: 'p-dsa-bellman-ford-1', order: 6, isRequired: false },
+        { id: 'dsa-g12-extra7', type: 'problem', referenceId: 'p-dsa-floyd-warshall-1', order: 7, isRequired: false },
       ],
     },
     {
@@ -205,6 +229,7 @@ export const DSA_ROADMAP: LearningPath = {
         { id: 'dsa-g13-i1', type: 'problem', referenceId: 'p-dsa-implement-trie-1', order: 1, isRequired: true },
         { id: 'dsa-g13-i2', type: 'problem', referenceId: 'p-dsa-word-dictionary-trie-1', order: 2, isRequired: false },
         { id: 'dsa-g13-i3', type: 'problem', referenceId: 'p-dsa-word-search-ii-trie-1', order: 3, isRequired: false },
+        { id: 'dsa-g13-extra4', type: 'problem', referenceId: 'p-pattern-maximum-xor-of-two-numbers-in-an-array', order: 4, isRequired: false },
       ],
     },
     {
@@ -222,6 +247,8 @@ export const DSA_ROADMAP: LearningPath = {
         { id: 'dsa-g14-i5', type: 'problem', referenceId: 'p-dsa-lcs-1', order: 5, isRequired: true },
         { id: 'dsa-g14-i6', type: 'problem', referenceId: 'p-dsa-house-robber-1', order: 6, isRequired: false },
         { id: 'dsa-g14-i7', type: 'problem', referenceId: 'p-dsa-lis-1', order: 7, isRequired: false },
+        { id: 'dsa-g14-extra8', type: 'problem', referenceId: 'p-dsa-edit-distance-1', order: 8, isRequired: false },
+        { id: 'dsa-g14-extra9', type: 'problem', referenceId: 'p-pattern-burst-balloons', order: 9, isRequired: false },
       ],
     },
     {
@@ -236,6 +263,8 @@ export const DSA_ROADMAP: LearningPath = {
         { id: 'dsa-g15-i2', type: 'problem', referenceId: 'p-dsa-jump-game-1', order: 2, isRequired: true },
         { id: 'dsa-g15-i3', type: 'problem', referenceId: 'p-dsa-gas-station-1', order: 3, isRequired: false },
         { id: 'dsa-g15-i4', type: 'problem', referenceId: 'p-dsa-meeting-rooms-ii-1', order: 4, isRequired: false },
+        { id: 'dsa-g15-extra5', type: 'problem', referenceId: 'p-dsa-non-overlapping-intervals-1', order: 5, isRequired: false },
+        { id: 'dsa-g15-extra6', type: 'problem', referenceId: 'p-pattern-course-schedule-iii', order: 6, isRequired: false },
       ],
     },
     {
@@ -250,6 +279,8 @@ export const DSA_ROADMAP: LearningPath = {
         { id: 'dsa-g16-i2', type: 'problem', referenceId: 'p-dsa-number-of-1-bits-1', order: 2, isRequired: true },
         { id: 'dsa-g16-i3', type: 'problem', referenceId: 'p-dsa-subsets-bitmask-1', order: 3, isRequired: false },
         { id: 'dsa-g16-i4', type: 'problem', referenceId: 'p-dsa-reverse-bits-1', order: 4, isRequired: false },
+        { id: 'dsa-g16-extra5', type: 'problem', referenceId: 'p-pattern-range-sum-query-mutable', order: 5, isRequired: false },
+        { id: 'dsa-g16-extra6', type: 'problem', referenceId: 'p-pattern-handling-sum-queries-after-update', order: 6, isRequired: false },
       ],
     },
   ],
@@ -287,6 +318,8 @@ export const CPP_PATH: LearningPath = {
         { id: 'cpp-g3-i2', type: 'lesson', referenceId: 'cse202-u2-t1', order: 2, isRequired: true },
         { id: 'cpp-g3-i3', type: 'lesson', referenceId: 'cse202-u2-t2', order: 3, isRequired: true },
         { id: 'cpp-g3-i4', type: 'lesson', referenceId: 'cse202-u2-t3', order: 4, isRequired: true },
+        { id: 'cpp-g3-extra5', type: 'problem', referenceId: 'p-cpp-pointers-1', order: 5, isRequired: false },
+        { id: 'cpp-g3-extra6', type: 'problem', referenceId: 'p-cpp-references-1', order: 6, isRequired: false },
       ],
     },
     {
@@ -295,6 +328,8 @@ export const CPP_PATH: LearningPath = {
         { id: 'cpp-g4-i1', type: 'lesson', referenceId: 'cse202-u2-t4', order: 1, isRequired: true },
         { id: 'cpp-g4-i2', type: 'lesson', referenceId: 'cse202-u2-t5', order: 2, isRequired: true },
         { id: 'cpp-g4-i3', type: 'problem', referenceId: 'p-cpp-strings-1', order: 3, isRequired: true },
+        { id: 'cpp-g4-extra4', type: 'problem', referenceId: 'p-cpp-matrix-dynamic-2d-1', order: 4, isRequired: false },
+        { id: 'cpp-g4-extra5', type: 'problem', referenceId: 'p-cpp-string-pointers-reverse-1', order: 5, isRequired: false },
       ],
     },
     {
@@ -303,6 +338,8 @@ export const CPP_PATH: LearningPath = {
         { id: 'cpp-g5-i1', type: 'lesson', referenceId: 'cse202-u3-t1', order: 1, isRequired: true },
         { id: 'cpp-g5-i2', type: 'lesson', referenceId: 'cse202-u3-t2', order: 2, isRequired: true },
         { id: 'cpp-g5-i3', type: 'lesson', referenceId: 'cse202-u3-t3', order: 3, isRequired: true },
+        { id: 'cpp-g5-extra4', type: 'problem', referenceId: 'p-cpp-filestreams-1', order: 4, isRequired: false },
+        { id: 'cpp-g5-extra5', type: 'problem', referenceId: 'p-cpp-file-stream-operations-1', order: 5, isRequired: false },
       ],
     },
     {
@@ -359,6 +396,9 @@ export const CPP_PATH: LearningPath = {
       items: [
         { id: 'cpp-g12-i1', type: 'lesson', referenceId: 'cse202-u6-t3', order: 1, isRequired: true },
         { id: 'cpp-g12-i2', type: 'problem', referenceId: 'p-cpp-stl-vector-1', order: 2, isRequired: true },
+        { id: 'cpp-g12-extra3', type: 'problem', referenceId: 'p-cpp-stl-unordered-map-1', order: 3, isRequired: false },
+        { id: 'cpp-g12-extra4', type: 'problem', referenceId: 'p-cpp-stl-priority-queue-1', order: 4, isRequired: false },
+        { id: 'cpp-g12-extra5', type: 'problem', referenceId: 'p-cpp-stl-algorithms-lambda-1', order: 5, isRequired: false },
       ],
     },
   ],

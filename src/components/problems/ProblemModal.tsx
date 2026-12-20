@@ -77,8 +77,8 @@ function ProblemDetails({ problem, onClose }: { problem: Problem; onClose: () =>
         <p>{problem.description}</p>
         <div className="pc-tags">{[...new Set(problem.topicTags)].map(t => <span key={t}>{tagLabel(t)}</span>)}</div>
         <a className="pc-btn pc-primary" href={problem.externalUrl} target="_blank" rel="noopener noreferrer">Solve on {platform}<ArrowUpRight size={16}/></a>
-        {visualizer && <a className="pc-visual-link" href={getAlgoNerveUrl(visualizer.algorithmId)} target="_blank" rel="noopener noreferrer">
-          <strong><Play size={14}/>{visualizer.label}<ArrowUpRight size={14}/></strong>
+        {visualizer && <a aria-label={"AlgoNerve · "+visualizer.label} className="pc-visual-link" href={getAlgoNerveUrl(visualizer.algorithmId)} target="_blank" rel="noopener noreferrer">
+          <strong><Play size={14}/>Related lesson · {visualizer.label}<ArrowUpRight size={14}/></strong>
           <span>{visualizer.description}</span>
         </a>}
       </div>

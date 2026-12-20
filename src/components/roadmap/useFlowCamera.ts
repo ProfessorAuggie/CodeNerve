@@ -14,6 +14,7 @@ export function useFlowCamera(width:number, height:number, rootX:number) {
   const viewport = useRef<HTMLDivElement>(null);
   const [camera, setCamera] = useState<Camera>({x:0, y:0, scale:1});
   const current = useRef(camera);
+  const fitRequested = useRef(false);
   const pointers = useRef(new Map<number, Point>());
   const dragged = useRef(false);
 
@@ -33,6 +34,7 @@ export function useFlowCamera(width:number, height:number, rootX:number) {
 
   const reset = useCallback((mode:'initial' | 'fit' | 'actual') => {
     const pane = viewport.current!;
+    fitRequested.current = mode === 'fit';
     const fit = Math.min(pane.clientWidth/width, pane.clientHeight/height, 1.2);
     // On phones, keep the first topic readable and offer a full overview via Fit.
     const scale = mode === 'fit' ? fit : mode === 'actual' ? 1 : clamp(fit, pane.clientWidth < 680 ? .82 : .65, 1.1);
@@ -41,6 +43,7 @@ export function useFlowCamera(width:number, height:number, rootX:number) {
 
   const zoom = useCallback((scale:number, anchor?:Point, deltaX=0, deltaY=0) => {
     const pane = viewport.current!;
+    fitRequested.current = false;
     const at = anchor ?? {x:pane.clientWidth/2, y:pane.clientHeight/2};
     const prev = current.current;
     const next = clamp(scale, .25, 2);
@@ -53,7 +56,7 @@ export function useFlowCamera(width:number, height:number, rootX:number) {
 
   useLayoutEffect(() => {
     const pane = viewport.current!;
-    const observer = new ResizeObserver(() => reset('initial'));
+    const observer = new ResizeObserver(() => reset(fitRequested.current ? 'fit' : 'initial'));
     observer.observe(pane);
     reset('initial');
     function onWheel(e: WheelEvent) {
