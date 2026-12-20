@@ -74,6 +74,75 @@ def diagrams(page):
         print(route, 'layout, paths, progress, drill-down and shuffle passed.')
 
 
+def touch_paths(page):
+    """Use Chromium touch input to include the browser's click after release."""
+    touch = page.context.new_cdp_session(page)
+    def send(kind, *points):
+        touch.send('Input.dispatchTouchEvent', {
+            'type': 'touch'+kind,
+            'touchPoints': [dict(id=i, x=x, y=y) for i, (x,y) in enumerate(points)],
+        })
+
+    def highlighted():
+        return page.locator('.cm-canvas [data-active=true]').evaluate_all(
+            "els => els.map(el => el.dataset.node || el.getAttribute('d'))")
+
+    pane = page.locator('.cm-viewport')
+    clear = page.get_by_role('button', name='Clear path')
+    page.set_viewport_size(dict(width=390, height=844))
+    for route in ('flowchart', 'cse205', 'cse202'):
+        page.goto(BASE+'/roadmap/'+route)
+        expect(page.get_by_label('Reset zoom')).to_have_text('82%')
+        page.get_by_label('Fit to window').tap()
+        expect(page.get_by_label('Reset zoom')).not_to_have_text('82%')
+        pane.evaluate('v => v.scrollIntoView({block:"center"})')
+        tile = page.locator('.cm-node').last
+        tile.hover()
+        expected = highlighted()
+        assert len(expected) > 2
+        page.mouse.move(1,1)
+        expect(page.locator('.cm-node[data-active=true]')).to_have_count(0)
+        b = tile.bounding_box()
+        x, y = b['x']+b['width']/2, b['y']+b['height']/2
+        send('Start', (x,y))
+        send('Move', (x+2,y+1))
+        expect(clear).to_be_visible(timeout=2000)
+        assert highlighted() == expected
+        send('End')
+        expect(tile).to_have_attribute('data-target','true')
+        expect(page.locator('dialog[open]')).to_have_count(0)
+        page.get_by_label('Zoom in').tap()
+        assert highlighted() == expected
+        clear.tap()
+        expect(page.locator('.cm-node[data-active=true]')).to_have_count(0)
+
+    # Moving or adding a second finger before the threshold cancels a hold.
+    page.get_by_label('Reset zoom').tap()
+    pane.evaluate('v => v.scrollIntoView({block:"center"})')
+    root = page.locator('.cm-node').first
+    for gesture in ('pan','pinch','cancel'):
+        b = root.bounding_box()
+        x, y = b['x']+b['width']/2, b['y']+b['height']/2
+        send('Start', (x,y))
+        if gesture == 'pan':
+            send('Move', (x-55,y))
+        elif gesture == 'pinch':
+            send('Start', (x,y), (x+80,y+60))
+            send('Move', (x,y), (x+120,y+90))
+        else:
+            send('Cancel')
+        page.wait_for_timeout(550)
+        if gesture != 'cancel':
+            send('End')
+        expect(clear).to_have_count(0)
+        expect(page.locator('dialog[open]')).to_have_count(0)
+    root.tap()
+    expect(page.locator('.cm-drawer')).to_be_visible()
+    page.keyboard.press('Escape')
+    touch.detach()
+    print('Long press matches hover on all three charts. Pan, pinch, cancel and tap passed.')
+
+
 def interaction(page):
     locate = page.locator
     page.goto(BASE+'/roadmap/flowchart')
@@ -199,6 +268,7 @@ def run(browser, **options):
     errors = []
     page.on('pageerror', lambda exc: errors.append(str(exc)))
     diagrams(page)
+    touch_paths(page)
     interaction(page)
     patterns(page)
     alignment(page)

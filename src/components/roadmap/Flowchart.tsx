@@ -24,13 +24,13 @@ export function Flowchart({nodes, edges, problems, subject, children}: ChartProp
   const [random, pick] = useState<Problem | null>(null);
   const [hover, trace] = useState<string>();
   const [focused, focus] = useState<string>();
-  const current = selected?.id ?? hover ?? focused;
+  const {width, height, cardWidth, cardHeight, cards, links, rootX} = useMemo(
+    () => flowLayout(nodes, edges, !!subject), [nodes, edges, subject]);
+  const {viewport, camera, zoom, reset, reveal, events, pinned, clearPin} = useFlowCamera(width, height, rootX);
+  const current = selected?.id ?? pinned ?? hover ?? focused;
   const path = prerequisitePath(current, edges);
   const targetNode = nodes.find(n => n.id === current);
   const prerequisites = edges.filter(e => e.to === current).map(e => nodes.find(n => n.id === e.from)!);
-  const {width, height, cardWidth, cardHeight, cards, links, rootX} = useMemo(
-    () => flowLayout(nodes, edges, !!subject), [nodes, edges, subject]);
-  const {viewport, camera, zoom, reset, reveal, events} = useFlowCamera(width, height, rootX);
   const {scale} = camera;
 
   // Some problems belong to multiple topics. Count each once in the chart total and shuffle.
@@ -60,10 +60,11 @@ export function Flowchart({nodes, edges, problems, subject, children}: ChartProp
     </div>
     <div className="cm-guide" key={current}>
       {targetNode ? <>
+        {pinned && <button type="button" className="cm-unpin" onClick={clearPin}>Clear path</button>}
         <span data-target="true">{targetNode.title}</span>
         {prerequisites.length ? <>Builds on {prerequisites.map(n => <span key={n.id}>{n.title}</span>)}</> : 'Start here'}
       </> :
-        <p>Drag to move. Hover or focus to trace prerequisites. Open a topic to practice.</p>}
+        <p>Drag to move. Hover, focus or long-press a tile to see its path. Tap to practice.</p>}
     </div>
     <span className="sr-only" id="cm-shortcuts">Use arrow keys to pan, plus and minus to zoom, zero to fit, and Tab to explore topics.</span>
     <div ref={viewport} className="cm-viewport" tabIndex={0} aria-label="Interactive topic diagram" role="region"
@@ -84,10 +85,11 @@ export function Flowchart({nodes, edges, problems, subject, children}: ChartProp
             style={{left:x,top:y,width:cardWidth,height:cardHeight}} data-active={active} data-target={target}
             data-dim={!!current && !active} data-root={!i} data-complete={!!set.length && done === set.length}
             aria-label={node.title+' · '+count+(set.length ? ' solved' : '')} aria-haspopup="dialog"
-            onPointerEnter={e => {if (e.pointerType === 'mouse' && !e.buttons) trace(node.id);}}
+            onPointerEnter={e => {if (e.pointerType === 'mouse' && !e.buttons) { clearPin(); trace(node.id); }}}
             onPointerLeave={() => trace(undefined)}
             onFocus={e => {
               if (e.currentTarget.matches(':focus-visible')) {
+                clearPin();
                 trace(undefined);
                 focus(node.id);
                 reveal(e.currentTarget);

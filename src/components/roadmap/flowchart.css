@@ -20,6 +20,7 @@
   color:var(--muted);font-size:12.5px;overflow:auto hidden;scrollbar-width:thin;
 }
 .cm-guide::before {content:"";height:7px;width:7px;flex:none;border-radius:50%;background:var(--track)}
+.cm-unpin {flex:none;min-height:34px;padding:0 10px;background:var(--action,var(--primary));color:white;font-weight:650;border-radius:8px}
 .cm-guide span {font-size:12px;font-weight:640;color:var(--sky)}
 .cm-guide span:not([data-target])+span::before {content:'·';color:var(--muted);margin-right:8px}
 .cm-guide [data-target=true] {color:var(--track)}
@@ -35,6 +36,7 @@
 .cm-canvas path[data-active=true] {stroke:var(--glint);stroke-width:3;filter:drop-shadow(0 0 4px color-mix(in srgb,var(--glint) 60%,transparent))}
 .cm-node {
   position:absolute;display:flex;align-items:center;justify-content:center;touch-action:none;
+  -webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
   padding:4px 9px 13px;border-radius:13px;border:1.5px solid var(--edge);background:var(--card);
   box-shadow:0 3px 0 var(--line),0 6px 15px -7px #28345638;
   font-size:15px;font-weight:670;letter-spacing:-.018em;line-height:1.12;

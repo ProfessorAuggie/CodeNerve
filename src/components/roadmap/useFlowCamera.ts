@@ -2,6 +2,7 @@ import { useCallback, useLayoutEffect, useRef, useState, type PointerEvent, type
 
 type Point = { x: number; y: number };
 type Camera = Point & { scale: number };
+const HOLD_MS = 450;
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n));
 
 function gesture(points: Map<number, Point>) {
@@ -17,6 +18,14 @@ export function useFlowCamera(width:number, height:number, rootX:number) {
   const fitRequested = useRef(false);
   const pointers = useRef(new Map<number, Point>());
   const dragged = useRef(false);
+  const [pinned, pin] = useState<string>();
+  const holdTimer = useRef<number | undefined>(undefined);
+  const held = useRef(false);
+
+  function cancelHold() {
+    window.clearTimeout(holdTimer.current);
+    holdTimer.current = undefined;
+  }
 
   // Limit panning so that the diagram cannot get lost outside the viewport.
   const move = useCallback(({x,y,scale}: Camera) => {
@@ -67,19 +76,29 @@ export function useFlowCamera(width:number, height:number, rootX:number) {
     }
     pane.addEventListener('wheel', onWheel, {passive:false});
     return () => {
+      cancelHold();
       observer.disconnect();
       pane.removeEventListener('wheel', onWheel);
     };
   }, [reset,zoom]);
 
   function pointerEnd(e:PointerEvent) {
-    pointers.current.delete(e.pointerId);
+    if (pointers.current.delete(e.pointerId)) cancelHold();
   }
   const events = {
     onPointerDown(e:PointerEvent<HTMLDivElement>) {
       if (e.button !== 0) return;
       const points = pointers.current;
+      cancelHold();
       dragged.current = points.size > 0;
+      held.current = false;
+      const tile = (e.target as Element).closest<HTMLElement>('[data-node]');
+      if (e.pointerType === 'touch' && tile && !points.size) {
+        holdTimer.current = window.setTimeout(() => {
+          held.current = true;
+          pin(tile.dataset.node);
+        }, HOLD_MS);
+      }
       points.set(e.pointerId, {x:e.clientX, y:e.clientY});
       (e.target as Element).setPointerCapture(e.pointerId);
     },
@@ -87,7 +106,9 @@ export function useFlowCamera(width:number, height:number, rootX:number) {
       const points = pointers.current;
       if (!points.has(e.pointerId)) return;
       const before = gesture(points);
-      if (!dragged.current && Math.hypot(e.clientX-before.x, e.clientY-before.y)<5) return;
+      const tolerance = e.pointerType === 'touch' ? 10 : 5;
+      if (!dragged.current && Math.hypot(e.clientX-before.x, e.clientY-before.y) < tolerance) return;
+      cancelHold();
       dragged.current = true;
       points.set(e.pointerId,{x:e.clientX, y:e.clientY});
       const after = gesture(points);
@@ -100,11 +121,22 @@ export function useFlowCamera(width:number, height:number, rootX:number) {
     onPointerCancel:pointerEnd,
     onLostPointerCapture:pointerEnd,
     onClickCapture(e:MouseEvent) {
-      if (dragged.current && e.detail) e.stopPropagation();
+      // A touch can synthesize a click after release. Keep the highlighted path
+      // visible while the user pans, and leave keyboard activation intact.
+      if (e.detail && (held.current || dragged.current)) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+      pin(undefined);
+    },
+    onContextMenu(e:MouseEvent) {
+      if (holdTimer.current !== undefined || held.current) e.preventDefault();
     },
     onKeyDown(e:KeyboardEvent<HTMLDivElement>) {
       const {x,y,scale} = current.current;
       switch(e.key) {
+        case 'Escape': pin(undefined); break;
         case 'ArrowLeft': move({x:x+60,y,scale}); break;
         case 'ArrowRight': move({x:x-60,y,scale}); break;
         case 'ArrowUp': move({x,y:y+60,scale}); break;
@@ -126,5 +158,5 @@ export function useFlowCamera(width:number, height:number, rootX:number) {
     const dy = clamp(box.top, bounds.top+24, bounds.bottom-box.height-24)-box.top;
     if (dx || dy) move({x:x+dx,y:y+dy,scale});
   }
-  return {viewport, camera, reset, zoom, reveal, events};
+  return {viewport, camera, reset, zoom, reveal, events, pinned, clearPin: () => pin(undefined)};
 }
