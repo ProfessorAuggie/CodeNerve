@@ -64,6 +64,7 @@ For the browser suite, leave the production server running and use a second term
 python -m pip install playwright
 python -m playwright install chromium
 python -B scripts/browser.py http://localhost:3000
+python -B scripts/roadmap.py http://localhost:3000
 ```
 
 The browser suite tests practice, navigation, themes, roadmaps and progress. It simulates account responses only on localhost. It never needs real credentials.

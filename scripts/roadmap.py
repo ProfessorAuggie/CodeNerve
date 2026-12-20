@@ -1,0 +1,157 @@
+"""Guest-only regression checks for the flowcharts and interactive pattern tree."""
+from shutil import which
+import sys
+from playwright.sync_api import sync_playwright, expect
+
+BASE = (sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:3000').rstrip('/')
+expect.set_options(timeout=12000)
+
+
+def geometry(page):
+    # Sample the actual SVG curves in chart coordinates, independent of zoom.
+    errors = page.locator('.cm-viewport').evaluate("""pane => {
+        const failures = [];
+        const bounds = pane.getBoundingClientRect();
+        const cards = [...pane.querySelectorAll('.cm-node')];
+        for (const card of cards) {
+            const box = card.getBoundingClientRect();
+            if (box.left < bounds.left || box.top < bounds.top ||
+                box.right > bounds.right || box.bottom > bounds.bottom)
+                failures.push('outside chart: '+card.dataset.node);
+            if (card.querySelector('.cm-title').getBoundingClientRect().bottom >
+                card.querySelector('.cm-meter').getBoundingClientRect().top)
+                failures.push('title overlaps progress: '+card.dataset.node);
+        }
+        for (const path of pane.querySelectorAll('path')) {
+            const length = path.getTotalLength();
+            for (let i=2; i<length-1; i+=2) {
+                const {x,y} = path.getPointAtLength(i);
+                for (const card of cards) {
+                    if (x > card.offsetLeft+1 && x < card.offsetLeft+card.offsetWidth-1 &&
+                        y > card.offsetTop+1 && y < card.offsetTop+card.offsetHeight-1) {
+                        failures.push('connector intersects '+card.dataset.node);
+                        break;
+                    }
+                }
+            }
+        }
+        return [...new Set(failures)];
+    }""")
+    assert not errors, errors
+
+
+def diagrams(page):
+    locate = page.locator
+    for route, count in [('flowchart', 18), ('cse205', 12), ('cse202', 12)]:
+        if route == 'cse202':
+            page.get_by_role('button', name='CSE202', exact=True).click()
+            page.wait_for_url('**/roadmap/cse202')
+            page.reload()
+            expect(locate('.cm-tabs [aria-pressed=true]')).to_have_text('CSE202')
+        else:
+            page.goto(BASE+'/roadmap/'+route)
+        cards = locate('.cm-node')
+        expect(cards).to_have_count(count)
+        expect(locate('.cm-zoom button').nth(1)).not_to_have_text('100%')
+        geometry(page)
+        assert cards.evaluate_all("""cards=>cards.every(c=>
+            c.querySelector('.cm-meter i').offsetWidth===0 &&
+            !c.querySelector('small').textContent.includes('Concept'))""")
+        cards.last.hover()
+        expect(locate('.cm-node[data-target=true]')).to_have_count(1)
+        assert locate('.cm-canvas path[data-active=true]').count() > 0
+        cards.last.click()
+        expect(locate('dialog[open] .cm-problem-title').first).to_be_visible()
+        page.keyboard.press('Escape')
+        page.mouse.move(2,2)
+        expect(locate('.cm-node[data-target=true]')).to_have_count(0)
+        locate('select[aria-label="Open topic"]').select_option(index=1)
+        expect(locate('dialog[open] h2')).to_have_text(cards.first.locator('.cm-title').inner_text())
+        page.keyboard.press('Escape')
+        page.get_by_label('Random problem', exact=True).click()
+        expect(locate('.pc-dialog')).to_be_visible()
+        page.keyboard.press('Escape')
+        print(route, 'layout, paths, progress, drill-down and shuffle passed.')
+
+
+def interaction(page):
+    locate = page.locator
+    page.goto(BASE+'/roadmap/flowchart')
+    expect(locate('.cm-node')).to_have_count(18)
+    page.set_viewport_size(dict(width=375, height=812))
+    page.get_by_label('Fit to window').tap()
+    geometry(page)
+    page.get_by_label('Reset zoom').tap()
+    expect(locate('.cm-zoom button').nth(1)).to_have_text('100%')
+    root = locate('.cm-node').first
+    root.scroll_into_view_if_needed()
+    box = root.bounding_box()
+    x, y = box['x']+box['width']/2, box['y']+box['height']/2
+    page.mouse.move(x,y)
+    page.mouse.down()
+    page.mouse.move(x-85,y,steps=5)
+    page.mouse.up()
+    assert root.bounding_box()['x'] < box['x']-60
+    expect(locate('dialog[open]')).to_have_count(0)
+    page.get_by_label('Reset zoom').tap()
+    root.tap()
+    expect(locate('.cm-drawer')).to_be_visible()
+    page.keyboard.press('Escape')
+    locate('.cm-viewport').focus()
+    for _ in range(18):
+        page.keyboard.press('Tab')
+        expect(locate('.cm-node:focus')).to_be_in_viewport(ratio=0.98)
+    locate('a[href="/roadmap/dsa-roadmap"]').tap()
+    expect(locate('.cm-group-name')).to_have_count(16)
+    locate('.cm-views a[href="/roadmap/patterns"]').tap()
+    expect(locate('.wm-category')).to_have_count(16)
+    page.go_back()
+    expect(locate('.cm-list')).to_be_visible()
+    page.go_forward()
+    expect(locate('.wm-category')).to_have_count(16)
+    print('Mobile fit, drag, taps, keyboard navigation and browser history passed.')
+
+
+def patterns(page):
+    locate = page.locator
+    for ident in ['cat-array', 'array-two-pointer', 'pat-two-pointer-opposite']:
+        locate(f'[data-node="{ident}"]').tap()
+    expect(locate('.cm-drawer')).to_be_visible()
+    page.keyboard.press('Escape')
+    search = locate('.wm-find input')
+    search.fill('in-place removal')
+    expect(locate('[data-node="pat-two-pointer-same-dir"]')).to_be_visible()
+    search.fill('unmatched-pattern-999')
+    locate('.wm-empty button').tap()
+    expect(locate('[data-node="array-two-pointer"]')).to_have_attribute('aria-expanded','true')
+    page.get_by_label('Expand all', exact=True).tap()
+    expect(locate('.wm-node')).to_have_count(181)
+    expect(locate('.wm-links path')).to_have_count(181)
+    page.get_by_label('Fit map').tap()
+    assert locate('.wm-viewport').evaluate('v=>v.scrollWidth<=v.clientWidth+1 && v.scrollHeight<=v.clientHeight+1')
+    page.get_by_label('Collapse all', exact=True).tap()
+    expect(locate('.wm-node')).to_have_count(16)
+    for width in [320, 390, 768, 1440]:
+        page.set_viewport_size(dict(width=width, height=820))
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'), width
+    print('Pattern expansion, search, recovery, fit and responsive widths passed.')
+
+
+def run(browser, **options):
+    ctx = browser.new_context(viewport=dict(width=1440, height=900), has_touch=True,
+                              reduced_motion='reduce', color_scheme='dark', **options)
+    page = ctx.new_page()
+    errors = []
+    page.on('pageerror', lambda exc: errors.append(str(exc)))
+    diagrams(page)
+    interaction(page)
+    patterns(page)
+    assert not errors, errors[:3]
+    ctx.close()
+
+
+if __name__ == '__main__':
+    with sync_playwright() as pw:
+        chromium = pw.chromium.launch(executable_path=which('chromium') or which('google-chrome'))
+        run(chromium)
+        chromium.close()

@@ -1,5 +1,7 @@
-import { useRef, useState } from 'react';
-import { Minus, Plus, ChevronRight, ChevronDown, ArrowUpRight } from 'lucide-react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { ArrowUpRight, CheckCircle2, Folder, FolderOpen, Scan, Search, Sparkles, ZoomIn, ZoomOut } from 'lucide-react';
+import { patternLayout, type PatternBox } from './patternLayout';
+import './pattern-map.css';
 import { WHIMSICAL_DSA_TREE as tree, type WhimsicalTreeNode as Node } from '../../data/whimsicalDsaTreeData';
 import { getProblemsByIds } from '../../data/problems';
 import { useUserStore } from '../../store/userStore';
@@ -49,75 +51,201 @@ function search(nodes: Node[], term: string): Node[] {
   });
 }
 
+const allBranches = new Set(nodes.filter(n => n.children?.length).map(n=>n.id));
+const categorySizes = new Map(tree.map(n=>[n.id,flatten(n.children ?? []).length]));
+type Point = {x:number; y:number};
+type Focus = {node:string; reveal?:boolean} | {point:Point; anchor:Point} | {scroll:Point};
+
+function curve(box:PatternBox) {
+  const parent = box.parent!;
+  const from=parent.x + parent.width;
+  const mid=(from+box.x)/2;
+  return 'M'+from+' '+parent.y+' C'+mid+' '+parent.y+' '+mid+' '+box.y+' '+box.x+' '+box.y;
+}
+
 export function WhimsicalMindMap({fitScreen = true}: {fitScreen?: boolean}) {
   const pane = useRef<HTMLDivElement>(null);
-  const drag = useRef<{x:number; y:number; left:number; top:number} | null>(null);
-  const [zoom, setZoom] = useState(100);
-  const [open, setOpen] = useState<Set<string>>(new Set([tree[0].id]));
-  const [query, setQuery] = useState('');
-  const [selected, select] = useState<Node>();
+  const drag = useRef<Point | null>(null);
+  const [size,resize] = useState({width:1000,height:700});
+  const [zoom,setZoom] = useState<number>();
+  const [expanded,setExpanded] = useState<Set<string>>(()=>new Set());
+  const [query,setQuery] = useState('');
+  const [searchOpen,setSearchOpen] = useState(allBranches);
+  const [selected,select] = useState<Node>();
   const progress = useUserStore(s => s.problemProgress);
-  const term = query.trim().toLowerCase();
-  const results = term ? search(tree, term) : tree;
-  const displayed = flatten(results);
+  const solved = problems.filter(p=>progress[p.id]?.status==='SOLVED').length;
+  const percent = problems.length ? Math.round(solved*100/problems.length) : 0;
+  const term=query.trim().toLowerCase();
+  const open=term ? searchOpen : expanded;
+  const changeOpen=term ? setSearchOpen : setExpanded;
+  const layout = useMemo(()=>patternLayout(term ? search(tree,term) : tree,open,size.width),[term,open,size.width]);
+  const {compact,root,rows}=layout;
+  const fit = Math.floor(100*Math.min(size.width/layout.width,size.height/layout.height));
+  const overview = useMemo(()=>patternLayout(tree,new Set(),size.width),[size.width]);
+  // Keep labels legible on narrow screens and preserve the overview scale while branching.
+  const defaultZoom = Math.max(76,Math.floor(100*Math.min(1,size.width/overview.width,
+    compact ? 1 : size.height/overview.height)));
+  const scale=(zoom ?? defaultZoom)/100;
+  const left=Math.max(0,(size.width-layout.width*scale)/2);
+  const top=Math.max(0,(size.height-layout.height*scale)/2);
+  const focus=useRef<Focus|null>(null);
+  const beforeSearch=useRef<{scroll:Point; zoom?:number}>({scroll:{x:0,y:0}});
 
-  function reset() {
-    pane.current?.scrollTo(0,0);
+  useEffect(()=>{
+    const element=pane.current!;
+    const observer = new ResizeObserver(()=>{
+      resize({width:element.clientWidth,height:element.clientHeight});
+    });
+    observer.observe(element);
+    return ()=>observer.disconnect();
+  },[]);
+
+  // Preserve the point under the cursor when zooming. Expanding a branch
+  // reveals its children even when the canvas is wider than the screen.
+  useLayoutEffect(()=>{
+    const request=focus.current;
+    const viewport=pane.current!;
+    if (!request) return;
+    focus.current=null;
+    if ('scroll' in request) {
+      viewport.scrollTo(request.scroll.x,request.scroll.y);
+      return;
+    }
+    if ('point' in request) {
+      viewport.scrollTo(left+request.point.x*scale-request.anchor.x,top+request.point.y*scale-request.anchor.y);
+      return;
+    }
+    const box = request.node==='match' ? rows.find(row=>matches(row.node,term)) :
+      rows.find(row=>row.node.id===request.node);
+    if (!box) return;
+    const child=request.reveal && rows.find(row=>row.parent===box);
+    const end=child || box;
+    const center=child && (child.x+child.width-box.x)*scale > size.width-20 ?
+      child.x+child.width/2 : (box.x+end.x+end.width)/2;
+    const y=child && (box.y-child.y)*scale>size.height/2-35 ? child.y : box.y;
+    viewport.scrollTo(left+center*scale-size.width/2,top+y*scale-size.height/2);
+  },[layout,scale,root,rows,left,top,size,term,zoom]);
+
+  function zoomTo(value:number, anchor={x:size.width/2,y:size.height/2}) {
+    const next=Math.max(3,Math.min(180,Math.round(value)));
+    if (next === zoom) return;
+    const view=pane.current!;
+    focus.current={anchor,point:{
+      x:(view.scrollLeft+anchor.x-left)/scale,
+      y:(view.scrollTop+anchor.y-top)/scale,
+    }};
+    setZoom(next);
   }
-  function renderTree(branch: Node[]) {
-    return <ul>{branch.map(node => {
-      const children = !!node.children?.length;
-      const active = children && open.has(node.id);
-      const local = getProblemsByIds(node.problemIds ?? []);
-      const label = node.title === node.title.toUpperCase() ? node.title.charAt(0)+node.title.slice(1).toLowerCase() : node.title;
-      return <li key={node.id}>
-        <button aria-expanded={children ? active : undefined} aria-haspopup={children ? undefined : 'dialog'}
-          onClick={() => {
-            if (!children) return select(node);
-            const next = new Set(open);
-            if (active) next.delete(node.id);
-            else next.add(node.id);
-            setOpen(next);
-          }}>
-          <span>{label}{local.length > 0 && <small>{local.filter(p=>progress[p.id]?.status==='SOLVED').length} / {local.length} solved</small>}</span>
-          {children ? (active ? <ChevronDown size={17}/> : <ChevronRight size={17}/>) : <ArrowUpRight size={15}/>}
-        </button>
-        {active && renderTree(node.children!)}
-      </li>;
-    })}</ul>;
+
+  useEffect(()=>{
+    const view=pane.current!;
+    function wheel(e:WheelEvent) {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      const rect=view.getBoundingClientRect();
+      zoomTo(scale*100+(e.deltaY<0 ? 8:-8),{x:e.clientX-rect.left,y:e.clientY-rect.top});
+    }
+    view.addEventListener('wheel',wheel,{passive:false});
+    return ()=>view.removeEventListener('wheel',wheel);
+  });
+
+  function toggle(node:Node) {
+    if (!node.children?.length) return select(node);
+    const next = new Set(open);
+    if (next.has(node.id)) next.delete(node.id);
+    else next.add(node.id);
+    focus.current={node:node.id,reveal:next.has(node.id)};
+    if (scale<.65) setZoom(undefined);
+    changeOpen(next);
   }
-  return <section className="cm-panel cm-graph">
-    <div className="cm-controls">
-      <input type="search" className="cm-field" aria-label="Search patterns" placeholder="Search patterns" value={query}
-        onChange={e => {
-          const value = e.target.value;
-          setQuery(value);
-          setOpen(new Set(value.trim() ? nodes.map(n => n.id) : [tree[0].id]));
-          reset();
-        }}/>
-      <button className="cm-btn" onClick={() => setOpen(new Set(displayed.map(n => n.id)))}>Expand all</button>
-      <button className="cm-btn" onClick={() => {setOpen(new Set());reset();}}>Collapse all</button>
-      <span className="cm-stat">{problems.filter(p => progress[p.id]?.status === 'SOLVED').length} / {problems.length} solved</span>
-      <div className="cm-zoom">
-        <button aria-label="Zoom out" disabled={zoom<=50} onClick={() => setZoom(zoom-10)}><Minus size={16}/></button>
-        <button aria-label="Reset zoom" onClick={() => {setZoom(100);reset();}}>{zoom}%</button>
-        <button aria-label="Zoom in" disabled={zoom>=180} onClick={() => setZoom(zoom+10)}><Plus size={16}/></button>
+  function showAll(expand:boolean) {
+    focus.current=expand ? {node:rows[0]?.node.id,reveal:true} : {scroll:{x:0,y:0}};
+    changeOpen(expand ? new Set(allBranches) : new Set());
+    setZoom(undefined);
+  }
+  function searchFor(text:string) {
+    setQuery(text);
+    if (!text.trim()) {
+      if (!term) return;
+      focus.current=beforeSearch.current;
+      setZoom(beforeSearch.current.zoom);
+      return;
+    }
+    if (!term) {
+      const view=pane.current!;
+      beforeSearch.current={scroll:{x:view.scrollLeft,y:view.scrollTop},zoom};
+    }
+    focus.current={node:'match'};
+    setSearchOpen(new Set(allBranches));
+    setZoom(undefined);
+  }
+  const labelZoom = Math.round(scale*100);
+  return <section className="cm-panel wm-map" aria-label="DSA pattern explorer">
+    <div className="wm-toolbar">
+      <div className="wm-group">
+        <button title="Expand all branches" aria-label="Expand all" disabled={!rows.length} onClick={()=>showAll(true)}><FolderOpen/><span>Expand all</span></button>
+        <button title="Collapse all branches" aria-label="Collapse all" disabled={!rows.length} onClick={()=>showAll(false)}><Folder/><span>Collapse</span></button>
       </div>
+      <div className="wm-group">
+        <button aria-label="Zoom out" title="Zoom out" disabled={labelZoom<=25} onClick={()=>zoomTo(Math.max(25,labelZoom-10))}><ZoomOut/></button>
+        <button aria-label="Reset zoom" title="Reset zoom to 100%" className="wm-scale" onClick={()=>zoomTo(100)}>{labelZoom}%</button>
+        <button aria-label="Zoom in" title="Zoom in" disabled={labelZoom>=180} onClick={()=>zoomTo(labelZoom+10)}><ZoomIn/></button>
+        <button aria-label="Fit map" title="Fit map" disabled={!rows.length} onClick={()=>zoomTo(Math.min(100,fit))}><Scan/></button>
+      </div>
+      <label className="wm-find"><Search/><input type="search" value={query} placeholder="Search patterns…" aria-label="Search patterns" onChange={e=>searchFor(e.target.value)}/></label>
+      <div className="wm-stats">Solved <b>{solved} / {problems.length}</b><progress value={solved} max={problems.length}/>{percent}%</div>
     </div>
-    <div className="cm-guide" role="status">{results.length ? 'Expand a branch, then choose a pattern to see its rule and practice problems.' : 'No patterns found. Try a different search.'}</div>
-    <div ref={pane} className="cm-viewport" style={{height:fitScreen ? undefined : 'auto'}} role="region" aria-label="Pattern map" tabIndex={0}
-      onPointerDown={e => {
-        if (e.pointerType !== 'mouse' || e.button !== 0 || (e.target as HTMLElement).closest('button')) return;
-        e.currentTarget.setPointerCapture(e.pointerId);
-        drag.current = {x:e.clientX,y:e.clientY,left:e.currentTarget.scrollLeft,top:e.currentTarget.scrollTop};
+    <div ref={pane} role="region" aria-label="Pattern map" tabIndex={0}
+      className="wm-viewport" style={fitScreen ? undefined : {height:720}}
+      onPointerDown={e=>{
+        if (e.pointerType==='touch'||e.button!==0||(e.target as HTMLElement).closest('button')) return;
+        const view=e.currentTarget;
+        view.setPointerCapture(e.pointerId);
+        drag.current={x:e.clientX+view.scrollLeft,y:e.clientY+view.scrollTop};
       }}
-      onPointerMove={e => {
-        if (drag.current) e.currentTarget.scrollTo(drag.current.left+drag.current.x-e.clientX,drag.current.top+drag.current.y-e.clientY);
+      onPointerMove={e=>{
+        if (drag.current) e.currentTarget.scrollTo(drag.current.x-e.clientX,drag.current.y-e.clientY);
       }}
-      onLostPointerCapture={() => {drag.current = null;}}>
-      <div className="cm-tree" style={{zoom:zoom/100}}>{renderTree(results)}</div>
+      onLostPointerCapture={()=>{drag.current=null}}>
+      {!rows.length ? <div role="status" className="wm-empty">No patterns found. <button onClick={()=>searchFor('')}>Clear search</button></div> :
+        <div className="wm-area" style={{width:Math.max(size.width,layout.width*scale),height:Math.max(size.height,layout.height*scale)}}>
+          <div className={'wm-canvas'+(compact?' wm-compact':'')} style={{left,top,width:layout.width,height:layout.height,transform:'scale('+scale+')'}}>
+            <svg className="wm-links" width={layout.width} height={layout.height} aria-hidden="true">
+              {rows.map(row=><path key={row.node.id} d={curve(row)} stroke={row.node.color} strokeWidth={row.level===1 ? 3 : 2.25}/>)}
+            </svg>
+            <div className="wm-root" style={{left:root.x,top:root.y-root.height/2,width:root.width,height:root.height}}>
+              <div><Sparkles size={14}/>Mind map<span>{tree.length} categories</span></div>
+              <h2>DSA Patterns</h2>
+              <small>{compact ? tree.length+' categories' : 'Choose a branch to explore'}</small>
+            </div>
+            {rows.map(({node,x,y,width,height,level})=>{
+              const branch=!!node.children?.length;
+              const count=level===1 ? categorySizes.get(node.id) : node.children?.length;
+              const total=node.problemIds?.length ?? 0;
+              const done=node.problemIds?.filter(id=>progress[id]?.status==='SOLVED').length ?? 0;
+              const complete=total>0 && done===total;
+              const label=node.title===node.title.toUpperCase() ? node.title[0]+node.title.slice(1).toLowerCase() : node.title;
+              return <button type="button" key={node.id} title={label} data-node={node.id}
+                className={'wm-node '+(branch ? 'wm-branch' : 'wm-leaf')+(level===1 ? ' wm-category':'')+(complete?' wm-complete':'')+(term && matches(node,term)?' wm-match':'')}
+                style={{left:x,top:y-height/2,width,height,'--branch':node.color} as CSSProperties}
+                aria-expanded={branch ? open.has(node.id) : undefined}
+                aria-haspopup={branch ? undefined : 'dialog'} onClick={()=>toggle(node)}>
+                {complete ? <CheckCircle2 size={15}/> : (level===1 || !branch) && <i/>}
+                <span>{label}</span>
+                {branch ? <>
+                  <b title={count+(level===1?' topics and patterns':' branches')}>{count}</b>
+                  <em aria-hidden="true">{open.has(node.id)?'−':'+'}</em>
+                </> : <>
+                  {node.difficulty && <small data-difficulty={node.difficulty}>{node.difficulty}</small>}
+                  {total>0 ? <strong>{done}/{total}</strong> : <ArrowUpRight size={15}/>}
+                </>}
+              </button>;
+            })}
+          </div>
+        </div>}
     </div>
     {selected && <TopicDrawer title={selected.title} category="DSA pattern" description={selected.description}
-      rule={selected.keyRule} visualizerId={demoFor(selected.id)} relatedTopic={topicById.get(selected.id)} problems={getProblemsByIds(selected.problemIds ?? [])} onClose={() => select(undefined)}/>}
+      rule={selected.keyRule} visualizerId={demoFor(selected.id)} relatedTopic={topicById.get(selected.id)}
+      problems={getProblemsByIds(selected.problemIds ?? [])} onClose={()=>select(undefined)}/>}
   </section>;
 }

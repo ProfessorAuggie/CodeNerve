@@ -166,6 +166,9 @@ export function validateReferences(): ValidationResult {
 
   // Check DSA Dependency Flowchart Nodes visualizer IDs
   for (const node of GRAPH_NODES) {
+    for (const id of node.problemIds ?? []) {
+      if (!validProblemIds.has(id)) errors.push(`DSA node ${node.id} references missing problem ${id}.`);
+    }
     if (node.visualizerId && !registeredAlgoIds.has(node.visualizerId)) {
       errors.push(`DSA Graph Node "${node.id}" references unregistered visualizerId: "${node.visualizerId}".`);
     }

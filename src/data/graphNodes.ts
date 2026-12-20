@@ -4,6 +4,7 @@ export interface NodeData {
   x: number;
   y: number;
   topicTags: string[];
+  problemIds?: string[];
   visualizerId?: string;
   description: string;
   prerequisites?: string[];
@@ -23,7 +24,10 @@ export const GRAPH_NODES: NodeData[] = [
     title: 'Arrays & Hashing',
     x: 442,
     y: 35,
-    topicTags: ['arrays', 'hashing', 'traversal'],
+    topicTags: ['arrays', 'hashing', 'array-operations', 'array-traversal', 'linear-search',
+      'bubble-sort', 'selection-sort', 'merge-sort', 'quick-sort'],
+    problemIds: ['p-dsa-insertion-sort-1', 'p-lpu-205-905-sort-array-by-parity',
+      'p-lpu-205-922-sort-array-by-parity-ii', 'p-lpu-205-324-wiggle-sort-ii'],
     description: 'Core arrays, hash sets, hash maps, and linear frequency tracking.',
     prerequisites: ['Basic variables & loops', 'Arrays & indexing'],
   },
@@ -40,12 +44,12 @@ export const GRAPH_NODES: NodeData[] = [
   },
   {
     id: 'stack',
-    title: 'Stack',
+    title: 'Stacks & Queues',
     x: 554,
     y: 125,
     visualizerId: 'stack-ops',
-    topicTags: ['stack', 'monotonic-stack'],
-    description: 'LIFO execution stack, expression evaluation, and monotonic stacks.',
+    topicTags: ['stack', 'monotonic-stack', 'stack-queue', 'polish-notation', 'queue', 'deque'],
+    description: 'Explore last-in, first-out stacks, first-in, first-out queues, deques and expression evaluation.',
     prerequisites: ['Arrays & Hashing'],
   },
 
@@ -76,6 +80,7 @@ export const GRAPH_NODES: NodeData[] = [
     y: 215,
     visualizerId: 'singly-linked-list',
     topicTags: ['linked-list', 'linked-list-cycle', 'doubly-linked-list', 'circular-linked-list'],
+    problemIds: ['p-lpu-205-147-insertion-sort-list', 'p-lpu-205-142-linked-list-cycle-ii'],
     description: 'Singly, doubly, and circular node structures with pointer rewiring.',
     prerequisites: ['Two Pointers', 'Pointers / References'],
   },
@@ -108,7 +113,7 @@ export const GRAPH_NODES: NodeData[] = [
     x: 355,
     y: 485,
     visualizerId: 'heap-sort',
-    topicTags: ['heaps', 'priority-queue', 'heap-sort'],
+    topicTags: ['heaps', 'priority-queue', 'heap-sort', 'heap', 'max-heap', 'min-heap', 'two-heaps'],
     description: 'Min/Max heaps, priority queues, and top-K frequent patterns.',
     prerequisites: ['Trees'],
   },
@@ -119,6 +124,7 @@ export const GRAPH_NODES: NodeData[] = [
     y: 405,
     visualizerId: 'n-queens',
     topicTags: ['backtracking', 'recursion-backtracking'],
+    problemIds: ['p-lpu-205-22-generate-parentheses', 'p-lpu-205-17-letter-combinations-of-a-phone-number'],
     description: 'Systematic state space tree exploration with pruning.',
     prerequisites: ['Trees', 'Recursion'],
   },
@@ -138,7 +144,7 @@ export const GRAPH_NODES: NodeData[] = [
     title: 'Greedy',
     x: 265,
     y: 585,
-    topicTags: ['greedy', 'heap-greedy'],
+    topicTags: ['greedy', 'heap-greedy', 'sorting-comparator'],
     description: 'Making locally optimal choices to achieve global optimization.',
     prerequisites: ['Heap / Priority Queue'],
   },
@@ -158,7 +164,7 @@ export const GRAPH_NODES: NodeData[] = [
     x: 580,
     y: 495,
     visualizerId: 'bfs',
-    topicTags: ['graphs', 'bfs', 'dfs'],
+    topicTags: ['graphs', 'bfs', 'dfs', 'dfs-bfs', 'bfs-dfs', 'graph-dfs'],
     description: 'Adjacency structures, BFS layer traversal, and DFS cycle detection.',
     prerequisites: ['Backtracking', 'Trees'],
   },
@@ -169,6 +175,7 @@ export const GRAPH_NODES: NodeData[] = [
     y: 495,
     visualizerId: 'fibonacci-dp',
     topicTags: ['1d-dp'],
+    problemIds: ['p-dsa-climbing-stairs-1', 'p-dsa-coin-change-1', 'p-lpu-205-509-fibonacci-number'],
     description: 'Optimal substructure and memoization on linear state arrays.',
     prerequisites: ['Backtracking', 'Recursion'],
   },
@@ -181,6 +188,7 @@ export const GRAPH_NODES: NodeData[] = [
     y: 610,
     visualizerId: 'lcs',
     topicTags: ['2d-dp'],
+    problemIds: ['p-dsa-lcs-1'],
     description: 'Grid-based dynamic programming, LCS, Knapsack, and matrix states.',
     prerequisites: ['1-D Dynamic Programming', 'Graphs'],
   },
@@ -359,7 +367,7 @@ export const CSE205_NODES: LpuNodeData[] = [
     id: 'cse205-trees',
     unitNumber: 4,
     unitCode: 'Unit 4',
-    title: 'Binary Trees & BST Traversals',
+    title: 'Recursion, Trees & BSTs',
     category: 'core',
     x: 440,
     y: 440,
@@ -376,7 +384,7 @@ export const CSE205_NODES: LpuNodeData[] = [
     category: 'advanced',
     x: 220,
     y: 540,
-    prerequisites: ['Binary Trees & BST Traversals'],
+    prerequisites: ['Recursion, Trees & BSTs'],
     description: 'Self-balancing binary search trees using LL, RR, LR, and RL rotation balance factors.',
     visualizerId: 'avl-tree',
     problemIds: ['p-lpu-avl-tree-1'],
@@ -389,7 +397,7 @@ export const CSE205_NODES: LpuNodeData[] = [
     category: 'advanced',
     x: 660,
     y: 540,
-    prerequisites: ['Binary Trees & BST Traversals', 'Arrays & Big-O Foundations'],
+    prerequisites: ['Recursion, Trees & BSTs', 'Arrays & Big-O Foundations'],
     description: 'Complete binary tree layout in flat arrays, sift-up/sift-down heapify, HeapSort.',
     visualizerId: 'heap-sort',
     problemIds: ['p-lpu-heap-kth-1', 'p-lpu-heap-sort-1'],
@@ -404,7 +412,7 @@ export const CSE205_NODES: LpuNodeData[] = [
     category: 'advanced',
     x: 330,
     y: 650,
-    prerequisites: ['Stacks & Circular Queues', 'Binary Trees & BST Traversals'],
+    prerequisites: ['Stacks & Circular Queues', 'Recursion, Trees & BSTs'],
     description: 'Adjacency list representations, queue-driven BFS, recursive stack DFS, cycle detection.',
     visualizerId: 'bfs',
     problemIds: ['p-lpu-bfs-1', 'p-lpu-dfs-1'],
@@ -413,19 +421,19 @@ export const CSE205_NODES: LpuNodeData[] = [
     id: 'cse205-spanning-trees',
     unitNumber: 6,
     unitCode: 'Unit 6',
-    title: "Kruskal's & Prim's MST",
+    title: 'MST & Shortest Paths',
     category: 'advanced',
     x: 550,
     y: 650,
     prerequisites: ['Graph Traversals (BFS & DFS)', 'Binary Heaps & Priority Queues'],
-    description: 'Minimum spanning tree discovery using greedy edge selection and Disjoint Set Union (DSU).',
+    description: 'Compare Prim’s and Kruskal’s minimum spanning trees with shortest paths using Dijkstra’s algorithm.',
     visualizerId: 'prim',
     problemIds: ['p-lpu-mst-kruskal-1', 'p-lpu-dijkstra-1'],
   },
   {
     id: 'cse205-hashing',
-    unitNumber: 6,
-    unitCode: 'Unit 6',
+    unitNumber: 5,
+    unitCode: 'Unit 5',
     title: 'Hashing & Collision Resolution',
     category: 'core',
     x: 440,
@@ -462,7 +470,7 @@ export const CSE205_EDGES: LpuEdgeData[] = [
 
 // ───── CSE202 C++ Object Oriented Programming Academic DAG ─────
 export const CSE202_NODES: LpuNodeData[] = [
-  // Unit 1
+  // Fundamentals and functions
   {
     id: 'cse202-basics',
     unitNumber: 1,
@@ -477,14 +485,14 @@ export const CSE202_NODES: LpuNodeData[] = [
   },
   {
     id: 'cse202-pointers',
-    unitNumber: 1,
-    unitCode: 'Unit 1',
-    title: 'Pointers & Dynamic Memory',
+    unitNumber: 2,
+    unitCode: 'Unit 2',
+    title: 'Pointers, Arrays & Strings',
     category: 'foundation',
     x: 280,
     y: 140,
     prerequisites: ['C++ Syntax, I/O & Functions'],
-    description: 'Pointer arithmetic, new/delete heap allocation, memory leaks and nullptr safeguards.',
+    description: 'Use pointers to traverse arrays, work with strings and manage dynamic memory.',
     problemIds: ['p-cpp-pointers-1', 'p-cpp-dynamic-arr-1', 'p-cpp-matrix-dynamic-2d-1', 'p-cpp-unique-ptr-1'],
   },
   {
@@ -500,23 +508,23 @@ export const CSE202_NODES: LpuNodeData[] = [
     problemIds: ['p-cpp-func-overload-1', 'p-cpp-constructor-overload-1'],
   },
 
-  // Unit 2
+  // Classes and object lifetimes
   {
     id: 'cse202-classes',
-    unitNumber: 2,
-    unitCode: 'Unit 2',
+    unitNumber: 1,
+    unitCode: 'Unit 1',
     title: 'Classes, Objects & Encapsulation',
     category: 'core',
     x: 440,
     y: 240,
-    prerequisites: ['Pointers & Dynamic Memory', 'Function Overloading & Inline'],
+    prerequisites: ['Pointers, Arrays & Strings', 'Function Overloading & Inline'],
     description: 'Access specifiers (public/private/protected), this pointer, member function definition.',
     problemIds: ['p-cpp-classes-1', 'p-cpp-encapsulation-1', 'p-cpp-structs-1', 'p-cpp-const-member-functions-1', 'p-cpp-static-counter-1'],
   },
   {
     id: 'cse202-constructors',
-    unitNumber: 2,
-    unitCode: 'Unit 2',
+    unitNumber: 3,
+    unitCode: 'Unit 3',
     title: 'Constructors, Destructors & Copy',
     category: 'core',
     x: 260,
@@ -527,8 +535,8 @@ export const CSE202_NODES: LpuNodeData[] = [
   },
   {
     id: 'cse202-operator-overload',
-    unitNumber: 3,
-    unitCode: 'Unit 3',
+    unitNumber: 4,
+    unitCode: 'Unit 4',
     title: 'Operator Overloading & Friends',
     category: 'core',
     x: 620,
@@ -538,7 +546,7 @@ export const CSE202_NODES: LpuNodeData[] = [
     problemIds: ['p-cpp-operator-overload-1', 'p-cpp-friend-1', 'p-cpp-stream-overloading-1', 'p-cpp-subscript-operator-1'],
   },
 
-  // Unit 4
+  // Inheritance and polymorphism
   {
     id: 'cse202-inheritance',
     unitNumber: 4,
@@ -553,9 +561,9 @@ export const CSE202_NODES: LpuNodeData[] = [
   },
   {
     id: 'cse202-polymorphism',
-    unitNumber: 4,
-    unitCode: 'Unit 4',
-    title: 'Virtual Functions & Runtime Poly',
+    unitNumber: 5,
+    unitCode: 'Unit 5',
+    title: 'Virtual Functions & Polymorphism',
     category: 'advanced',
     x: 260,
     y: 540,
@@ -565,8 +573,8 @@ export const CSE202_NODES: LpuNodeData[] = [
   },
   {
     id: 'cse202-abstract',
-    unitNumber: 4,
-    unitCode: 'Unit 4',
+    unitNumber: 5,
+    unitCode: 'Unit 5',
     title: 'Pure Virtual & Interfaces',
     category: 'core',
     x: 620,
@@ -576,23 +584,23 @@ export const CSE202_NODES: LpuNodeData[] = [
     problemIds: ['p-cpp-abstract-class-1', 'p-cpp-virtual-destructor-1', 'p-cpp-pure-virtual-interface-1'],
   },
 
-  // Unit 5 & 6
+  // Templates, the standard library and file handling
   {
     id: 'cse202-templates',
-    unitNumber: 5,
-    unitCode: 'Unit 5',
+    unitNumber: 6,
+    unitCode: 'Unit 6',
     title: 'Function & Class Templates',
     category: 'core',
     x: 440,
     y: 640,
-    prerequisites: ['Virtual Functions & Runtime Poly', 'Pure Virtual & Interfaces'],
+    prerequisites: ['Virtual Functions & Polymorphism', 'Pure Virtual & Interfaces'],
     description: 'Generic programming, template specialization, typename and class parameters.',
     problemIds: ['p-cpp-templates-1', 'p-cpp-fn-template-max-1', 'p-cpp-class-templates-multi-1'],
   },
   {
     id: 'cse202-stl',
-    unitNumber: 5,
-    unitCode: 'Unit 5',
+    unitNumber: 6,
+    unitCode: 'Unit 6',
     title: 'STL Containers, Iterators & Algos',
     category: 'advanced',
     x: 220,
@@ -603,14 +611,14 @@ export const CSE202_NODES: LpuNodeData[] = [
   },
   {
     id: 'cse202-files',
-    unitNumber: 6,
-    unitCode: 'Unit 6',
-    title: 'File I/O Streams & Serialization',
+    unitNumber: 3,
+    unitCode: 'Units 3 & 6',
+    title: 'File I/O & Exceptions',
     category: 'advanced',
     x: 660,
     y: 740,
     prerequisites: ['Function & Class Templates', 'C++ Syntax, I/O & Functions'],
-    description: 'ifstream, ofstream, fstream, binary file reading/writing, and error state flags.',
+    description: 'Read and write files, check stream state and handle exceptions.',
     problemIds: ['p-cpp-filestreams-1', 'p-cpp-file-stream-operations-1', 'p-cpp-exceptions-1', 'p-cpp-custom-exception-1'],
   },
 ];
