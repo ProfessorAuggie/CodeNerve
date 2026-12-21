@@ -1,0 +1,20 @@
+.pq-page header>a {display:inline-flex;align-items:center;gap:7px;color:var(--accent);font-weight:600;font-size:14px}
+.pq-page header p {color:var(--muted);font-size:14px}
+.pq-page progress {flex:1;min-width:0;height:10px;accent-color:var(--mint)}
+.pq-page .cm-search {margin:0}
+.pq-page .cm-panel {padding:0;overflow:hidden}
+.pq-page summary {list-style:none;cursor:pointer}
+.pq-page summary::-webkit-details-marker {display:none}
+.pq-page summary i {width:10px;height:10px;border-radius:50%;flex:none}
+.pq-page summary h2 {margin:0;font-size:16px;overflow-wrap:anywhere}
+.pq-page details[open] summary {background:var(--soft)}
+.pq-page details[open] summary svg {transform:rotate(180deg)}
+.pq-page section {padding:0 18px 6px}
+.pq-page h3 {font-size:14px;color:var(--accent);margin:15px 0 8px}
+@media(max-width:540px) {
+  .pq-page summary {padding:14px 10px;gap:7px}
+  .pq-page summary h2 {font-size:14px}
+  .pq-page section {padding-inline:9px}
+  .pq-page .cm-field {font-size:16px}
+  .pq-page input::placeholder {font-size:12px}
+}
