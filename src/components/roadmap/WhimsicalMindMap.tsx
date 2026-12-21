@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { ArrowUpRight, CheckCircle2, FoldVertical, UnfoldVertical, Scan, Search, Minus, Plus, Maximize, Minimize } from 'lucide-react';
+import { ArrowUpRight, CheckCircle2, FoldVertical, UnfoldVertical, ListChecks, Scan, Search, Minus, Plus, Maximize, Minimize } from 'lucide-react';
 import { patternLayout, type PatternBox } from './patternLayout';
 import './pattern-map.css';
 import { WHIMSICAL_DSA_TREE as tree, type WhimsicalTreeNode as Node } from '../../data/whimsicalDsaTreeData';
@@ -67,7 +67,7 @@ export function WhimsicalMindMap({fitScreen = true}: {fitScreen?: boolean}) {
   const [expanded,setExpanded] = useState<Set<string>>(()=>new Set());
   const [query,setQuery] = useState('');
   const [searchOpen,setSearchOpen] = useState(allBranches);
-  const [selected,select] = useState<Node>();
+  const [selected,select] = useState<Node | 'all'>();
   const progress = useUserStore(s => s.problemProgress);
   const solved = problems.filter(p=>progress[p.id]?.status==='SOLVED').length;
   const percent = problems.length ? Math.round(solved*100/problems.length) : 0;
@@ -231,7 +231,11 @@ export function WhimsicalMindMap({fitScreen = true}: {fitScreen?: boolean}) {
           onClick={()=>setFullscreen(!fullscreen)}>{fullscreen?<Minimize/>:<Maximize/>}</button>
       </div>
       <label className="wm-find"><Search/><input type="search" value={query} placeholder="Search patterns…" aria-label="Search patterns" onChange={e=>searchFor(e.target.value)}/></label>
-      <div className="wm-stats">Solved <b>{solved} / {problems.length}</b><progress value={solved} max={problems.length}/>{percent}%</div>
+      <button type="button" className="wm-stats" aria-haspopup="dialog" title="View all DSA pattern questions"
+        aria-label={`View DSA pattern questions, ${solved} of ${problems.length} solved`} onClick={()=>select('all')}>
+        <ListChecks aria-hidden="true"/>Solved <b>{solved} / {problems.length}</b>
+        <progress aria-hidden="true" value={solved} max={problems.length}/>{percent}%
+      </button>
     </div>
     <div ref={pane} role="region" aria-label="Pattern map" tabIndex={0}
       className="wm-viewport" style={fitScreen ? undefined : {height:720}}
@@ -278,7 +282,9 @@ export function WhimsicalMindMap({fitScreen = true}: {fitScreen?: boolean}) {
           </div>
         </div>}
     </div>
-    {selected && <TopicDrawer title={selected.title} category="DSA pattern" description={selected.description}
+    {selected === 'all' ? <TopicDrawer title="DSA Pattern Questions" category="All patterns"
+      topicId="dsa-patterns" problems={problems} onClose={()=>select(undefined)}/> :
+      selected && <TopicDrawer title={selected.title} category="DSA pattern" description={selected.description}
       rule={selected.keyRule} comparison={selected.comparison} visualizerId={selected.algorithmId} topicId={selected.id}
       problems={getProblemsByIds(selected.problemIds ?? []).map(problem =>
         selected.applyToPractice

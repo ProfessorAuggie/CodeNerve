@@ -185,6 +185,16 @@ def interaction(page):
 
 def patterns(page):
     locate = page.locator
+    locate('.wm-stats').tap()
+    expect(locate('.cm-drawer h2')).to_have_text('DSA Pattern Questions')
+    expect(locate('.cm-practice li')).to_have_count(165)
+    locate('.cm-search input').fill('two sum')
+    expect(locate('.cm-problem-title').first).to_be_visible()
+    locate('.cm-problem-title').first.tap()
+    expect(locate('.pc-dialog')).to_be_visible()
+    page.keyboard.press('Escape')
+    expect(locate('.cm-search input')).to_have_value('two sum')
+    page.get_by_label('Close topic').tap()
     for ident in ['cat-array', 'array-two-pointer', 'pat-two-pointer-opposite']:
         locate(f'[data-node="{ident}"]').tap()
     expect(locate('.cm-drawer')).to_be_visible()
