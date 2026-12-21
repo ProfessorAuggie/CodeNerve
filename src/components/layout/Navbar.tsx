@@ -96,6 +96,17 @@ export function Navbar() {
               <option value="global">Global DSA</option><option value="lpu">LPU courses</option>
             </select>
           </label>
+          <button type="button" className="cn-tool projects-trigger" popoverTarget="projects-list" onClick={()=>setMenu(false)} title="Projects" aria-label="Projects">
+            <svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M1 1h7v7H1zM10 1h7v7h-7zM1 10h7v7H1zM10 10h7v7h-7z"/></svg>
+            <span>Projects</span>
+          </button>
+          <div id="projects-list" popover="auto" role="navigation" aria-label="All projects" lang="en" dir="ltr">
+            <strong>Projects</strong>
+            <a href="https://algohub-auggie.vercel.app/"><span>AlgoHub<small>Explore the collection</small></span><b aria-hidden="true">→</b></a>
+            <a href="https://dsalgolab.vercel.app/"><span>DSAlgo Lab<small>Learn data structures</small></span><b aria-hidden="true">→</b></a>
+            <div aria-current="true"><span>CodeNerve<small>Practice coding problems</small></span><b>Current</b></div>
+            <a href="https://algonerve.vercel.app/"><span>AlgoNerve<small>Visualize algorithms</small></span><b aria-hidden="true">→</b></a>
+          </div>
           <button type="button" className="cn-tool" aria-label="Toggle theme" title="Toggle theme" onClick={toggleTheme}>
             <Sun size={18} className="hidden dark:block"/><Moon size={18} className="dark:hidden"/>
           </button>
