@@ -200,11 +200,17 @@ def patterns(page):
     expect(locate('.wm-links path')).to_have_count(181)
     page.get_by_label('Fit map').tap()
     page.wait_for_function('''() => {
-        const v = document.querySelector('.wm-viewport');
-        return v.scrollWidth <= v.clientWidth+1 && v.scrollHeight <= v.clientHeight+1;
+        // The whiteboard has space to pan beyond the tree, including after fit.
+        const v = document.querySelector('.wm-viewport').getBoundingClientRect();
+        const c = document.querySelector('.wm-canvas').getBoundingClientRect();
+        return c.left>=v.left-1 && c.top>=v.top-1 && c.right<=v.right+1 && c.bottom<=v.bottom+1;
     }''')
     page.get_by_label('Collapse all', exact=True).tap()
     expect(locate('.wm-node')).to_have_count(16)
+    page.get_by_label('Full screen',exact=True).tap()
+    expect(locate('.wm-full')).to_be_visible()
+    page.keyboard.press('Escape')
+    expect(locate('.wm-full')).to_have_count(0)
     for width in [320, 390, 768, 1440]:
         page.set_viewport_size(dict(width=width, height=820))
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'), width

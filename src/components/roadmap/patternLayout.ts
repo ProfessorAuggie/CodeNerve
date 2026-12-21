@@ -10,13 +10,13 @@ export interface PatternBox {
   parent?: PatternBox;
 }
 
-export function patternLayout(categories: Pattern[], open: Set<string>, viewportWidth: number) {
+export function patternLayout(categories: Pattern[], open: Set<string>, viewportWidth: number, widths: Map<string, number>) {
   const compact = viewportWidth < 610;
-  const pad = compact ? 12 : 20;
+  const pad = compact ? 10 : 18;
   const rows: PatternBox[] = [];
   const root: PatternBox = {
     node: { id:'root', title:'DSA Patterns', color:'#6366f1' },
-    level:0, x:pad, y:0, width:compact ? 94 : 219, height:compact ? 90 : 96,
+    level:0, x:pad, y:0, width:compact ? 91 : 166, height:compact ? 78 : 64,
   };
   let cursor = pad;
   let width = 0;
@@ -26,11 +26,11 @@ export function patternLayout(categories: Pattern[], open: Set<string>, viewport
   function place(node: Pattern, parent: PatternBox): PatternBox {
     const level = parent.level+1;
     const leaf = !node.children?.length;
-    const gap = compact ? 45 : level===1 ? Math.min(272, Math.max(112, viewportWidth*.24)) : 72;
+    const gap = compact ? 37 : level===1 ? 82 : 65;
     const row: PatternBox = {
       node, parent, level, x:parent.x + parent.width + gap, y:0,
-      width:level===1 ? (compact ? 203 : 270) : leaf ? (compact ? 269 : 322) : 232,
-      height:level===1 ? (compact ? 45 : 37) : leaf ? (compact ? 61 : 48) : 40,
+      width:leaf ? (compact ? 273 : 358) : (widths.get(node.id) ?? 210),
+      height:leaf ? (compact ? 65 : 49) : 44,
     };
     rows.push(row);
     width = Math.max(width,row.x+row.width);
@@ -39,9 +39,9 @@ export function patternLayout(categories: Pattern[], open: Set<string>, viewport
       row.y = (children[0].y+children[children.length-1].y)/2;
     } else {
       row.y = cursor + row.height/2;
-      cursor += row.height + (level===1 ? (compact ? 10 : 8) : 13);
+      cursor += row.height + (level===1 ? 8 : 3);
     }
-    if (level===1 && open.has(node.id)) cursor+=13;
+    if (open.has(node.id)) cursor+=level===1 ? 16 : 6;
     return row;
   }
 
