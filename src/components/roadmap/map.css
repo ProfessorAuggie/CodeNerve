@@ -137,7 +137,7 @@ body:has(.cm-drawer[open]) {overflow:hidden}
 .cm-views small {font-size:10px;line-height:1.4;text-transform:uppercase;padding:3px 6px;border-radius:6px;color:var(--track);background:var(--soft)}
 .cm-views a[aria-current] small {background:#ffffff24;color:white}
 .cm-views strong {display:none;font-weight:inherit}
-@media(max-width:920px) {
+@media(max-width:1050px) {
   .cm-views small {display:none}
 }
 @media(max-width:710px) {
@@ -150,8 +150,11 @@ body:has(.cm-drawer[open]) {overflow:hidden}
   .cm-views span {display:none}
   .cm-views strong {display:inline}
 }
-@media(max-width:355px) {
+@media(max-width:445px) {
   .cm-views svg {display:none}
+  .cm-views a {padding-inline:2px}
+}
+@media(max-width:355px) {
   .cm-head dt {font-size:11px}
   .cm-head dd {font-size:15px}
 }

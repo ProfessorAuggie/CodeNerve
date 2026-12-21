@@ -3,7 +3,7 @@
 import { useEffect } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
-import { CodeXml, GitFork, Globe, GraduationCap, ListTree, Network } from 'lucide-react';
+import { CalendarDays, CodeXml, GitFork, Globe, GraduationCap, ListTree, Network } from 'lucide-react';
 import { DSA_ROADMAP, CPP_PATH } from '../data/learningPaths';
 import { GRAPH_NODES } from '../data/graphNodes';
 import { WHIMSICAL_DSA_TREE } from '../data/whimsicalDsaTreeData';
@@ -49,6 +49,7 @@ export function RoadmapPage() {
       name:academic ? 'C++ & OOP Units' : 'Topic Groups List', tag:roadmap.groups.length+' Units'},
     ...academic ? [] : [{id:'patterns', path:'patterns', Icon:Network, short:'Patterns',
       name:'DSA Patterns Tree', tag:branches+' Branches'}],
+    {id:'plans', path:'plans', Icon:CalendarDays, short:'Plans', name:'Plan by timeline', tag:'5 plans'},
   ];
 
   useEffect(() => {

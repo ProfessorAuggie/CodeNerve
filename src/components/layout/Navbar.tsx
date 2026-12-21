@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import Image from 'next/image';
-import { BookOpen, ChartColumn, ChevronDown, CodeXml, GraduationCap, Home, LogOut, Map, Menu, Moon, PlayCircle, Sun, UserRound, X } from 'lucide-react';
+import { BookOpen, CalendarDays, ChartColumn, ChevronDown, CodeXml, GraduationCap, Home, LogOut, Map, Menu, Moon, PlayCircle, Sun, UserRound, X } from 'lucide-react';
 import { useUserStore } from '@/store/userStore';
 import { getProblemsByTrack } from '@/data/problems';
 import { EditProfileModal } from '../common/EditProfileModal';
@@ -23,6 +23,7 @@ export function Navbar() {
   const sections = [
     {name:'Home', url:'/', Icon:Home},
     {name:'Roadmap', url:'/roadmap', Icon:Map},
+    {name:'Plans', url:'/roadmap/plans', Icon:CalendarDays},
     {name:'Problems', url:'/problems', Icon:CodeXml},
     ...(academic ? [{name:'Syllabus', url:'/syllabus', Icon:BookOpen}] : []),
     {name:'Visualize', url:'https://algonerve.vercel.app/', Icon:PlayCircle},
@@ -79,7 +80,7 @@ export function Navbar() {
         </Link>
         <nav className={'cn-nav'+(menu?' cn-open':'')} id="main-nav" aria-label="Main">
           {sections.map(({name,url,Icon})=>{
-            const active=path===url || (url!=='/' && path.startsWith(url+'/')) || (academic && name==='Home' && ['/lpu','/university'].includes(path));
+            const active=path===url || (url!=='/' && path!=='/roadmap/plans' && path.startsWith(url+'/')) || (academic && name==='Home' && ['/lpu','/university'].includes(path));
             const label=<><Icon size={17}/>{name}</>;
             return url.startsWith('https:') ? <a key={url} href={url} target="_blank" rel="noopener noreferrer" onClick={()=>setMenu(false)}>{label}</a> :
               <Link key={url} href={url} aria-current={active?'page':undefined} onClick={()=>setMenu(false)}>{label}</Link>;
