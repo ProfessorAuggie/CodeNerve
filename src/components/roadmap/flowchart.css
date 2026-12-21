@@ -25,7 +25,7 @@
 .cm-guide span:not([data-target])+span::before {content:'·';color:var(--muted);margin-right:8px}
 .cm-guide [data-target=true] {color:var(--track)}
 .cm-viewport {
-  height:clamp(720px,81svh,900px);overflow:clip;position:relative;cursor:grab;
+  height:var(--map-height);overflow:clip;position:relative;cursor:grab;
   background:radial-gradient(circle,var(--dot) 1.1px,transparent 1.25px) 0 0 / 23px 23px,var(--canvas);
   touch-action:none;user-select:none;isolation:isolate;
 }
@@ -92,7 +92,6 @@
   .cm-graph .cm-btn {order:2;min-width:40px}
   .cm-guide {height:56px;white-space:normal;line-height:1.35;padding:6px 11px;font-size:12px}
   .cm-guide:has(span) {white-space:nowrap}
-  .cm-viewport {height:clamp(335px,66svh,610px)}
 }
 @media(max-width:385px) {
   .cm-graph .cm-stat {font-size:11px}

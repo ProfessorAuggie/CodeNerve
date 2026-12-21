@@ -59,8 +59,8 @@ export function RoadmapPage() {
     updateStudentActivity(academic ? 'Studying the LPU roadmap' : 'Exploring the DSA roadmap');
   }, [academic, updateStudentActivity]);
 
-  return <div className={view === 'patterns' ? 'cn-map cn-board' : 'cn-map'} data-track={track}>
-    {view === 'patterns' ? <h1 className="sr-only">DSA Patterns</h1> : <header className="cm-head">
+  return <div className="cn-map" data-track={track}>
+    <header className="cm-head">
       <div>
         <span className="cm-track">{academic ? <><GraduationCap size={15}/>LPU · B.Tech CSE</> : <><Globe size={14}/>Global DSA · Any language</>}</span>
         <h1>{academic ? 'LPU Academic Flowchart & Units' : 'Global DSA Learning Roadmap'}</h1>
@@ -71,7 +71,7 @@ export function RoadmapPage() {
         {academic ? <><GraduationCap size={16}/>LPU Portal</> : <><CodeXml size={16}/>Explore All Problems</>}
       </Link>
       <dl>{stats[track].map(([value,label]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
-    </header>}
+    </header>
     <nav className="cm-views" aria-label="Roadmap view">
       {tabs.map(({id, path, name, Icon, short, tag}) =>
         <Link key={id} href={'/roadmap/'+path} scroll={false} aria-current={view === id ? 'page' : undefined}>

@@ -1,14 +1,9 @@
-.cn-map.cn-board {width:100%;margin:0}
-.cn-board .cm-views {justify-content:center;gap:4px;padding:4px 8px;background:var(--paper);border-bottom:1px solid var(--line)}
-.cn-board .cm-views a {border:0;box-shadow:none;background:transparent;min-height:36px;border-radius:6px}
-.cn-board .cm-views a:hover,.cn-board .cm-views a[aria-current] {color:var(--track);background:var(--soft)}
-.cn-board .cm-views small {display:none}
 .cn-map>.wm-map {
-  --board:#f4f5f8;position:relative;margin:0;border:0;border-radius:0;background:var(--board);
-  color:var(--ink);overflow:hidden;height:max(445px,calc(100dvh - 107px));padding:0;
+  --board:#f4f5f8;position:relative;box-shadow:var(--lift);background:var(--board);
+  color:var(--ink);overflow:hidden;height:var(--map-height);padding:0;
 }
 .dark .wm-map {--board:#121827}
-.cn-map>.wm-full {position:fixed;inset:0;z-index:50;height:100dvh}
+.cn-map>.wm-map.wm-full {margin:0;border:0;border-radius:0;position:fixed;inset:0;z-index:50;height:100dvh}
 body:has(.wm-full) {overflow:hidden}
 .wm-toolbar {color:var(--muted);font-size:13px;font-weight:580}
 .wm-group,.wm-find,.wm-stats {
@@ -70,6 +65,7 @@ body:has(.wm-full) {overflow:hidden}
 .wm-empty button {color:var(--accent);font-weight:620}
 @media(max-width:960px) {
   .cn-map>.wm-map {padding-block:62px}
+  .cn-map>.wm-map:not(.wm-full) {height:calc(var(--map-height) + 124px)}
   .wm-group:first-child {top:8px;left:8px;flex-direction:row}
   .wm-group+.wm-group {bottom:8px;right:8px}
   .wm-find {top:8px;right:8px;width:min(62%,260px)}
@@ -78,6 +74,4 @@ body:has(.wm-full) {overflow:hidden}
   .wm-stats {bottom:8px;left:8px;font-size:0;gap:0;padding-inline:8px}
   .wm-stats b {font-size:12px}
   .wm-stats progress {display:none}
-  .cn-board .cm-views span {display:none}
-  .cn-board .cm-views strong {display:inline}
 }

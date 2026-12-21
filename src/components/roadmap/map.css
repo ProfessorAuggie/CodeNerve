@@ -102,6 +102,7 @@ body:has(.cm-drawer[open]) {overflow:hidden}
 }
 
 .cn-map {
+  --map-height:clamp(720px,81svh,900px);
   --track:var(--accent);--action:var(--primary);
   --sky:#2366cc;--glint:#5081fa;
   width:min(1220px,100% - 2 * var(--gutter));margin-top:clamp(18px,2.3vw,32px);
@@ -157,4 +158,8 @@ body:has(.cm-drawer[open]) {overflow:hidden}
 @media(max-width:355px) {
   .cm-head dt {font-size:11px}
   .cm-head dd {font-size:15px}
+}
+
+@media(max-width:750px) {
+  .cn-map {--map-height:clamp(335px,66svh,610px)}
 }
