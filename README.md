@@ -90,3 +90,13 @@ The browser suite tests practice, navigation, themes, roadmaps and progress. It 
 - `scripts` contains the active validation and browser tests.
 
 CodeNerve shares its indigo and midnight themes with [AlgoHub](https://algohub-auggie.vercel.app/), [DSAlgo Lab](https://dsalgolab.vercel.app/) and [AlgoNerve](https://algonerve.vercel.app/).
+
+### Configure hosted email for CodeNerve
+
+From the repository root, run `python3 scripts/configure_email.py` with Python 3.9 or later. The script targets only the production CodeNerve project in Mumbai. It enables email signup and sign-in, requires confirmation, and replaces the confirmation and magic link subjects and bodies with the [CodeNerve OTP template](supabase/email-otp.html). It leaves existing SMTP settings alone by default.
+
+Enter a short-lived [Supabase personal access token](https://supabase.com/dashboard/account/tokens) at the hidden terminal prompt. Keep this token out of Git, chat and client-side variables. Revoke it after setup. The script also accepts a private environment variable named `SUPABASE_ACCESS_TOKEN`.
+
+- Use `python3 scripts/configure_email.py --check` for a read-only check.
+- Use `python3 scripts/configure_email.py --smtp` to also configure public delivery. Supply your verified sender address, SMTP host, port, username and password when prompted. The built-in sender is restricted to project team addresses.
+- Verify delivery by requesting a code for your own address at [CodeNerve sign-in](https://codenerve.vercel.app/login). The script checks configuration only and sends no email.
