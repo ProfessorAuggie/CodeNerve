@@ -11,11 +11,11 @@ A coding practice site by **Vaibhav Kushwaha**.
 Use a dedicated Supabase project for CodeNerve. Keep the other platforms on separate projects.
 
 1. Apply [the progress migration](./supabase/migrations/202612280001_learning_progress.sql) once in the new project's SQL editor. Row-level policies restrict each authenticated user to their own record.
-2. Enable email authentication and new signups. Include the numeric code `{{ .Token }}` in the Magic Link email template. Configure custom SMTP for public signups. The default email service restricts recipients.
+2. Enable email authentication and new signups. Include the numeric code `{{ .Token }}` in both the Magic Link and Confirm signup email templates. Configure custom SMTP for public signups. The default email service restricts recipients.
 3. In CodeNerve's Vercel settings or local `.env.local`, set `NEXT_PUBLIC_CODENERVE_SUPABASE_URL` and `NEXT_PUBLIC_CODENERVE_SUPABASE_PUBLISHABLE_KEY` from that project. Use only the public `sb_publishable_` key. Never expose a database password or service key.
 4. Rebuild and open **Sign in → Independent**. Verify an email code, bookmark a problem and wait for **Synced**. Sign in on another device to check the bookmark, then confirm a different account cannot see it.
 
-The independent option stays hidden when both settings are absent. Existing institutional accounts and faculty approval still use the original server. Accounts and progress are never merged by email. Independent users sync solved status, notes, submission links, bookmarks, lesson completion, quiz scores and custom sets. Reset applies across devices and preserves custom sets. Unsynced changes may remain in browser storage until the same learner reconnects. On shared devices, wait for **Synced** before signing out.
+The canonical production origin uses CodeNerve’s public project URL and publishable key by default. Other origins need both settings. The Independent tab appears only when the hosted email provider is enabled. Existing institutional accounts and faculty approval still use the original server. Accounts and progress are never merged by email. Independent users sync solved status, notes, submission links, bookmarks, lesson completion, quiz scores and custom sets. Reset applies across devices and preserves custom sets. Unsynced changes may remain in browser storage until the same learner reconnects. On shared devices, wait for **Synced** before signing out.
 
 ## Practice a topic
 

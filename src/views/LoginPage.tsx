@@ -1,8 +1,8 @@
 'use client';
 
-import { learnerEnabled } from '../lib/learner';
+import { emailAvailable } from '../lib/learner';
 import { LearnerLogin } from '../components/auth/LearnerLogin';
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from '../lib/router';
 import { ArrowRight, Eye, EyeOff, AlertCircle, LogOut } from 'lucide-react';
 import { useUserStore } from '../store/userStore';
@@ -73,7 +73,15 @@ export function LoginPage() {
   const { pathname } = useLocation();
   const [searchParams] = useSearchParams();
   const { user, isStudentAuthenticated, setAuthenticatedStudentFromBackend, logoutStudent, activePortal } = useUserStore();
-  const [personal, setPersonal] = useState(learnerEnabled && activePortal === 'global');
+  const [available, setAvailable] = useState(false);
+  const [personal, setPersonal] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    void emailAvailable(controller.signal).then(enabled => {
+      if (!controller.signal.aborted) setAvailable(enabled);
+    });
+    return () => controller.abort();
+  }, []);
   const mode = searchParams.get('mode');
   const register = mode === 'register' || (mode !== 'login' && pathname === '/register');
   const [error, setError] = useState('');
@@ -149,7 +157,7 @@ export function LoginPage() {
           </div>
         ) : (
           <>
-            {learnerEnabled && <div className="account-switch" role="group" aria-label="Account type">
+            {available && <div className="account-switch" role="group" aria-label="Account type">
               <button type="button" aria-pressed={personal} onClick={()=>setPersonal(true)}>Independent</button>
               <button type="button" aria-pressed={!personal} onClick={()=>setPersonal(false)}>Institutional</button>
             </div>}
