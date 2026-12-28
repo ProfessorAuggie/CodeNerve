@@ -9,8 +9,8 @@
 .cn-nav {gap:3px}
 .cn-nav a,.cn-nav button,.cn-signin,.cn-track,.cn-tool {gap:7px;font-size:13px;font-weight:620;min-height:36px;padding:6px 12px;border-radius:9px;color:var(--ink);transition:background-color .15s,color .15s,border-color .15s}
 .cn-nav a:hover,.cn-nav button:hover,.cn-signin:hover,.cn-tool:hover,.cn-track:hover {background:var(--wash);color:var(--accent)}
-.cn-nav [aria-current=page],.cn-nav [aria-current=page]:hover,.cn-signin,.cn-signin:hover {background:var(--primary);color:white;box-shadow:0 3px 9px -4px #4432d78c,inset 0 1px 2px #fff4}
-.cn-signin:hover {background:#4136c2}
+.cn-nav [aria-current=page],.cn-nav [aria-current=page]:hover,.cn-signin,.cn-signin:hover {background:var(--ice);color:var(--on-ice);box-shadow:0 3px 9px -4px #287bb96b,inset 0 1px 2px #fff4}
+.cn-signin:hover {background:#8ecbfa}
 .cn-tools {gap:8px}
 .cn-tool,.cn-track {background:var(--paper);border:1px solid var(--edge);box-shadow:var(--lift);justify-content:center;padding-inline:9px}
 .cn-track {position:relative;font-size:12.5px;gap:6px}

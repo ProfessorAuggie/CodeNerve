@@ -60,15 +60,15 @@ export default function SearchDemo() {
         <path fill="#c5cbed" d="M-43 -29 536 -29 555 0V9H-6L-43 -9Z"/>
         <path fill="#eef0ff" d="M-6 0H555V9H-6Z"/>
         <path fill="white" d="M-43 -19 518 -19 555 0H-6Z"/>
-        <path stroke="#6255e6" strokeWidth="4" d={`M${low*79+1} 4.5H${high*79+72}`}/>
+        <path stroke="#106698" strokeWidth="4" d={`M${low*79+1} 4.5H${high*79+72}`}/>
       </g>
       {numbers.map((_,order)=>{
         const i = numbers.length - order - 1;
         const n = numbers[i];
         const active=i===mid;
-        const top=active?(match?'#94f9e4':'#c6c0ff'):'#fff';
-        const side=active?(match?'#15ba9f':'#7e76ec'):'#c8cdee';
-        const face=active?(match?'#53e5c5':'#9f97ff'):'#f0f2ff';
+        const top=active?(match?'#94f9e4':'#b5e1ff'):'#fff';
+        const side=active?(match?'#15ba9f':'#287bb9'):'#c8cdee';
+        const face=active?(match?'#53e5c5':'#61AFEF'):'#f0f2ff';
         const h=48+i*7;
         return <g key={n} transform={`translate(${58+i*79} ${290-i*16.79})`}>
           <g opacity={i < low || i > high ? .35 : 1} className="cn-cube" onClick={()=>change(n)} style={{transform:active?'translateY(-16px)':'none'}}>

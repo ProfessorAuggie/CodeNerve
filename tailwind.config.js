@@ -1,4 +1,4 @@
-const indigo = {50:'#f2f3ff',100:'#e8e9ff',200:'#d5d7ff',300:'#bab7ff',400:'#a09bff',500:'#6a60ee',600:'#5046df',700:'#4339c8',800:'#362fab',900:'#29226e',950:'#1b1a49'};
+const indigo = {50:'#eff8ff',100:'#dcefff',200:'#b6dfff',300:'#8bcaff',400:'#61AFEF',500:'#197bbc',600:'#09649e',700:'#07517e',800:'#104870',900:'#123b57',950:'#092943'};
 /** @type {import('tailwindcss').Config} */
 export default {
   content: [

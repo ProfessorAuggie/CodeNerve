@@ -8,8 +8,8 @@
 .tl-plans strong {font-size:17px;letter-spacing:-.025em}
 .tl-plans span {font-size:13px;color:var(--muted)}
 .tl-plans a:hover {border-color:var(--accent)}
-.tl-plans [aria-current] {color:white;background:linear-gradient(120deg,var(--primary),#405dd9);border-color:transparent;box-shadow:0 5px 16px -7px #5446dfaa}
-.tl-plans [aria-current] span {color:white}
+.tl-plans [aria-current] {color:var(--on-ice);background:var(--ice);border-color:transparent;box-shadow:0 5px 16px -7px #277cb6aa}
+.tl-plans [aria-current] span {color:inherit}
 .tl-overview {display:grid;grid-template-columns:1.4fr 1fr;align-items:center;gap:40px;margin-top:16px;padding:24px;background:linear-gradient(115deg,var(--wash),var(--paper) 64%,var(--glow-emerald)),var(--paper)}
 .tl-page h2 {font-size:21px;font-weight:730;letter-spacing:-.035em}
 .tl-overview svg,.tl-heading button,.tl-topic h4 a,.tl-back:hover {color:var(--accent)}
