@@ -22,3 +22,10 @@ const nextConfig = {
 };
 
 export default nextConfig;
+
+const project = process.env.NEXT_PUBLIC_CODENERVE_SUPABASE_URL;
+const publishable = process.env.NEXT_PUBLIC_CODENERVE_SUPABASE_PUBLISHABLE_KEY;
+if ((project || publishable) && (!/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(project || '') ||
+    !publishable?.startsWith('sb_publishable_'))) {
+  throw new Error('Set both the CodeNerve Supabase project URL and its publishable key.');
+}

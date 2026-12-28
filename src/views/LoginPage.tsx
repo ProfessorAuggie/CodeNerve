@@ -1,5 +1,7 @@
 'use client';
 
+import { learnerEnabled } from '../lib/learner';
+import { LearnerLogin } from '../components/auth/LearnerLogin';
 import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from '../lib/router';
 import { ArrowRight, Eye, EyeOff, AlertCircle, LogOut } from 'lucide-react';
@@ -71,6 +73,7 @@ export function LoginPage() {
   const { pathname } = useLocation();
   const [searchParams] = useSearchParams();
   const { user, isStudentAuthenticated, setAuthenticatedStudentFromBackend, logoutStudent, activePortal } = useUserStore();
+  const [personal, setPersonal] = useState(learnerEnabled && activePortal === 'global');
   const mode = searchParams.get('mode');
   const register = mode === 'register' || (mode !== 'login' && pathname === '/register');
   const [error, setError] = useState('');
@@ -146,6 +149,11 @@ export function LoginPage() {
           </div>
         ) : (
           <>
+            {learnerEnabled && <div className="account-switch" role="group" aria-label="Account type">
+              <button type="button" aria-pressed={personal} onClick={()=>setPersonal(true)}>Independent</button>
+              <button type="button" aria-pressed={!personal} onClick={()=>setPersonal(false)}>Institutional</button>
+            </div>}
+            {personal ? <LearnerLogin onVerified={()=>navigate(studyDestination(searchParams.get('next')) ?? '/dashboard', {replace:true})}/> : <>
             <div className="account-switch" role="group" aria-label="Student account">
               <button type="button" disabled={busy} aria-pressed={!register} onClick={() => switchMode('login')}>Sign in</button>
               <button type="button" disabled={busy} aria-pressed={register} onClick={() => switchMode('register')}>Create account</button>
@@ -186,6 +194,7 @@ export function LoginPage() {
               </button>
               <p>On a shared device? Sign out when you finish.</p>
             </form>
+            </>}
           </>
         )}
       </section>

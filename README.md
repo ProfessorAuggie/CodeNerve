@@ -6,6 +6,17 @@ A coding practice site by **Vaibhav Kushwaha**.
 
 ![An interactive binary search on the CodeNerve homepage](./public/share.png)
 
+## Enable independent accounts
+
+Use a dedicated Supabase project for CodeNerve. Keep the other platforms on separate projects.
+
+1. Apply [the progress migration](./supabase/migrations/202612280001_learning_progress.sql) once in the new project's SQL editor. Row-level policies restrict each authenticated user to their own record.
+2. Enable email authentication and new signups. Include the numeric code `{{ .Token }}` in the Magic Link email template. Configure custom SMTP for public signups. The default email service restricts recipients.
+3. In CodeNerve's Vercel settings or local `.env.local`, set `NEXT_PUBLIC_CODENERVE_SUPABASE_URL` and `NEXT_PUBLIC_CODENERVE_SUPABASE_PUBLISHABLE_KEY` from that project. Use only the public `sb_publishable_` key. Never expose a database password or service key.
+4. Rebuild and open **Sign in → Independent**. Verify an email code, bookmark a problem and wait for **Synced**. Sign in on another device to check the bookmark, then confirm a different account cannot see it.
+
+The independent option stays hidden when both settings are absent. Existing institutional accounts and faculty approval still use the original server. Accounts and progress are never merged by email. Independent users sync solved status, notes, submission links, bookmarks, lesson completion, quiz scores and custom sets. Reset applies across devices and preserves custom sets. Unsynced changes may remain in browser storage until the same learner reconnects. On shared devices, wait for **Synced** before signing out.
+
 ## Practice a topic
 
 Choose a number in the binary search demo. Step through the comparisons, or press Play to see which half of the array stays in the search. Below the demo, open a topic card to see its practice problems.
@@ -17,7 +28,7 @@ Choose a number in the binary search demo. Step through the comparisons, or pres
 
 The tracks share 100 problems, for **497 practice entries**. Filter by topic, difficulty, platform or completion status. **Solve** opens the exercise on the original coding platform. **Visualize** opens an [AlgoNerve](https://algonerve.vercel.app/) lesson for the exercise or a related technique. The [pattern map](https://codenerve.vercel.app/roadmap/patterns) pairs 127 patterns with exercises. When the lesson teaches a related method, a note explains how to apply it. Some exercises appear in multiple courses or with different solution methods and keep separate progress records.
 
-Visitors can browse without an account. Signed-in students can mark attempts, store solution notes and links, bookmark questions and see recent activity. Progress is stored per student in the current browser. Resetting progress affects both tracks and requires confirmation. Clearing browser data can also remove saved work.
+Visitors can browse without an account. Signed-in students can mark attempts, store solution notes and links, bookmark questions and see recent activity. Institutional progress is stored per student in the current browser. Independent accounts sync progress through Supabase when enabled. Resetting progress affects both tracks and requires confirmation. Clearing browser data can also remove saved work.
 
 The [faculty portal](https://codenerve.vercel.app/admin) supports enrollment, approval and profile management. Faculty assignments are local to the browser. They do not sync across devices.
 

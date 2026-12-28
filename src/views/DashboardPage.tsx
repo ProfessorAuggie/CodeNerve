@@ -121,7 +121,7 @@ export function DashboardPage() {
         <p>{signedIn ? [user.university, user.semester && `Semester ${user.semester}`, user.registrationNumber, user.batch].filter(Boolean).join(' · ')
           : 'Sign in to track solved problems, bookmarks and revision on this device.'}</p>
       </div>
-      {signedIn && <button className="pc-btn" onClick={() => edit(true)}><Pencil size={15}/>Edit profile</button>}
+      {signedIn && !user.id.startsWith('sb:') && <button className="pc-btn" onClick={() => edit(true)}><Pencil size={15}/>Edit profile</button>}
       <Link className="pc-btn" href="/login">{signedIn ? 'Switch account' : 'Sign in'}</Link>
     </div>
     {notice && <p className="pc-alert" role="status">{notice}<button onClick={() => setNotice('')}>Dismiss</button></p>}

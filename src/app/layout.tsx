@@ -4,6 +4,7 @@ import '../components/layout/shell.css';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { AuthPromptModal } from '@/components/auth/AuthPromptModal';
+import { LearnerSession } from '@/components/auth/LearnerSession';
 import { SessionInitializer } from '@/components/auth/SessionInitializer';
 
 const title = 'CodeNerve | Data structures and algorithms practice';
@@ -35,6 +36,7 @@ export default function RootLayout({children}:{children:React.ReactNode}) {
       <a className="cn-skip" href="#cn-main">Skip to content</a>
       <SessionInitializer />
       <Navbar />
+      <LearnerSession />
       <main id="cn-main">{children}</main>
       <AuthPromptModal />
       <Footer />

@@ -111,7 +111,7 @@ export function Navbar() {
             <Sun size={18} className="hidden dark:block"/><Moon size={18} className="dark:hidden"/>
           </button>
           {isStudentAuthenticated ? <>
-            <button className="cn-tool" aria-label="Edit profile" title={user.name} onClick={()=>{setEdit(true);setMenu(false)}}><UserRound size={18}/></button>
+            <button className="cn-tool" aria-label={user.id.startsWith('sb:')?'Account':'Edit profile'} title={user.name} onClick={()=>{if(user.id.startsWith('sb:')) router.push('/login'); else setEdit(true);setMenu(false)}}><UserRound size={18}/></button>
             <button className="cn-tool cn-logout" aria-label="Sign out" title="Sign out" onClick={()=>{logoutStudent();router.push('/')}}><LogOut size={17}/></button>
           </> : <Link className="cn-signin" href="/login" onClick={()=>setMenu(false)}>Sign in</Link>}
           <button className="cn-tool cn-mobile" ref={trigger} aria-label={menu?'Close menu':'Open menu'} aria-controls="main-nav" aria-expanded={menu} onClick={()=>setMenu(!menu)}>{menu?<X size={19}/>:<Menu size={19}/>}</button>

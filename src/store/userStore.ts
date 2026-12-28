@@ -509,6 +509,7 @@ export const useUserStore = create<UserState>()(
 
       clearSession: () => set(guest),
       logoutStudent: () => {
+        if (get().user.id.startsWith('sb:')) { window.dispatchEvent(new Event('learning:logout')); return; }
         setStoredToken(null);
         set(guest);
       },
@@ -627,7 +628,7 @@ export const useUserStore = create<UserState>()(
 
 if (typeof window !== 'undefined') {
   useUserStore.subscribe((state, previous) => {
-    if (!state.isStudentAuthenticated || state.user.id === 'guest') return;
+    if (!state.isStudentAuthenticated || state.user.id === 'guest' || state.user.id.startsWith('sb:')) return;
     if (state.user.id === previous.user.id &&
         state.problemProgress === previous.problemProgress && state.quizScores === previous.quizScores &&
         state.completedLessons === previous.completedLessons && state.bookmarks === previous.bookmarks &&
@@ -639,9 +640,50 @@ if (typeof window !== 'undefined') {
     // Hydrate without writing back an identical message to other tabs.
     if (event.key === STORE_KEY) void useUserStore.persist.rehydrate();
     const state = useUserStore.getState();
-    if (state.isStudentAuthenticated && event.key === progressKey(state.user.id)) {
+    if (!state.user.id.startsWith('sb:') && state.isStudentAuthenticated && event.key === progressKey(state.user.id)) {
       const progress = savedProgress(state.user.id);
       if (progress) useUserStore.setState(progress);
     }
   });
+}
+
+// Independent learners never receive an institutional token or faculty privileges.
+export function learnerAdapter() {
+  let id = '';
+  let unsubscribe: (() => void) | undefined;
+  let applying = false;
+  function restore(data: Progress) {
+    const { user } = useUserStore.getState();
+    if (user.id !== id) return;
+    const progress = learningData(data);
+    const solvedProblemIds = Object.values(progress.problemProgress)
+      .filter(item => item?.status === 'SOLVED').map(item => item.problemId);
+    applying = true;
+    try {
+      useUserStore.setState({ ...progress, students: [studentRecord({
+        ...user, registrationNumber: '', solvedProblemIds,
+        completedLessons: progress.completedLessons, quizScores: progress.quizScores,
+      })] });
+    } finally { applying = false; }
+  }
+  return {
+    start(account: {id: string; email: string}, initial: Progress, change: (data: Progress, reset: boolean) => void) {
+      id = 'sb:' + account.id;
+      useUserStore.setState({ ...guest, isStudentAuthenticated: true, hasChosenTrack: true,
+        user: { ...defaultUser, id, name: account.email.split('@')[0], email: account.email } });
+      restore(initial);
+      unsubscribe = useUserStore.subscribe((state, previous) => {
+        if (applying || state.user.id !== id) return;
+        if (Object.keys(emptyProgress).some(key => state[key as keyof Progress] !== previous[key as keyof Progress])) {
+          change(learningData(state), state.problemProgress === emptyProgress.problemProgress &&
+            state.problemProgress !== previous.problemProgress);
+        }
+      });
+    },
+    restore,
+    stop() {
+      unsubscribe?.();
+      if (useUserStore.getState().user.id === id) useUserStore.getState().clearSession();
+    },
+  };
 }
