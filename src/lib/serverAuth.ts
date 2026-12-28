@@ -1,3 +1,4 @@
+import { projectUrl, publishableKey } from './productionProject';
 import jwt from 'jsonwebtoken';
 import { NextResponse } from 'next/server';
 import { connectDB } from './db';
@@ -62,6 +63,23 @@ export async function verifyAuth(
   const forbidden = { authenticated: false, status: 403, message: 'This account does not have access.' } as const;
   const offline = { authenticated: false, status: 503, message: 'Sign-in is unavailable. Please contact the site administrator.' } as const;
   if (!token) return denied;
+  // Supabase verifies the bearer token. The RPC also checks the current
+  // session, confirmed address and private grant on every privileged request.
+  if (token.startsWith('sb-admin:')) {
+    if (allowedRoles && !allowedRoles.includes('admin')) return forbidden;
+    const url = process.env.NEXT_PUBLIC_CODENERVE_SUPABASE_URL || projectUrl;
+    const apikey = process.env.NEXT_PUBLIC_CODENERVE_SUPABASE_PUBLISHABLE_KEY || publishableKey;
+    try {
+      const response = await fetch(new URL('/rest/v1/rpc/codenerve_is_admin', url), {
+        method: 'POST', cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(8000),
+        headers: { apikey, Authorization: 'Bearer ' + token.slice('sb-admin:'.length), 'Content-Type': 'application/json' },
+        body: '{}',
+      });
+      if (!response.ok) return response.status >= 500 ? offline : denied;
+      if (await response.json() !== true) return forbidden;
+      return { authenticated: true, session: { userId: faculty.id, role: 'admin' } };
+    } catch { return offline; }
+  }
   const key = signingKey();
   if (!key) return offline;
   let claims: jwt.JwtPayload | string;

@@ -10,6 +10,19 @@ export function LearnerSession() {
   const id = useUserStore(state => state.user.id);
   const [status, setStatus] = useState('');
   const institutional = id !== 'guest' && !id.startsWith('sb:');
+  // End elevated mode when the underlying learner session changes, including
+  // a sign-out from another tab. A refreshed token requires a new role check.
+  useEffect(() => {
+    const token = getStoredAdminToken();
+    if (!institutional || !learnerEnabled || !token?.startsWith('sb-admin:')) return;
+    const {data} = learnerClient().auth.onAuthStateChange((_, session) => {
+      if (getStoredAdminToken() === token && token !== 'sb-admin:' + session?.access_token) {
+        useUserStore.getState().logoutAdmin();
+      }
+    });
+    return () => data.subscription.unsubscribe();
+  }, [institutional]);
+
   useEffect(() => {
     if (!learnerEnabled || institutional) return;
     const client = learnerClient();

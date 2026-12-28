@@ -100,3 +100,9 @@ Enter a short-lived [Supabase personal access token](https://supabase.com/dashbo
 - Use `python3 scripts/configure_email.py --check` for a read-only check.
 - Use `python3 scripts/configure_email.py --smtp` to also configure public delivery. Supply your verified sender address, SMTP host, port, username and password when prompted. The built-in sender is restricted to project team addresses.
 - Verify delivery by requesting a code for your own address at [CodeNerve sign-in](https://codenerve.vercel.app/login). The script checks configuration only and sends no email.
+
+### Switching between learner and admin
+
+An independent learner with a private admin grant can sign in with a verified email and open [the faculty portal](https://codenerve.vercel.app/admin). Choose **Open admin** to enter faculty mode. **Return to learner** restores the learner view. Sign out separately when finished. Reloading ends elevated mode.
+
+Apply the admin migrations in order. Manage authorized addresses only in the private `codenerve_private.admin_grants` table using a trusted database administrator account. Each row authorizes the current verified owner of its lowercase email address. Remove the row to revoke the grant. The server rechecks access on every privileged request. The institutional roster still requires MongoDB.

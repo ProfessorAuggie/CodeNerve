@@ -1,12 +1,13 @@
+import { projectUrl, publishableKey } from './productionProject';
 import { createClient } from '@supabase/supabase-js';
 
 // Public browser configuration. Only the canonical site defaults to the live
 // database. Local builds, forks and previews need their own explicit settings.
 const live = typeof window !== 'undefined' && window.location.origin === 'https://codenerve.vercel.app';
 const url = process.env.NEXT_PUBLIC_CODENERVE_SUPABASE_URL ||
-  (live ? 'https://qscgzxvlidgpgojhiqod.supabase.co' : '');
+  (live ? projectUrl : '');
 const key = process.env.NEXT_PUBLIC_CODENERVE_SUPABASE_PUBLISHABLE_KEY ||
-  (live ? 'sb_publishable_nZPKZkMj1N-1P8pk4qun-A_W2rrvxVQ' : '');
+  (live ? publishableKey : '');
 export const learnerEnabled = Boolean(url && key);
 let client: ReturnType<typeof createClient> | undefined;
 

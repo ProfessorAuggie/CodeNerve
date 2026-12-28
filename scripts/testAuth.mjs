@@ -151,3 +151,25 @@ learner.stop();
 assert.deepEqual(reconcile({bookmarks:['a']}, {bookmarks:['b']}, {bookmarks:['a','c']}), {bookmarks:['c','b']});
 assert.deepEqual(reconcile({}, {quizScores:{a:2}}, {quizScores:{b:1}}), {quizScores:{b:1,a:2}});
 console.log('Passed independent account isolation, reset and concurrent progress checks.');
+
+// Faculty mode must be checked on the server for each Supabase request.
+const originalFetch = globalThis.fetch;
+try {
+  const bearer = 'sb-admin:mock-session';
+  for (const [decision, expected] of [[true, 200], [false, 403], ['true', 403]]) {
+    globalThis.fetch = async (url, options) => {
+      assert.equal(url.pathname, '/rest/v1/rpc/codenerve_is_admin');
+      assert.equal(options.headers.Authorization, 'Bearer mock-session');
+      assert.equal(options.cache, 'no-store');
+      return Response.json(decision);
+    };
+    assert.equal((await me.GET(request({}, bearer))).status, expected);
+  }
+  globalThis.fetch = async () => new Response(null, {status:401});
+  assert.equal((await me.GET(request({}, bearer))).status, 401);
+  globalThis.fetch = async () => { throw new Error('offline'); };
+  assert.equal((await me.GET(request({}, bearer))).status, 503);
+} finally {
+  globalThis.fetch = originalFetch;
+}
+console.log('Passed server-side Supabase faculty authorization checks.');

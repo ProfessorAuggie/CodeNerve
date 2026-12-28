@@ -14,7 +14,7 @@ function studyDestination(path: string | null) {
   if (!path || !path.startsWith('/')) return null;
   try {
     const url = new URL(path, window.location.origin);
-    if (url.origin !== window.location.origin || !/^\/(problems|lesson|roadmap|dashboard|syllabus|lpu|university)(\/|$)/.test(url.pathname)) return null;
+    if (url.origin !== window.location.origin || !/^\/(problems|lesson|roadmap|dashboard|admin|syllabus|lpu|university)(\/|$)/.test(url.pathname)) return null;
     return url.pathname + url.search + url.hash;
   } catch {
     return null;

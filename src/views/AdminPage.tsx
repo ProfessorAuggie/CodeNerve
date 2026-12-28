@@ -32,7 +32,8 @@ import { PROBLEMS, isProblemInTrack } from '../data/problems';
 import { EditProfileModal } from '../components/common/EditProfileModal';
 import '../components/auth/account.css';
 import Link from 'next/link';
-import { apiCreateStudent, apiAdminLogin, apiGetStudents, apiSyncGoogleSheet } from '../lib/api';
+import { learnerClient } from '../lib/learner';
+import { apiGetMe, getStoredAdminToken, setStoredAdminToken, apiCreateStudent, apiAdminLogin, apiGetStudents, apiSyncGoogleSheet } from '../lib/api';
 import type { StudentRecord } from '../types';
 
 export function AdminPage() {
@@ -151,6 +152,31 @@ function FacultyPortal() {
       setIsSyncingSheet(false);
     }
   };
+
+  const [canSwitch, setCanSwitch] = useState(false);
+  useEffect(() => {
+    if (!user.id.startsWith('sb:')) return;
+    let active = true;
+    void learnerClient().rpc('codenerve_is_admin').then(({data}) => {
+      if (active) setCanSwitch(data === true);
+    });
+    return () => { active = false; };
+  }, [user.id]);
+
+  async function openFaculty() {
+    setIsSubmitting(true);
+    try {
+      const {data: {session}} = await learnerClient().auth.getSession();
+      if (!session || 'sb:' + session.user.id !== user.id) throw new Error();
+      const token = 'sb-admin:' + session.access_token;
+      const result = await apiGetMe(token);
+      if (!result.success || !result.admin || useUserStore.getState().user.id !== user.id) throw new Error();
+      setStoredAdminToken(token);
+      setAuthenticatedAdminFromBackend(result.admin);
+    } catch {
+      setAuthErrorMessage('Could not verify admin access. Sign in again and retry.');
+    } finally { setIsSubmitting(false); }
+  }
 
   const handleLogin = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -305,6 +331,8 @@ function FacultyPortal() {
           <div className="account-symbol"><ShieldCheck size={28} /></div>
           <h1>Faculty sign in</h1>
           <p>Manage your student roster, review registrations and prepare assignments.</p>
+          {canSwitch && user.id.startsWith('sb:') && <button className="account-button account-primary"
+            disabled={isSubmitting} onClick={openFaculty}>Open admin as {user.email}</button>}
           <form className="account-stack" onSubmit={handleLogin} aria-busy={isSubmitting}>
             <div className="account-field">
               <label htmlFor="faculty-passcode">Faculty passcode</label>
@@ -323,7 +351,7 @@ function FacultyPortal() {
               <Unlock size={16} />{isSubmitting ? 'Verifying…' : 'Sign in to faculty portal'}
             </button>
           </form>
-          <Link className="account-link" href="/login">Go to student sign in</Link>
+          <Link className="account-link" href="/login?next=/admin">Go to student sign in</Link>
         </section>
       </div>
     );
@@ -404,10 +432,10 @@ function FacultyPortal() {
           <button
             onClick={logoutAdmin}
             className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-rose-50 dark:bg-rose-950/40 text-rose-700 dark:text-rose-300 hover:bg-rose-100 dark:hover:bg-rose-900/50 border border-rose-200 dark:border-rose-800/50 transition cursor-pointer"
-            title="Lock and exit admin session"
+            title="Exit admin mode"
           >
             <Lock className="h-3.5 w-3.5" />
-            <span>Lock Session</span>
+            <span>{getStoredAdminToken()?.startsWith('sb-admin:') ? 'Return to learner' : 'Lock Session'}</span>
           </button>
         </div>
       </div>

@@ -25,7 +25,11 @@ function storeToken(key: string, value: string | null) {
 export const getStoredToken = () => readToken(TOKEN_KEY);
 export const getStoredAdminToken = () => readToken(ADMIN_TOKEN_KEY);
 export const setStoredToken = (token: string | null) => storeToken(TOKEN_KEY, token);
-export const setStoredAdminToken = (token: string | null) => storeToken(ADMIN_TOKEN_KEY, token);
+export function setStoredAdminToken(token: string | null) {
+  // Elevated mode is scoped to the current tab and ends on reload.
+  if (token?.startsWith('sb-admin:')) memory.set(ADMIN_TOKEN_KEY, token);
+  else storeToken(ADMIN_TOKEN_KEY, token);
+}
 
 export type StudentData = Partial<StudentRecord> & {
   _id?: string;
