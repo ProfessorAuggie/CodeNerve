@@ -175,9 +175,82 @@ def simulated_account(browser):
     ctx.close()
 
 
+def simulated_faculty(browser):
+    if urlparse(BASE).hostname not in ('127.0.0.1', 'localhost'):
+        return
+    tests = {}
+    errors = []
+    service = {'roster': False, 'write': False}
+    faculty = dict(id='test-faculty', name='Test faculty', role='admin')
+
+    def mock(route):
+        req = route.request
+        path = urlparse(req.url).path
+        if path == '/api/auth/admin':
+            return route.fulfill(json=dict(success=True, admin=faculty, token='test-faculty-session'))
+        if req.headers.get('authorization') == 'Bearer test-faculty-session':
+            if path == '/api/auth/me':
+                return route.fulfill(json=dict(success=True, admin=faculty))
+            if path == '/api/students' and service['roster']:
+                return route.fulfill(json=dict(success=True, students=[]))
+            if path == '/api/faculty/tests':
+                if req.method == 'GET':
+                    return route.fulfill(json=dict(success=True, tests=list(tests.values())))
+                if req.method == 'POST' and service['write']:
+                    test = req.post_data_json
+                    tests[test['id']] = test
+                    return route.fulfill(json=dict(success=True))
+                if req.method == 'DELETE':
+                    tests.pop(urlparse(req.url).query.split('=')[1])
+                    return route.fulfill(json=dict(success=True))
+        return route.fulfill(status=503, json=dict(success=False, message='Offline in test'))
+
+    def sign_in(width):
+        ctx = browser.new_context(viewport=dict(width=width, height=850), reduced_motion='reduce')
+        ctx.route('**/api/**', mock)
+        p = ctx.new_page()
+        p.on('pageerror', lambda exc: errors.append(str(exc)))
+        p.goto(BASE+'/admin')
+        expect(p.locator('a[href*="account=independent"]')).to_be_visible()
+        p.fill('#faculty-passcode', 'test-only')
+        p.click('form [type=submit]')
+        expect(p.get_by_text('Assign & Manage Tests')).to_be_visible()
+        return p
+
+    p = sign_in(1200)
+    expect(p.get_by_text('The student roster is unavailable', exact=False)).to_be_visible()
+    service['roster'] = True
+    p.get_by_role('button', name='Refresh roster').click()
+    expect(p.get_by_text('The student roster is unavailable', exact=False)).to_have_count(0)
+    p.get_by_text('Assign & Manage Tests').click()
+    p.fill('#assignment-testTitle', 'Only a test')
+    p.fill('#assignment-dueDate', '2033-04-21')
+    p.locator('form button[aria-pressed]').first.click()
+    p.get_by_role('button', name='Save test for').click()
+    expect(p.get_by_text('On this device', exact=True)).to_be_visible()
+    assert not tests
+    service['write'] = True
+    p.get_by_role('button', name='Save to server').click()
+    expect(p.get_by_text('Saved to server', exact=True)).to_be_visible()
+    assert len(tests) == 1
+    p.context.close()
+
+    p = sign_in(360)
+    p.get_by_text('Assign & Manage Tests').click()
+    expect(p.get_by_text('Only a test', exact=True)).to_be_visible()
+    assert p.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    p.on('dialog', lambda dialog: dialog.accept())
+    p.get_by_role('button', name='Delete Only a test').click()
+    expect(p.get_by_text('No saved tests yet.')).to_be_visible()
+    assert not tests and not errors, errors
+    p.context.close()
+    print('Faculty roster recovery, failed save, retry, new-device restore and deletion passed.')
+
+
 if __name__=='__main__':
     with sync_playwright() as pw:
         browser=pw.chromium.launch(executable_path=which('chromium') or which('google-chrome'))
         browser_checks(browser)
         simulated_account(browser)
+        simulated_faculty(browser)
         browser.close()

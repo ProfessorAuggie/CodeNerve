@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import Link from 'next/link';
+import { useRoadmapTrack } from '@/components/roadmap/useRoadmapTrack';
 import { useParams } from 'next/navigation';
 import { CalendarDays, CodeXml, GitFork, Globe, GraduationCap, ListTree, Network } from 'lucide-react';
 import { DSA_ROADMAP, CPP_PATH } from '../data/learningPaths';
@@ -34,10 +35,10 @@ const stats = {
 
 export function RoadmapPage() {
   const { pathId } = useParams<{pathId?: string}>();
-  const { activePortal, setActivePortal, updateStudentActivity } = useUserStore();
+  const updateStudentActivity = useUserStore(state => state.updateStudentActivity);
   const requested = ['cpp-path','cse202','cse205'].includes(pathId ?? '') ? 'lpu'
     : ['flowchart','dsa-roadmap','patterns'].includes(pathId ?? '') ? 'global' : undefined;
-  const track = requested ?? activePortal;
+  const track = useRoadmapTrack(requested);
   const academic = track === 'lpu';
   const roadmap = academic ? CPP_PATH : DSA_ROADMAP;
   const view = pathId === 'patterns' ? 'patterns' : pathId === roadmap.id ? 'list' : 'flowchart';
@@ -52,9 +53,6 @@ export function RoadmapPage() {
     {id:'plans', path:'plans', Icon:CalendarDays, short:'Plans', name:'Plan by timeline', tag:'5 plans'},
   ];
 
-  useEffect(() => {
-    if (requested) setActivePortal(requested);
-  }, [requested, setActivePortal]);
   useEffect(() => {
     updateStudentActivity(academic ? 'Studying the LPU roadmap' : 'Exploring the DSA roadmap');
   }, [academic, updateStudentActivity]);

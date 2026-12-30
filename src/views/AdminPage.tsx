@@ -34,29 +34,34 @@ import '../components/auth/account.css';
 import Link from 'next/link';
 import { learnerClient } from '../lib/learner';
 import { apiGetMe, getStoredAdminToken, setStoredAdminToken, apiCreateStudent, apiAdminLogin, apiGetStudents, apiSyncGoogleSheet } from '../lib/api';
-import type { StudentRecord } from '../types';
+import { useFacultyTests } from '../components/auth/useFacultyTests';
+import type { AssignedTest, StudentRecord } from '../types';
 
 export function AdminPage() {
   const signedIn = useUserStore(state => state.isAdminAuthenticated);
+  const id = useUserStore(state => state.user.id);
   // Keep roster selections and unsaved form data inside a single faculty session.
-  return <FacultyPortal key={signedIn ? 'faculty' : 'guest'}/>;
+  return <FacultyPortal key={id + (signedIn ? ':faculty' : ':guest')}/>;
 }
 
 function FacultyPortal() {
   const { 
     user,
     students, 
-    assignedTests, 
     isAdminAuthenticated, 
     setAuthenticatedAdminFromBackend,
     setStudentsFromBackend,
     logoutAdmin, 
     assignTest, 
-    deleteAssignedTest,
     approveStudent,
     disapproveStudent,
     deleteStudent,
   } = useUserStore();
+
+  const library = useFacultyTests(isAdminAuthenticated);
+  const assignedTests = library.tests;
+  const [rosterReady, setRosterReady] = useState(false);
+  const [rosterError, setRosterError] = useState('');
 
   // Authentication Form State
   const [passcode, setPasscode] = useState('');
@@ -97,9 +102,11 @@ function FacultyPortal() {
     if (!useUserStore.getState().isAdminAuthenticated) return;
     setIsSyncing(false);
     if (!result.success || !result.students) {
-      setToastMessage({ text: result.message || 'Could not load the student roster.', type: 'error' });
+      setRosterError('The student roster is unavailable. Refresh the roster to try again.');
       return;
     }
+    setRosterReady(true);
+    setRosterError('');
     setStudentsFromBackend(result.students);
     if (showConfirmation) setToastMessage({ text: 'Student roster refreshed.', type: 'success' });
   }, [setStudentsFromBackend]);
@@ -115,7 +122,9 @@ function FacultyPortal() {
 
   async function refreshRoster(showConfirmation = false) {
     setIsSyncing(true);
-    applyRoster(await apiGetStudents(), showConfirmation);
+    const token = getStoredAdminToken();
+    const result = await apiGetStudents();
+    if (token && token === getStoredAdminToken()) applyRoster(result, showConfirmation);
   }
 
   async function changeStudent(student: StudentRecord, action: 'approve' | 'suspend' | 'delete') {
@@ -153,15 +162,16 @@ function FacultyPortal() {
     }
   };
 
-  const [canSwitch, setCanSwitch] = useState(false);
+  const [access, setAccess] = useState<'checking' | 'granted' | 'denied' | 'error'>('checking');
+  const [accessAttempt, setAccessAttempt] = useState(0);
   useEffect(() => {
-    if (!user.id.startsWith('sb:')) return;
+    if (isAdminAuthenticated || !user.id.startsWith('sb:')) return;
     let active = true;
-    void learnerClient().rpc('codenerve_is_admin').then(({data}) => {
-      if (active) setCanSwitch(data === true);
-    });
+    void learnerClient().rpc('codenerve_is_admin').then(({data, error}) => {
+      if (active) setAccess(error ? 'error' : data === true ? 'granted' : 'denied');
+    }, () => { if (active) setAccess('error'); });
     return () => { active = false; };
-  }, [user.id]);
+  }, [user.id, isAdminAuthenticated, accessAttempt]);
 
   async function openFaculty() {
     setIsSubmitting(true);
@@ -210,7 +220,6 @@ function FacultyPortal() {
   const [dueDate, setDueDate] = useState('');
   const [selectedProblemIds, setSelectedProblemIds] = useState<string[]>([]);
   const [problemSearch, setProblemSearch] = useState('');
-  const [testCreatedSuccess, setTestCreatedSuccess] = useState(false);
 
   // New student onboarding
   const [newStudentName, setNewStudentName] = useState('');
@@ -224,27 +233,31 @@ function FacultyPortal() {
   // Handle Assigning a New Test
   const handleAssignTest = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!testTitle.trim() || selectedProblemIds.length === 0) return;
+    if (library.busy || library.status === 'loading' || !testTitle.trim() || !targetBatch.trim() || selectedProblemIds.length === 0) return;
 
-    assignTest({
+    const test: AssignedTest = {
+      id: 'test-' + crypto.randomUUID(),
+      createdAt: new Date().toISOString(),
+      submissionsCount: 0,
       title: testTitle.trim(),
       description: testDescription.trim(),
       targetTrack,
-      targetBatch,
+      targetBatch: targetBatch.trim(),
       subjectCode,
       problemIds: selectedProblemIds,
       durationMinutes: Number(durationMinutes),
       totalMarks: Number(totalMarks),
       dueDate,
       createdBy: user.name || 'Faculty',
-      totalAssignedCount: students.filter((s) => targetTrack === 'all' || s.track === targetTrack).length,
-    });
+      totalAssignedCount: students.filter(s => (targetTrack === 'all' || s.track === targetTrack)
+        && s.batch === targetBatch.trim()).length,
+    };
+    assignTest(test);
+    void library.change('save', test);
 
     setTestTitle('');
     setTestDescription('');
     setSelectedProblemIds([]);
-    setTestCreatedSuccess(true);
-    setTimeout(() => setTestCreatedSuccess(false), 3500);
   };
 
   const handleRegisterStudent = async (event: React.FormEvent<HTMLFormElement>) => {
@@ -331,8 +344,19 @@ function FacultyPortal() {
           <div className="account-symbol"><ShieldCheck size={28} /></div>
           <h1>Faculty sign in</h1>
           <p>Manage your student roster, review registrations and prepare assignments.</p>
-          {canSwitch && user.id.startsWith('sb:') && <button className="account-button account-primary"
-            disabled={isSubmitting} onClick={openFaculty}>Open admin as {user.email}</button>}
+          {!user.id.startsWith('sb:') ? (
+            <Link className="account-button account-primary" href="/login?account=independent&next=/admin">
+              Sign in with an authorized email
+            </Link>
+          ) : access === 'checking' ? <p role="status">Checking faculty access…</p>
+            : access === 'denied' ? <p role="status">This account has learner access only.</p>
+            : access === 'error' ? (
+              <button className="account-button" onClick={() => {
+                setAccess('checking');
+                setAccessAttempt(value => value + 1);
+              }}>Retry faculty access check</button>
+            ) : <button className="account-button account-primary"
+              disabled={isSubmitting} onClick={openFaculty}>Open admin as {user.email}</button>}
           <form className="account-stack" onSubmit={handleLogin} aria-busy={isSubmitting}>
             <div className="account-field">
               <label htmlFor="faculty-passcode">Faculty passcode</label>
@@ -440,6 +464,9 @@ function FacultyPortal() {
         </div>
       </div>
 
+      {rosterError && <div role="alert" className="account-error">
+        <AlertCircle size={17} /> {rosterError} {rosterReady && 'Showing the last loaded records.'}
+      </div>}
       {/* KPI Stats Grid */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         {/* Total Students */}
@@ -448,7 +475,7 @@ function FacultyPortal() {
             <span>Enrolled Students</span>
             <Users className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
           </div>
-          <div className="text-3xl font-extrabold text-slate-900 dark:text-white">{totalStudentsCount}</div>
+          <div className="text-3xl font-extrabold text-slate-900 dark:text-white">{rosterReady ? totalStudentsCount : '—'}</div>
           <div className="text-[11px] text-slate-500 dark:text-slate-400">Across LPU & Global Tracks</div>
         </div>
 
@@ -458,7 +485,7 @@ function FacultyPortal() {
             <span>Marked online</span>
             <span className="flex h-2.5 w-2.5 rounded-full bg-emerald-500 animate-ping" />
           </div>
-          <div className="text-3xl font-extrabold text-emerald-600 dark:text-emerald-300">{onlineStudentsCount}</div>
+          <div className="text-3xl font-extrabold text-emerald-600 dark:text-emerald-300">{rosterReady ? onlineStudentsCount : '—'}</div>
           <div className="text-[11px] text-emerald-700/80 dark:text-emerald-400/80">At last refresh</div>
         </div>
 
@@ -468,8 +495,8 @@ function FacultyPortal() {
             <span>Assigned Tests</span>
             <FileText className="h-4 w-4 text-brand-500 dark:text-brand-400" />
           </div>
-          <div className="text-3xl font-extrabold text-slate-900 dark:text-white">{activeTestsCount}</div>
-          <div className="text-[11px] text-slate-500 dark:text-slate-400">Stored in this browser</div>
+          <div className="text-3xl font-extrabold text-slate-900 dark:text-white">{library.status === 'ready' ? activeTestsCount : '—'}</div>
+          <div className="text-[11px] text-slate-500 dark:text-slate-400">{library.status === 'ready' ? 'Server and device' : library.status === 'error' ? 'Library unavailable' : 'Loading library…'}</div>
         </div>
 
         {/* Total Solved Across Cohort */}
@@ -478,7 +505,7 @@ function FacultyPortal() {
             <span>Cohort Problem Solves</span>
             <BarChart3 className="h-4 w-4 text-indigo-500 dark:text-indigo-400" />
           </div>
-          <div className="text-3xl font-extrabold text-slate-900 dark:text-white">{totalProblemsSolvedCohort}</div>
+          <div className="text-3xl font-extrabold text-slate-900 dark:text-white">{rosterReady ? totalProblemsSolvedCohort : '—'}</div>
           <div className="text-[11px] text-slate-500 dark:text-slate-400">Recorded in student profiles</div>
         </div>
       </div>
@@ -496,7 +523,7 @@ function FacultyPortal() {
           <Users className="h-4 w-4" />
           <span>Student roster</span>
           <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-indigo-100 dark:bg-indigo-500/30 text-indigo-700 dark:text-indigo-200">
-            {students.length}
+            {rosterReady ? students.length : '—'}
           </span>
           {pendingStudentsCount > 0 && (
             <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 border border-amber-300 dark:border-amber-500/40 animate-pulse">
@@ -516,7 +543,7 @@ function FacultyPortal() {
           <FileText className="h-4 w-4" />
           <span>Assign & Manage Tests</span>
           <span className="text-[10px] font-bold px-1.5 py-0.2 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
-            {assignedTests.length} Active
+            {library.status === 'ready' ? assignedTests.length : '—'} saved
           </span>
         </button>
 
@@ -539,7 +566,7 @@ function FacultyPortal() {
       {/* ─────────────────────────────────────────────────────────────
           TAB 1: LIVE STUDENT TRACKING & ROSTER
          ───────────────────────────────────────────────────────────── */}
-      {activeTab === 'students' && (
+      {activeTab === 'students' && rosterReady && (
         <div className="space-y-6">
           {/* Pending Registrations Attention Banner */}
           {pendingStudentsCount > 0 && (
@@ -965,21 +992,17 @@ function FacultyPortal() {
             <div className="flex items-center justify-between">
               <div>
                 <h2 className="text-lg font-bold text-slate-900 dark:text-white">Assign New Curriculum Test</h2>
-                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">Tests are stored in this browser. Share each problem with your students separately.</p>
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-0.5">New tests are saved to your private server library and kept on this device for matching students. Share problems with other devices separately.</p>
               </div>
-              {testCreatedSuccess && (
-                <span className="px-2.5 py-1 rounded-lg bg-emerald-500/10 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30 dark:border-emerald-500/40 text-xs font-bold animate-in fade-in">
-                  Test saved.
-                </span>
-              )}
             </div>
 
+            {library.notice && <p role="status" className="text-sm font-semibold">{library.notice}</p>}
             <form onSubmit={handleAssignTest} className="space-y-4 pt-2">
               <div>
                 <label htmlFor="assignment-testTitle" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
                   Test Title
                 </label>
-                <input id="assignment-testTitle"
+                <input id="assignment-testTitle" maxLength={256}
                   type="text"
                   required
                   value={testTitle}
@@ -993,7 +1016,7 @@ function FacultyPortal() {
                 <label htmlFor="assignment-testDescription" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
                   Description / Exam Instructions
                 </label>
-                <textarea id="assignment-testDescription"
+                <textarea id="assignment-testDescription" maxLength={8192}
                   rows={2}
                   value={testDescription}
                   onChange={(e) => setTestDescription(e.target.value)}
@@ -1043,7 +1066,7 @@ function FacultyPortal() {
                   <label htmlFor="assignment-targetBatch" className="block text-xs font-semibold text-slate-700 dark:text-slate-300 uppercase tracking-wider mb-1.5">
                     Target Batch
                   </label>
-                  <input id="assignment-targetBatch"
+                  <input id="assignment-targetBatch" maxLength={150} required
                     type="text"
                     value={targetBatch}
                     onChange={(e) => setTargetBatch(e.target.value)}
@@ -1060,7 +1083,7 @@ function FacultyPortal() {
                   </label>
                   <input id="assignment-durationMinutes"
                     type="number"
-                    min={15}
+                    min={15} required
                     max={180}
                     value={durationMinutes}
                     onChange={(e) => setDurationMinutes(Number(e.target.value))}
@@ -1073,7 +1096,7 @@ function FacultyPortal() {
                     Total Marks
                   </label>
                   <input id="assignment-totalMarks"
-                    type="number" min={1} required
+                    type="number" min={1} max={1000000} required
                     value={totalMarks}
                     onChange={(e) => setTotalMarks(Number(e.target.value))}
                     className="w-full rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 px-3 py-2 text-xs text-slate-900 dark:text-slate-200 focus:outline-none focus:border-indigo-500"
@@ -1114,10 +1137,11 @@ function FacultyPortal() {
                   {availableProblemsForTest.slice(0, 30).map((p) => {
                     const isSelected = selectedProblemIds.includes(p.id);
                     return (
-                      <div
+                      <button type="button"
                         key={p.id}
+                        aria-pressed={isSelected}
                         onClick={() => toggleProblemSelection(p.id)}
-                        className={`flex items-center justify-between p-2 rounded-lg text-xs cursor-pointer transition ${
+                        className={`w-full text-left flex items-center justify-between p-2 rounded-lg text-xs cursor-pointer transition ${
                           isSelected
                             ? 'bg-indigo-100 text-indigo-900 border border-indigo-300 dark:bg-indigo-900/40 dark:text-indigo-200 dark:border-indigo-500/40'
                             : 'bg-white hover:bg-slate-100 dark:bg-slate-900/60 text-slate-700 dark:text-slate-300 dark:hover:bg-slate-800/80 border border-slate-200/80 dark:border-transparent'
@@ -1132,7 +1156,7 @@ function FacultyPortal() {
                             {isSelected ? '✓' : ''}
                           </span>
                         </div>
-                      </div>
+                      </button>
                     );
                   })}
                 </div>
@@ -1140,7 +1164,7 @@ function FacultyPortal() {
 
               <button
                 type="submit"
-                disabled={selectedProblemIds.length === 0}
+                disabled={library.busy || library.status === 'loading' || !testTitle.trim() || !targetBatch.trim() || selectedProblemIds.length === 0}
                 className="w-full flex items-center justify-center gap-2 py-3 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white font-bold text-xs shadow-lg shadow-indigo-600/30 transition cursor-pointer"
               >
                 <Plus className="h-4 w-4" />
@@ -1153,13 +1177,15 @@ function FacultyPortal() {
           <div className="lg:col-span-6 space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="text-lg font-bold text-slate-900 dark:text-white">Active Assigned Tests</h3>
-                <p className="text-xs text-slate-500 dark:text-slate-400">Saved in this browser</p>
+                <h3 className="text-lg font-bold text-slate-900 dark:text-white">Test library</h3>
+                <p className="text-xs text-slate-500 dark:text-slate-400">{library.status === 'loading' ? 'Loading your tests…' : library.status === 'error' ? 'Could not load all server tests.' : 'Server copies are private to your account.'}</p>
               </div>
-              <span className="text-xs text-indigo-600 dark:text-indigo-400 font-semibold">{assignedTests.length} saved</span>
+              <button type="button" className="text-xs text-indigo-600 dark:text-indigo-400 font-semibold"
+                disabled={library.busy || library.status === 'loading'} onClick={library.refresh}>Refresh library</button>
             </div>
 
             <div className="space-y-3">
+              {library.status === 'ready' && !assignedTests.length && <p className="text-sm">No saved tests yet.</p>}
               {assignedTests.map((t) => (
                 <div
                   key={t.id}
@@ -1177,7 +1203,9 @@ function FacultyPortal() {
                     </div>
 
                     <button
-                      onClick={() => deleteAssignedTest(t.id)}
+                      disabled={library.busy || library.status === 'loading'}
+                      aria-label={'Delete ' + t.title}
+                      onClick={() => void library.change('delete', t)}
                       className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-500/10 transition"
                       title="Delete test"
                     >
@@ -1198,6 +1226,13 @@ function FacultyPortal() {
                     <span className="text-indigo-600 dark:text-indigo-300 font-medium">Batch: {t.targetBatch}</span>
                   </div>
 
+                  <div className="text-xs flex items-center gap-3">
+                    {library.saved.has(t.id) ? <span>Saved to server</span> : <>
+                      <span>On this device</span>
+                      <button type="button" disabled={library.busy || library.status === 'loading'}
+                        className="font-semibold underline" onClick={() => void library.change('save', t)}>Save to server</button>
+                    </>}
+                  </div>
                   {/* Submission Rate Bar */}
                   <div className="pt-2 border-t border-slate-100 dark:border-slate-800/80">
                     <div className="flex items-center justify-between text-[11px] mb-1">
@@ -1209,7 +1244,7 @@ function FacultyPortal() {
                     <div className="h-1.5 w-full bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
                       <div
                         className="h-full bg-emerald-500"
-                        style={{ width: `${Math.round((t.submissionsCount / t.totalAssignedCount) * 100)}%` }}
+                        style={{ width: `${t.totalAssignedCount ? Math.min(100, Math.round((t.submissionsCount / t.totalAssignedCount) * 100)) : 0}%` }}
                       />
                     </div>
                   </div>

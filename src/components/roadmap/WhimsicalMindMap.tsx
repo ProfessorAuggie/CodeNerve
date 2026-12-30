@@ -1,10 +1,11 @@
 import Link from 'next/link';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { ArrowUpRight, CheckCircle2, FoldVertical, UnfoldVertical, ListChecks, Scan, Search, Minus, Plus, Maximize, Minimize } from 'lucide-react';
+import { ArrowUpRight, CheckCircle2, ChevronDown, ChevronUp, FoldVertical, UnfoldVertical, ListChecks, Scan, Search, Minus, Plus, Maximize, Minimize } from 'lucide-react';
 import { patternLayout, type PatternBox } from './patternLayout';
 import './pattern-map.css';
 import { WHIMSICAL_DSA_TREE as tree, type WhimsicalTreeNode as Node } from '../../data/whimsicalDsaTreeData';
 import { getProblemsByIds } from '../../data/problems';
+import { matchesProblem, searchText } from '../problems/labels';
 import { useUserStore } from '../../store/userStore';
 import { TopicDrawer } from './TopicDrawer';
 
@@ -14,9 +15,20 @@ function flatten(nodes: Node[]): Node[] {
 const nodes = flatten(tree);
 const ids = [...new Set(nodes.filter(n => !n.children?.length).flatMap(n => n.problemIds ?? []))];
 const problems = getProblemsByIds(ids);
+const exercises = new Map(problems.map(p => [p.id, p]));
+// An exercise can appear in several leaves. A collapsed branch reports each once.
+const branchIds = new Map(nodes.map(n => [n.id, [...new Set(flatten([n]).flatMap(child =>
+  child.children?.length ? [] : child.problemIds ?? []))].filter(id => exercises.has(id))]));
 
+function matchesPattern(node: Node, term: string) {
+  return searchText([node.title, node.description, node.keyRule].join(' ')).includes(searchText(term));
+}
 function matches(node: Node, term: string): boolean {
-  return [node.title, node.description, node.keyRule].join(' ').toLowerCase().includes(term);
+  if (matchesPattern(node,term)) return true;
+  return !!node.problemIds?.some(id => {
+    const problem = exercises.get(id);
+    return problem && matchesProblem(problem,term);
+  });
 }
 function search(nodes: Node[], term: string): Node[] {
   return nodes.flatMap(node => {
@@ -29,6 +41,7 @@ function search(nodes: Node[], term: string): Node[] {
 const allBranches = new Set(nodes.filter(n => n.children?.length).map(n=>n.id));
 const categorySizes = new Map(tree.map(n=>[n.id,flatten(n.children ?? []).length]));
 type Point = {x:number; y:number};
+type Zoom = number | 'fit' | undefined;
 type Focus = {node:string; reveal?:boolean; previous?:Point} | {point:Point; anchor:Point} | {scroll:Point};
 
 function curve(box:PatternBox) {
@@ -62,11 +75,13 @@ export function WhimsicalMindMap({fitScreen = true}: {fitScreen?: boolean}) {
     return ()=>document.removeEventListener('keydown',exit);
   },[fullscreen]);
   const pinch = useRef<number | null>(null);
-  const drag = useRef<Point | null>(null);
+  const drag = useRef<{pointer:number; start:Point; scroll:Point} | null>(null);
+  const dragged = useRef(false);
   const [size,resize] = useState({width:1000,height:700});
-  const [zoom,setZoom] = useState<number>();
+  const [zoom,setZoom] = useState<Zoom>();
   const [expanded,setExpanded] = useState<Set<string>>(()=>new Set());
   const [query,setQuery] = useState('');
+  const [result,setResult] = useState<string>();
   const [searchOpen,setSearchOpen] = useState(allBranches);
   const [selected,select] = useState<Node>();
   const progress = useUserStore(s => s.problemProgress);
@@ -77,12 +92,16 @@ export function WhimsicalMindMap({fitScreen = true}: {fitScreen?: boolean}) {
   const changeOpen=term ? setSearchOpen : setExpanded;
   const layout = useMemo(()=>patternLayout(term ? search(tree,term) : tree,open,size.width,widths),[term,open,size.width,widths]);
   const {compact,root,rows}=layout;
-  const fit = Math.floor(100*Math.min(size.width/layout.width,size.height/layout.height));
+  const hits = useMemo(()=>term ? rows.filter(row=>matches(row.node,term)) : [],[rows,term]);
+  const position = Math.max(0,hits.findIndex(row=>row.node.id===result));
+  const currentHit = hits[position];
+  const fit = Math.max(1,Math.floor(100*Math.min(1,size.width/layout.width,size.height/layout.height)));
   const overview = useMemo(()=>patternLayout(tree,new Set(),size.width,widths),[size.width,widths]);
-  // Keep labels legible on narrow screens and preserve the overview scale while branching.
-  const defaultZoom = Math.max(71,Math.floor(100*Math.min(1,size.width/overview.width,
-    size.height/overview.height)));
-  const scale=(zoom ?? defaultZoom)/100;
+  // Fit every category initially, even on a short screen. Open branches and
+  // search results can be panned, so prioritize readable text for them.
+  const overviewZoom = Math.floor(100*Math.min(1,size.width/overview.width,size.height/overview.height));
+  const defaultZoom = !term && !open.size ? fit : Math.max(80,overviewZoom);
+  const scale=(zoom==='fit' ? fit : zoom ?? defaultZoom)/100;
   // A screen of free space around the tree lets users drag even a fitted map.
   const left=size.width, top=size.height;
   const centered = {
@@ -90,7 +109,7 @@ export function WhimsicalMindMap({fitScreen = true}: {fitScreen?: boolean}) {
     y:top+Math.min(0,(layout.height*scale-size.height)/2),
   };
   const focus=useRef<Focus|null>(null);
-  const beforeSearch=useRef<{scroll:Point; zoom?:number}>({scroll:{x:0,y:0}});
+  const beforeSearch=useRef<{scroll:Point; zoom:Zoom; size:typeof size} | null>(null);
 
   useEffect(()=>{
     const element=pane.current!;
@@ -104,7 +123,8 @@ export function WhimsicalMindMap({fitScreen = true}: {fitScreen?: boolean}) {
   // Preserve the point under the cursor when zooming. Expanding a branch
   // reveals its children even when the canvas is wider than the screen.
   useLayoutEffect(()=>{
-    const request=focus.current;
+    // Resizing or switching to full screen must keep an active result in view.
+    const request=focus.current ?? (term && zoom!=='fit' ? {node:'match'} : null);
     const viewport=pane.current!;
     if (!request) {
       viewport.scrollTo(centered.x,centered.y);
@@ -119,9 +139,13 @@ export function WhimsicalMindMap({fitScreen = true}: {fitScreen?: boolean}) {
       viewport.scrollTo(left+request.point.x*scale-request.anchor.x,top+request.point.y*scale-request.anchor.y);
       return;
     }
-    const box = request.node==='match' ? rows.find(row=>matches(row.node,term)) :
+    const box = request.node==='first-leaf' ? rows.find(row=>!row.node.children?.length) :
+      request.node==='match' ? currentHit :
       rows.find(row=>row.node.id===request.node);
-    if (!box) return;
+    if (!box) {
+      viewport.scrollTo(centered.x,centered.y);
+      return;
+    }
     const children=request.reveal ? rows.filter(row=>row.parent===box) : [];
     const first=children[0] ?? box;
     const last=children[children.length-1] ?? box;
@@ -132,13 +156,13 @@ export function WhimsicalMindMap({fitScreen = true}: {fitScreen?: boolean}) {
     const limitY=size.height-margin-(last.y-box.y+last.height/2)*scale;
     const minY=margin+(box.y-first.y+first.height/2)*scale;
     const x=limitX<margin ? (size.width-first.width*scale)/2-(first.x-box.x)*scale
-      : Math.max(margin,Math.min(limitX,request.previous?.x ?? limitX/2));
-    const y=Math.max(minY,Math.min(limitY,request.previous?.y ?? size.height/2));
+      : Math.max(margin,Math.min(limitX,request.previous?.x ?? limitX));
+    const y=request.node==='first-leaf' ? minY : Math.max(minY,Math.min(limitY,request.previous?.y ?? size.height/2));
     viewport.scrollTo(left+box.x*scale-x,top+box.y*scale-y);
-  },[layout,compact,scale,rows,left,top,size,term,zoom,centered.x,centered.y]);
+  },[layout,compact,scale,rows,left,top,size,term,zoom,currentHit,centered.x,centered.y]);
 
   function zoomTo(value:number, anchor={x:size.width/2,y:size.height/2}) {
-    const next=Math.max(3,Math.min(180,Math.round(value)));
+    const next=Math.max(Math.min(fit,3),Math.min(180,Math.round(value)));
     if (next === zoom) return;
     const view=pane.current!;
     focus.current={anchor,point:{
@@ -185,36 +209,46 @@ export function WhimsicalMindMap({fitScreen = true}: {fitScreen?: boolean}) {
     const bounds=pane.current!.getBoundingClientRect();
     const rect=button.getBoundingClientRect();
     const previous={x:rect.left-bounds.left,y:rect.top+rect.height/2-bounds.top};
-    focus.current={node:node.id,reveal:next.has(node.id),previous};
-    if (scale<.65) setZoom(undefined);
+    focus.current=!term && !next.size ? null : {node:node.id,reveal:next.has(node.id),previous};
+    // Fit is a snapshot of the current tree. Preserve readable labels when
+    // opening a large branch and refit the overview on the last collapse.
+    if (zoom==='fit' || scale<.65 || (!term && !next.size)) setZoom(undefined);
     changeOpen(next);
   }
   function showAll(expand:boolean) {
-    focus.current=expand ? {node:rows[0]?.node.id,reveal:true} : null;
+    focus.current=expand ? {node:term ? 'match' : 'first-leaf'} : null;
     changeOpen(expand ? new Set(allBranches) : new Set());
     setZoom(undefined);
   }
   function searchFor(text:string) {
     setQuery(text);
+    setResult(undefined);
     if (!text.trim()) {
       if (!term) return;
-      focus.current=beforeSearch.current;
-      setZoom(beforeSearch.current.zoom);
+      const previous=beforeSearch.current;
+      focus.current=previous?.size===size ? previous : null;
+      setZoom(previous?.zoom);
       return;
     }
     if (!term) {
       const view=pane.current!;
-      beforeSearch.current={scroll:{x:view.scrollLeft,y:view.scrollTop},zoom};
+      beforeSearch.current={scroll:{x:view.scrollLeft,y:view.scrollTop},zoom,size};
     }
     focus.current={node:'match'};
     setSearchOpen(new Set(allBranches));
     setZoom(undefined);
   }
+  function nextResult(direction:number) {
+    if (!hits.length) return;
+    const id=hits[(position+direction+hits.length)%hits.length].node.id;
+    focus.current={node:id};
+    setResult(id);
+    setZoom(undefined);
+  }
   function fitMap() {
     focus.current=null;
-    const value=Math.min(100,fit);
-    setZoom(value);
-    if (zoom===value) pane.current?.scrollTo(centered.x,centered.y);
+    setZoom('fit');
+    if (zoom==='fit') pane.current?.scrollTo(centered.x,centered.y);
   }
   const labelZoom = Math.round(scale*100);
   return <section className={'cm-panel wm-map'+(fullscreen?' wm-full':'')} aria-label="DSA pattern explorer">
@@ -224,14 +258,28 @@ export function WhimsicalMindMap({fitScreen = true}: {fitScreen?: boolean}) {
         <button title="Collapse all branches" aria-label="Collapse all" disabled={!rows.length} onClick={()=>showAll(false)}><FoldVertical/></button>
       </div>
       <div className="wm-group">
-        <button aria-label="Zoom out" title="Zoom out" disabled={labelZoom<=3} onClick={()=>zoomTo(labelZoom-10)}><Minus/></button>
+        <button aria-label="Zoom out" title="Zoom out" disabled={labelZoom<=Math.min(fit,3)} onClick={()=>zoomTo(labelZoom-10)}><Minus/></button>
         <button aria-label="Reset zoom" title="Reset zoom to 100%" className="wm-scale" onClick={()=>zoomTo(100)}>{labelZoom}%</button>
         <button aria-label="Zoom in" title="Zoom in" disabled={labelZoom>=180} onClick={()=>zoomTo(labelZoom+10)}><Plus/></button>
         <button aria-label="Fit map" title="Fit map" disabled={!rows.length} onClick={fitMap}><Scan/></button>
         <button aria-label={fullscreen?'Exit full screen':'Full screen'} title={fullscreen?'Exit full screen':'Full screen'}
           onClick={()=>setFullscreen(!fullscreen)}>{fullscreen?<Minimize/>:<Maximize/>}</button>
       </div>
-      <label className="wm-find"><Search/><input type="search" value={query} placeholder="Search patterns…" aria-label="Search patterns" onChange={e=>searchFor(e.target.value)}/></label>
+      <div className="wm-find">
+        <Search aria-hidden="true"/>
+        <input type="search" value={query} placeholder="Search map…" aria-label="Search patterns or problems"
+          onChange={e=>searchFor(e.target.value)} onKeyDown={e=>{
+            if (e.key==='Enter' && hits.length>1) {
+              e.preventDefault();
+              nextResult(e.shiftKey ? -1 : 1);
+            }
+          }}/>
+        {hits.length>1 && <div className="wm-results">
+          <span role="status" aria-label="Search matches">{position+1} / {hits.length}</span>
+          <button aria-label="Previous match" title="Previous match (Shift + Enter)" onClick={()=>nextResult(-1)}><ChevronUp/></button>
+          <button aria-label="Next match" title="Next match (Enter)" onClick={()=>nextResult(1)}><ChevronDown/></button>
+        </div>}
+      </div>
       <Link href="/roadmap/patterns/questions" className="wm-stats" title="View all DSA pattern questions"
         aria-label={`View DSA pattern questions, ${solved} of ${problems.length} solved`}>
         <ListChecks aria-hidden="true"/>Solved <b>{solved} / {problems.length}</b>
@@ -241,14 +289,22 @@ export function WhimsicalMindMap({fitScreen = true}: {fitScreen?: boolean}) {
     <div ref={pane} role="region" aria-label="Pattern map" tabIndex={0}
       className="wm-viewport" style={fitScreen ? undefined : {height:720}}
       onPointerDown={e=>{
-        if (e.pointerType==='touch'||e.button!==0||(e.target as HTMLElement).closest('button')) return;
+        dragged.current=false;
+        if (e.pointerType==='touch'||e.button!==0) return;
         const view=e.currentTarget;
-        view.setPointerCapture(e.pointerId);
-        drag.current={x:e.clientX+view.scrollLeft,y:e.clientY+view.scrollTop};
+        const target=(e.target as Element).closest('button') ?? view;
+        target.setPointerCapture(e.pointerId);
+        drag.current={pointer:e.pointerId,start:{x:e.clientX,y:e.clientY},scroll:{x:view.scrollLeft,y:view.scrollTop}};
       }}
       onPointerMove={e=>{
-        if (drag.current) e.currentTarget.scrollTo(drag.current.x-e.clientX,drag.current.y-e.clientY);
+        if (drag.current?.pointer!==e.pointerId) return;
+        const {start,scroll}=drag.current;
+        const dx=e.clientX-start.x, dy=e.clientY-start.y;
+        if (!dragged.current && Math.hypot(dx,dy)<5) return;
+        dragged.current=true;
+        e.currentTarget.scrollTo(scroll.x-dx,scroll.y-dy);
       }}
+      onClickCapture={e=>{if (e.detail && dragged.current) e.stopPropagation();}}
       onLostPointerCapture={()=>{drag.current=null}}>
       {!rows.length ? <div role="status" className="wm-empty">No patterns found. <button onClick={()=>searchFor('')}>Clear search</button></div> :
         <div className="wm-area" style={{width:left*2+layout.width*scale,height:top*2+layout.height*scale}}>
@@ -260,21 +316,25 @@ export function WhimsicalMindMap({fitScreen = true}: {fitScreen?: boolean}) {
               <h2>DSA Patterns</h2>
               <small>CodeNerve</small>
             </div>
-            {rows.map(({node,x,y,width,height,level})=>{
+            {rows.map(row=>{
+              const {node,x,y,width,height,level}=row;
               const branch=!!node.children?.length;
               const count=categorySizes.get(node.id) ?? node.children?.length;
-              const total=node.problemIds?.length ?? 0;
-              const done=node.problemIds?.filter(id=>progress[id]?.status==='SOLVED').length ?? 0;
+              const linked=branchIds.get(node.id) ?? [];
+              const total=linked.length;
+              const done=linked.filter(id=>progress[id]?.status==='SOLVED').length;
               const complete=total>0 && done===total;
               const label=node.title;
-              return <button type="button" key={node.id} title={label} data-node={node.id}
-                className={'wm-node '+(branch ? 'wm-branch' : 'wm-leaf')+(level===1 ? ' wm-category':'')+(complete?' wm-complete':'')+(term && matches(node,term)?' wm-match':'')}
+              const summary=label+' · '+done+' of '+total+' solved';
+              return <button type="button" key={node.id} title={summary} aria-label={summary} data-node={node.id}
+                className={'wm-node '+(branch ? 'wm-branch' : 'wm-leaf')+(level===1 ? ' wm-category':'')+(complete?' wm-complete':'')+(hits.includes(row)?' wm-match':'')}
                 style={{left:x,top:y-height/2,width,height,'--branch':node.color} as CSSProperties}
+                aria-current={currentHit?.node.id===node.id ? 'true' : undefined}
                 aria-expanded={branch ? open.has(node.id) : undefined}
                 aria-haspopup={branch ? undefined : 'dialog'} onClick={e=>toggle(node,e.currentTarget)}>
-                {complete ? <CheckCircle2 size={15}/> : null}
+                {complete && !branch ? <CheckCircle2 size={15}/> : null}
                 <span>{label}</span>
-                {branch ? <b title={count+' topics and patterns'}>{open.has(node.id)?'−':count}</b> : <>
+                {branch ? <b title={count+' topics and patterns'}>{open.has(node.id)?'−':complete?<CheckCircle2 size={15}/>:count}</b> : <>
                   {node.difficulty && <small data-difficulty={node.difficulty}>{node.difficulty}</small>}
                   {total>0 ? <strong>{done}/{total}</strong> : <ArrowUpRight size={15}/>}
                 </>}
@@ -285,6 +345,7 @@ export function WhimsicalMindMap({fitScreen = true}: {fitScreen?: boolean}) {
     </div>
     {selected && <TopicDrawer title={selected.title} category="DSA pattern" description={selected.description}
       rule={selected.keyRule} comparison={selected.comparison} visualizerId={selected.algorithmId} topicId={selected.id}
+      initialSearch={term && !matchesPattern(selected,term) && matches(selected,term) ? query : ''}
       problems={getProblemsByIds(selected.problemIds ?? []).map(problem =>
         selected.applyToPractice
           ? {...problem, algorithmId:selected.algorithmId} : problem)} onClose={()=>select(undefined)}/>}

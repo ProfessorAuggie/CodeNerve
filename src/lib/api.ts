@@ -1,4 +1,4 @@
-import type { StudentRecord, UserProfile } from '../types';
+import type { AssignedTest, StudentRecord, UserProfile } from '../types';
 
 export const TOKEN_KEY = 'codenerve_auth_token';
 export const ADMIN_TOKEN_KEY = 'codenerve_admin_token';
@@ -51,6 +51,7 @@ export interface ApiResponse {
   admin?: FacultyData;
   student?: StudentData;
   students?: StudentData[];
+  tests?: AssignedTest[];
   count?: number;
 }
 
@@ -67,6 +68,7 @@ async function request(path: string, method: string, body?: object, token?: stri
   try {
     const response = await fetch('/api/' + path, {
       method,
+      signal: AbortSignal.timeout(20000),
       headers: {
         ...(body && { 'Content-Type': 'application/json' }),
         ...(token && { Authorization: 'Bearer ' + token }),
@@ -131,3 +133,11 @@ export const apiDeleteStudent = (id: string) =>
   request('students/' + encodeURIComponent(id), 'DELETE', undefined, getStoredAdminToken());
 export const apiUpdateStudent = (id: string, profile: Partial<StudentRecord>) =>
   request('students/' + encodeURIComponent(id), 'PATCH', profile, getStoredAdminToken());
+
+
+export function requestFacultyTests(action: 'load' | 'save' | 'delete', test?: AssignedTest) {
+  const path = 'faculty/tests';
+  const token = getStoredAdminToken();
+  if (action === 'delete' && test) return request(path + '?id=' + encodeURIComponent(test.id), 'DELETE', undefined, token);
+  return action === 'save' ? request(path, 'POST', test, token) : request(path, 'GET', undefined, token);
+}

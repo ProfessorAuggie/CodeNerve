@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
+import { useRoadmapTrack } from '@/components/roadmap/useRoadmapTrack';
 import { useSearchParams } from 'next/navigation';
 import { CalendarDays, Check, ChevronDown, ChevronRight, Clock3, Flag, Map, PlayCircle } from 'lucide-react';
 import { resolvePlan, timelinePlans } from '@/data/timelinePlans';
@@ -13,16 +14,18 @@ const schedules = timelinePlans.map(resolvePlan);
 
 export function TimelinePage() {
   const key = useSearchParams().get('plan');
-  const plan = schedules.find(item => item.id === key) ?? schedules[2];
-  const setPortal = useUserStore(s => s.setActivePortal);
-  useEffect(() => { setPortal('global'); }, [setPortal]);
+  const preferredPlan = useUserStore(s => s.preferredPlan);
+  const choosePlan = useUserStore(s => s.choosePlan);
+  const plan = schedules.find(item => item.id === (key || preferredPlan)) ?? schedules[2];
+  useRoadmapTrack('global');
 
   return <div className="tl-page cn-wrap">
     <Link className="tl-back" href="/roadmap"><Map size={16}/>Roadmap<ChevronRight size={14}/>Global DSA</Link>
     <h1>Plan by timeline</h1>
     <nav className="tl-plans" aria-label="Study duration">
       {schedules.map(item => <Link key={item.id} href={'/roadmap/plans?plan='+item.id}
-        aria-current={item === plan ? 'page' : undefined} scroll={false}>
+        aria-current={item === plan ? 'page' : undefined} scroll={false}
+        onNavigate={() => choosePlan(item.id)}>
         <strong>{item.name}</strong>
         <span><Clock3 size={14}/>{item.hoursPerDay} hrs/day</span>
       </Link>)}

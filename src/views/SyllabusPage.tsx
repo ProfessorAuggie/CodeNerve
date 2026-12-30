@@ -25,13 +25,14 @@ export function useAcademicSubject(defaultId: string) {
   const params = useSearchParams();
   const subjectId = params.get('subject')?.toLowerCase() || defaultId;
   const chooseTrack = useUserStore(state => state.chooseTrack);
+  const needsLpu = useUserStore(state => state.activePortal !== 'lpu' || !state.hasChosenTrack);
   const updateActivity = useUserStore(state => state.updateStudentActivity);
   const subject = getSubjectById(subjectId) ?? getSubjectById(defaultId) ?? SUBJECTS[0];
   const unit = subject.units.find(u => u.number === Number(params.get('unit')))?.number;
 
   useEffect(() => {
-    chooseTrack('lpu');
-  }, [chooseTrack]);
+    if (needsLpu) chooseTrack('lpu');
+  }, [chooseTrack, needsLpu]);
   useEffect(() => {
     updateActivity(`Studying LPU · ${subject.code}`);
   }, [subject.code, updateActivity]);

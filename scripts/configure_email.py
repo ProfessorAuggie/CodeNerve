@@ -1,4 +1,4 @@
-"""Configure CodeNerve email OTP using the Supabase Management API. Python 3.9+."""
+"""Configure shared DSAlgo Lab and CodeNerve email OTP using the Supabase Management API. Python 3.9+."""
 import argparse
 import getpass
 import json
@@ -35,18 +35,18 @@ def setting(name, private=False):
 
 
 def configuration(smtp=False):
-    template = (Path(__file__).resolve().parents[1] / "supabase" / "email-otp.html").read_text(encoding="utf8")
+    template = (Path(__file__).resolve().parents[1] / "supabase" / "email-otp.html").read_text(encoding="utf8").strip()
     if "{{ .Token }}" not in template:
         raise SystemExit("The email template needs an OTP placeholder.")
     fields = dict(external_email_enabled=True, external_email_magic_link_disabled=False,
                   mailer_autoconfirm=False, disable_signup=False)
     for name in ("confirmation", "magic_link"):
         fields[f"mailer_templates_{name}_content"] = template
-        fields[f"mailer_subjects_{name}"] = "Your CodeNerve sign-in code"
+        fields[f"mailer_subjects_{name}"] = "Your DSAlgo Lab and CodeNerve sign-in code"
     if smtp:
         fields.update(smtp_host=setting("SMTP_HOST"), smtp_port=setting("SMTP_PORT"),
                       smtp_user=setting("SMTP_USER"), smtp_admin_email=setting("SMTP_FROM"),
-                      smtp_sender_name="CodeNerve", smtp_pass=setting("SMTP_PASS", True))
+                      smtp_sender_name="DSAlgo Lab & CodeNerve", smtp_pass=setting("SMTP_PASS", True))
         if not fields["smtp_port"].isdigit() or not 1 <= int(fields["smtp_port"]) <= 65535:
             raise SystemExit("Invalid SMTP port.")
         if "@" not in fields["smtp_admin_email"]:
@@ -69,10 +69,10 @@ def main():
     missing = [k for k, v in expected.items() if current.get(k) != v]
     if missing:
         raise SystemExit("Settings still pending: " + ", ".join(missing))
-    print("CodeNerve email sign-in, signup and both code templates verified.")
+    print("Shared DSAlgo Lab and CodeNerve email sign-in, signup and both code templates verified.")
     print("Custom SMTP configured. Test delivery." if current.get("smtp_host")
           else "Built-in sender only. Test with a project team email.")
-    print("Open https://codenerve.vercel.app/login and select Independent.")
+    print("Test delivery on https://codenerve.vercel.app/login (Independent) and https://dsalgolab.vercel.app/.")
 
 
 if __name__ == "__main__":

@@ -1,12 +1,19 @@
-// All snapshots use maps keyed by stable lesson or problem IDs. Keep unrelated
-// changes made by another device. The latest edit wins for a single entry.
+// Replay only local changes over the latest server snapshot.
 const same = (a,b) => JSON.stringify(a) === JSON.stringify(b)
 const map = x => x !== null && typeof x === 'object' && !Array.isArray(x)
+const setsById = items => new Map(
+  Array.isArray(items) ? items.filter(item => typeof item?.id === 'string').map(item => [item.id, item]) : []
+)
 
-export function reconcile(base, local, remote) {
+export function reconcile(base, local, remote, reset = false) {
   const result = {...remote}
   for (const field of new Set([...Object.keys(base), ...Object.keys(local)])) {
     const a = base[field], b = local[field]
+    // Reset applies to study progress only. Keep merging sets and preferences.
+    if (reset && ['problemProgress','bookmarks','completedLessons','quizScores'].includes(field)) {
+      result[field] = b
+      continue
+    }
     if (same(a,b)) continue
     if (map(b)) {
       const entries = {...remote[field]}
@@ -16,6 +23,11 @@ export function reconcile(base, local, remote) {
         else delete entries[key]
       }
       result[field] = entries
+    } else if (field === 'customProblemSets' && Array.isArray(b)) {
+      const before = setsById(a), after = setsById(b), merged = setsById(remote[field])
+      for (const id of before.keys()) if (!after.has(id)) merged.delete(id)
+      for (const [id, set] of after) if (!same(before.get(id), set)) merged.set(id, set)
+      result[field] = [...merged.values()]
     } else if (Array.isArray(b) && ['bookmarks','completedLessons'].includes(field)) {
       const kept = (remote[field] ?? []).filter(id => !a?.includes(id) || b.includes(id))
       result[field] = [...new Set([...kept, ...b.filter(id => !a?.includes(id))])]
@@ -63,7 +75,7 @@ export function connect(client, app, user, adapter, status) {
       const version = serial
       const snapshot = local
       const remote = row?.payload ?? {}
-      const merged = reset ? local : reconcile(base,local,remote)
+      const merged = reconcile(base,local,remote,reset)
       if (!same(merged,remote)) {
         const write = row
           ? own(table().update({payload:merged})).eq('revision',row.revision)
@@ -76,7 +88,7 @@ export function connect(client, app, user, adapter, status) {
       }
       base = merged
       if (version !== serial) {
-        if (!reset) local = reconcile(snapshot,local,merged)
+        local = reconcile(snapshot,local,merged,reset)
         cache()
         continue
       }

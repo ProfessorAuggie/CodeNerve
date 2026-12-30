@@ -141,6 +141,30 @@ assert.deepEqual(changes[0][0].bookmarks, ['a']);
 learner.restore({problemProgress:{b:{problemId:'b', status:'SOLVED'}}});
 assert.equal(changes.length, 1);
 assert.deepEqual(state().students[0].solvedProblemIds, ['b']);
+const preferences = ({ theme, activePortal, preferredPlan }) => ({ theme, activePortal, preferredPlan });
+const restored = { theme: 'light', activePortal: 'lpu', preferredPlan: '6m' };
+learner.restore({
+  ...restored, user: { role: 'admin' }, isAdminAuthenticated: true, isStudentAuthenticated: false,
+  students: [{ id: 'unknown' }], assignedTests: [{ id: 'invalid' }], choosePlan: null,
+});
+assert.deepEqual(preferences(state()), restored);
+assert.equal(state().user.id, 'sb:one');
+assert.equal(state().user.role, 'student');
+assert.equal(state().isAdminAuthenticated, false);
+assert.equal(state().isStudentAuthenticated, true);
+assert.deepEqual(state().students.map(s => s.id), ['sb:one']);
+assert.deepEqual(state().assignedTests, []);
+learner.restore({ theme: 'invalid', activePortal: 'admin', preferredPlan: 'other' });
+assert.deepEqual(preferences(state()), restored);
+assert.equal(changes.length, 1, 'remote restores should not schedule writes');
+state().setTheme('system');
+state().setActivePortal('global');
+state().choosePlan('1y');
+assert.equal(changes.length, 4);
+assert.deepEqual(changes.at(-1), [{
+  problemProgress: {}, bookmarks: [], completedLessons: [], quizScores: {}, customProblemSets: [],
+  theme: 'system', activePortal: 'global', preferredPlan: '1y',
+}, false]);
 state().resetProgress();
 assert.equal(changes.at(-1)[1], true);
 learner.stop();
@@ -150,6 +174,19 @@ assert.deepEqual(state().problemProgress, {});
 learner.stop();
 assert.deepEqual(reconcile({bookmarks:['a']}, {bookmarks:['b']}, {bookmarks:['a','c']}), {bookmarks:['c','b']});
 assert.deepEqual(reconcile({}, {quizScores:{a:2}}, {quizScores:{b:1}}), {quizScores:{b:1,a:2}});
+const sets = (...customProblemSets) => ({ customProblemSets });
+const first = { id: 'set-1', title: 'First' };
+const second = { id: 'set-2', title: 'Second' };
+const third = { id: 'set-3', title: 'Third' };
+const renamed = { ...first, title: 'Renamed' };
+assert.deepEqual(reconcile({}, sets(first), sets(second)), sets(second, first));
+assert.deepEqual(reconcile(sets(first), sets(), sets(first, second)), sets(second));
+assert.deepEqual(reconcile(sets(first), sets(first, second), sets(third)), sets(third, second));
+assert.deepEqual(reconcile(sets(first), sets(first, second), sets(renamed, second)), sets(renamed, second));
+assert.deepEqual(reconcile(sets(first), sets(renamed), sets(first, third)), sets(renamed, third));
+const clean = { ...sets(), bookmarks: [], preferredPlan: '1m' };
+assert.deepEqual(reconcile(clean, clean, { ...sets(second), bookmarks: ['a'], preferredPlan: '3m' }, true),
+  { ...sets(second), bookmarks: [], preferredPlan: '3m' });
 console.log('Passed independent account isolation, reset and concurrent progress checks.');
 
 // Faculty mode must be checked on the server for each Supabase request.
@@ -173,3 +210,42 @@ try {
   globalThis.fetch = originalFetch;
 }
 console.log('Passed server-side Supabase faculty authorization checks.');
+
+// A disabled provider is distinct from an unreachable one and a closed signup list.
+window.location = { origin: 'http://local.test' };
+process.env.NEXT_PUBLIC_CODENERVE_SUPABASE_URL = 'https://example.supabase.co';
+process.env.NEXT_PUBLIC_CODENERVE_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_offline_only';
+const { emailAvailability } = await import('@/lib/learner');
+try {
+  const signal = new AbortController().signal;
+  for (const [settings, expected] of [
+    [{ external: { email: false } }, 'disabled'],
+    [{ external: { email: true } }, 'available'],
+    [{ external: { email: true }, disable_signup: true }, 'signin-only'],
+    [{ external: { email: 'true' } }, 'offline'],
+  ]) {
+    globalThis.fetch = async (url, options) => {
+      assert.equal(url.pathname, '/auth/v1/settings');
+      assert.equal(options.cache, 'no-store');
+      assert.equal(options.headers.apikey, 'sb_publishable_offline_only');
+      return Response.json(settings);
+    };
+    assert.equal(await emailAvailability(signal), expected);
+  }
+  globalThis.fetch = async () => new Response(null, { status: 503 });
+  assert.equal(await emailAvailability(signal), 'offline');
+  globalThis.fetch = async () => { throw new Error('offline'); };
+  assert.equal(await emailAvailability(signal), 'offline');
+  const cancelled = new AbortController();
+  cancelled.abort();
+  let aborted = false;
+  globalThis.fetch = async (_, options) => {
+    aborted = options.signal.aborted;
+    throw new Error('cancelled');
+  };
+  assert.equal(await emailAvailability(cancelled.signal), 'offline');
+  assert.equal(aborted, true);
+} finally {
+  globalThis.fetch = originalFetch;
+}
+console.log('Passed independent email availability, signup restrictions, offline and cancellation checks.');

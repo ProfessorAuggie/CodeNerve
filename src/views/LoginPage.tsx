@@ -1,12 +1,11 @@
 'use client';
 
-import { emailAvailable } from '../lib/learner';
 import { LearnerLogin } from '../components/auth/LearnerLogin';
-import { useEffect, useState, type FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from '../lib/router';
 import { ArrowRight, Eye, EyeOff, AlertCircle, LogOut } from 'lucide-react';
 import { useUserStore } from '../store/userStore';
-import { apiLogin, apiRegister } from '../lib/api';
+import { apiLogin, apiRegister, getStoredAdminToken } from '../lib/api';
 import '../components/auth/account.css';
 
 // Only return to a CodeNerve study page after signing in.
@@ -72,16 +71,8 @@ export function LoginPage() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [searchParams] = useSearchParams();
-  const { user, isStudentAuthenticated, setAuthenticatedStudentFromBackend, logoutStudent, activePortal } = useUserStore();
-  const [available, setAvailable] = useState(false);
-  const [personal, setPersonal] = useState(false);
-  useEffect(() => {
-    const controller = new AbortController();
-    void emailAvailable(controller.signal).then(enabled => {
-      if (!controller.signal.aborted) setAvailable(enabled);
-    });
-    return () => controller.abort();
-  }, []);
+  const { user, isStudentAuthenticated, isAdminAuthenticated, setAuthenticatedStudentFromBackend, logoutStudent, logoutAdmin, activePortal } = useUserStore();
+  const [personal, setPersonal] = useState(searchParams.get('account') === 'independent' || searchParams.get('next') === '/admin');
   const mode = searchParams.get('mode');
   const register = mode === 'register' || (mode !== 'login' && pathname === '/register');
   const [error, setError] = useState('');
@@ -124,7 +115,9 @@ export function LoginPage() {
           })
         : await apiLogin(identifier, password);
       if (!result.success || !result.token || !result.user) {
-        setError(result.message || 'We couldn’t verify your account. Try again.');
+        setError(result.status === 503 || (result.status && result.status >= 500)
+          ? 'Institutional accounts are temporarily unavailable. Try again later or use Independent to sign in by email.'
+          : result.message || 'We couldn’t verify your account. Try again.');
         return;
       }
       setAuthenticatedStudentFromBackend(result.user);
@@ -140,28 +133,37 @@ export function LoginPage() {
     <div className="account-page">
       <section className="account-intro">
         <PracticeCards />
-        <h1>{isStudentAuthenticated ? <>Your <em>account.</em></> :
+        <h1>{isStudentAuthenticated || isAdminAuthenticated ? <>Your <em>account.</em></> :
           register ? <>Create a <em>profile.</em></> : <>Welcome <em>back.</em></>}</h1>
         <p>Track the problems you solve, bookmark tricky ones and keep your revision notes together.</p>
         <Link className="account-link" to="/problems">Browse problems <ArrowRight size={16} /></Link>
       </section>
       <section className="account-panel">
-        {isStudentAuthenticated ? (
+        {isAdminAuthenticated ? (
+          <div className="account-stack">
+            <h2>Signed in as {user.name}</h2>
+            <Link to="/admin" className="account-button account-primary">Open faculty portal <ArrowRight size={17} /></Link>
+            <button className="account-button" onClick={logoutAdmin}>
+              <LogOut size={16}/>{getStoredAdminToken()?.startsWith('sb-admin:') ? 'Return to learner' : 'Sign out of faculty portal'}
+            </button>
+          </div>
+        ) : isStudentAuthenticated ? (
           <div className="account-stack">
             <h2>Signed in as {user.name}</h2>
             <p>{user.email || user.registrationNumber}</p>
             <Link to="/dashboard" className="account-button account-primary">Open dashboard <ArrowRight size={17} /></Link>
+            {user.id.startsWith('sb:') && <Link to="/admin" className="account-button">Faculty portal <ArrowRight size={17} /></Link>}
             <button className="account-button" onClick={() => { logoutStudent(); setError(''); }}>
               <LogOut size={16}/> Sign out or switch accounts
             </button>
           </div>
         ) : (
           <>
-            {available && <div className="account-switch" role="group" aria-label="Account type">
-              <button type="button" aria-pressed={personal} onClick={()=>setPersonal(true)}>Independent</button>
-              <button type="button" aria-pressed={!personal} onClick={()=>setPersonal(false)}>Institutional</button>
-            </div>}
-            {personal ? <LearnerLogin onVerified={()=>navigate(studyDestination(searchParams.get('next')) ?? '/dashboard', {replace:true})}/> : <>
+            <div className="account-switch" role="group" aria-label="Account type">
+              <button type="button" disabled={busy} aria-pressed={personal} onClick={()=>{setPersonal(true);setError('');}}>Independent</button>
+              <button type="button" disabled={busy} aria-pressed={!personal} onClick={()=>setPersonal(false)}>Institutional</button>
+            </div>
+            {personal ? <LearnerLogin busy={busy} setBusy={setBusy} onVerified={()=>navigate(studyDestination(searchParams.get('next')) ?? '/dashboard', {replace:true})}/> : <>
             <div className="account-switch" role="group" aria-label="Student account">
               <button type="button" disabled={busy} aria-pressed={!register} onClick={() => switchMode('login')}>Sign in</button>
               <button type="button" disabled={busy} aria-pressed={register} onClick={() => switchMode('register')}>Create account</button>
@@ -170,7 +172,7 @@ export function LoginPage() {
               {register ? (
                 <div className="account-grid">
                   <label className="account-field">Full name<input name="name" required autoComplete="name" maxLength={100}/></label>
-                  <label className="account-field">Email address<input name="email" type="email" required autoComplete="email" /></label>
+                  <label className="account-field">Email address<input name="email" type="email" required autoComplete="email" maxLength={254} /></label>
                   <label className="account-field">Student ID or registration no.<input name="registrationNumber" required maxLength={30} autoComplete="off" /></label>
                   <label className="account-field">Program or batch (optional)<input name="batch" maxLength={150} placeholder="Computer Science" /></label>
                   <label className="account-field account-full">Preferred track
@@ -186,7 +188,7 @@ export function LoginPage() {
               ) : (
                 <>
                   <label className="account-field">Email, student ID or registration number
-                    <input name="identifier" required autoComplete="username" autoCapitalize="none" spellCheck={false}/>
+                    <input name="identifier" required maxLength={254} autoComplete="username" autoCapitalize="none" spellCheck={false}/>
                   </label>
                   <PasswordField id="password" current label="Password" />
                   <div>

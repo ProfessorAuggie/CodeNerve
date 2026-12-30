@@ -9,7 +9,7 @@
     "start": "next start",
     "lint": "eslint src",
     "typecheck": "tsc --noEmit",
-    "test": "node scripts/runValidator.mjs && node scripts/testAuth.mjs"
+    "test": "node scripts/runValidator.mjs && node scripts/testAuth.mjs && node scripts/testInstitution.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.99.2",

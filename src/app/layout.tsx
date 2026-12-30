@@ -4,6 +4,7 @@ import '../components/layout/shell.css';
 import { Navbar } from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { AuthPromptModal } from '@/components/auth/AuthPromptModal';
+import { InstitutionProgress } from '@/components/auth/InstitutionProgress';
 import { LearnerSession } from '@/components/auth/LearnerSession';
 import { SessionInitializer } from '@/components/auth/SessionInitializer';
 
@@ -37,6 +38,7 @@ export default function RootLayout({children}:{children:React.ReactNode}) {
       <SessionInitializer />
       <Navbar />
       <LearnerSession />
+      <InstitutionProgress />
       <main id="cn-main">{children}</main>
       <AuthPromptModal />
       <Footer />

@@ -15,7 +15,14 @@ interface CustomProblemSet {
   createdAt: string;
 }
 
+type PlanId = '15d' | '1m' | '3m' | '6m' | '1y';
+function isPlan(value: unknown): value is PlanId {
+  return value === '15d' || value === '1m' || value === '3m' || value === '6m' || value === '1y';
+}
+
 interface UserState {
+  preferredPlan: PlanId;
+  choosePlan: (id: string) => void;
   user: UserProfile;
   problemProgress: Record<string, ProblemProgress>;
   bookmarks: string[];
@@ -65,7 +72,7 @@ interface UserState {
   setAuthenticatedAdminFromBackend: (admin: FacultyData) => void;
   setStudentsFromBackend: (students: StudentData[]) => void;
   logoutAdmin: () => void;
-  assignTest: (test: Omit<AssignedTest, 'id' | 'createdAt' | 'submissionsCount'>) => void;
+  assignTest: (test: AssignedTest) => void;
   deleteAssignedTest: (testId: string) => void;
   approveStudent: (studentId: string) => Promise<void>;
   disapproveStudent: (studentId: string) => Promise<void>;
@@ -92,8 +99,8 @@ const defaultUser: UserProfile = {
 
 const STORE_KEY = 'codenerve_user_storage_v2';
 const progressKey = (id: string) => 'codenerve:progress:' + id;
-type Progress = Pick<UserState, 'problemProgress' | 'bookmarks' | 'completedLessons' | 'quizScores' | 'customProblemSets'>;
-type Preferences = Pick<UserState, 'theme' | 'activePortal' | 'hasChosenTrack' | 'assignedTests'>;
+export type Progress = Pick<UserState, 'problemProgress' | 'bookmarks' | 'completedLessons' | 'quizScores' | 'customProblemSets'>;
+type Preferences = Pick<UserState, 'preferredPlan' | 'theme' | 'activePortal' | 'hasChosenTrack' | 'assignedTests'>;
 const emptyProgress: Progress = {
   problemProgress: {}, bookmarks: [], completedLessons: [], quizScores: {}, customProblemSets: [],
 };
@@ -113,7 +120,7 @@ function readStorage(key: string) {
 function writeStorage(key: string, value: string) {
   try { window.localStorage.setItem(key, value); } catch { /* In-memory state remains usable. */ }
 }
-function learningData(state: Progress): Progress {
+export function learningData(state: Partial<Progress>): Progress {
   return {
     problemProgress: state.problemProgress || {},
     bookmarks: Array.isArray(state.bookmarks) ? state.bookmarks : [],
@@ -122,7 +129,7 @@ function learningData(state: Progress): Progress {
     customProblemSets: Array.isArray(state.customProblemSets) ? state.customProblemSets : [],
   };
 }
-function savedProgress(id: string): Progress | null {
+export function savedProgress(id: string): Progress | null {
   const saved = readStorage(progressKey(id));
   if (!saved) return null;
   try { return learningData(JSON.parse(saved)); } catch { return null; }
@@ -165,6 +172,8 @@ export const useUserStore = create<UserState>()(
         set({ isAuthModalOpen: true, authModalAction: actionText }),
       closeAuthModal: () => set({ isAuthModalOpen: false }),
 
+      preferredPlan: '3m',
+      choosePlan: id => { if (isPlan(id) && id !== get().preferredPlan) set({ preferredPlan: id }); },
       theme: 'system',
       activePortal: 'global',
 
@@ -455,7 +464,7 @@ export const useUserStore = create<UserState>()(
             ...(state.customProblemSets || []),
             {
               ...setInfo,
-              id: `set-${Date.now()}`,
+              id: 'set-' + crypto.randomUUID(),
               createdAt: new Date().toISOString(),
             },
           ],
@@ -536,14 +545,8 @@ export const useUserStore = create<UserState>()(
       assignTest: (testData) =>
         set((state) => {
           if (!state.isAdminAuthenticated) return state;
-          const newTest: AssignedTest = {
-            ...testData,
-            id: `test-${Date.now()}`,
-            createdAt: new Date().toISOString(),
-            submissionsCount: 0,
-          };
           return {
-            assignedTests: [newTest, ...(state.assignedTests || [])],
+            assignedTests: [testData, ...state.assignedTests.filter(test => test.id !== testData.id)],
           };
         }),
 
@@ -600,8 +603,8 @@ export const useUserStore = create<UserState>()(
         setItem: writeStorage,
         removeItem(key) { try { window.localStorage.removeItem(key); } catch { /* No storage */ } },
       })),
-      partialize: ({ theme, activePortal, hasChosenTrack, assignedTests }) =>
-        ({ theme, activePortal, hasChosenTrack, assignedTests }),
+      partialize: ({ theme, activePortal, preferredPlan, hasChosenTrack, assignedTests }) =>
+        ({ theme, activePortal, preferredPlan, hasChosenTrack, assignedTests }),
       merge: (persisted, current) => {
         const saved = persisted as UserState | undefined;
         if (!saved) return current;
@@ -612,6 +615,7 @@ export const useUserStore = create<UserState>()(
           if (!readStorage(key)) writeStorage(key, JSON.stringify(learningData(saved)));
         }
         const settings: Preferences = {
+          preferredPlan: isPlan(saved.preferredPlan) ? saved.preferredPlan : '3m',
           theme: saved.theme === 'light' || saved.theme === 'dark' ? saved.theme : 'system',
           activePortal: saved.activePortal === 'lpu' ? 'lpu' : 'global',
           hasChosenTrack: saved.hasChosenTrack ?? true,
@@ -647,12 +651,14 @@ if (typeof window !== 'undefined') {
   });
 }
 
-// Independent learners never receive an institutional token or faculty privileges.
+// The remote JSON can supply study data and preferences only. Never merge
+// arbitrary server keys into the authenticated session or its actions.
+type LearnerSnapshot = Partial<Progress & Pick<UserState, 'theme' | 'activePortal' | 'preferredPlan'>>;
 export function learnerAdapter() {
   let id = '';
   let unsubscribe: (() => void) | undefined;
   let applying = false;
-  function restore(data: Progress) {
+  function restore(data: LearnerSnapshot) {
     const { user } = useUserStore.getState();
     if (user.id !== id) return;
     const progress = learningData(data);
@@ -660,22 +666,29 @@ export function learnerAdapter() {
       .filter(item => item?.status === 'SOLVED').map(item => item.problemId);
     applying = true;
     try {
-      useUserStore.setState({ ...progress, students: [studentRecord({
+      useUserStore.setState({
+        ...progress,
+        ...(isPlan(data.preferredPlan) && {preferredPlan: data.preferredPlan}),
+        ...((data.theme === 'light' || data.theme === 'dark' || data.theme === 'system') && {theme: data.theme}),
+        ...((data.activePortal === 'lpu' || data.activePortal === 'global') && {activePortal: data.activePortal}),
+        students: [studentRecord({
         ...user, registrationNumber: '', solvedProblemIds,
         completedLessons: progress.completedLessons, quizScores: progress.quizScores,
       })] });
     } finally { applying = false; }
   }
   return {
-    start(account: {id: string; email: string}, initial: Progress, change: (data: Progress, reset: boolean) => void) {
+    start(account: {id: string; email: string}, initial: LearnerSnapshot, change: (data: LearnerSnapshot, reset: boolean) => void) {
       id = 'sb:' + account.id;
       useUserStore.setState({ ...guest, isStudentAuthenticated: true, hasChosenTrack: true,
         user: { ...defaultUser, id, name: account.email.split('@')[0], email: account.email } });
       restore(initial);
       unsubscribe = useUserStore.subscribe((state, previous) => {
         if (applying || state.user.id !== id) return;
-        if (Object.keys(emptyProgress).some(key => state[key as keyof Progress] !== previous[key as keyof Progress])) {
-          change(learningData(state), state.problemProgress === emptyProgress.problemProgress &&
+        const { theme, activePortal, preferredPlan } = state;
+        if (theme !== previous.theme || activePortal !== previous.activePortal || preferredPlan !== previous.preferredPlan ||
+            Object.keys(emptyProgress).some(key => state[key as keyof Progress] !== previous[key as keyof Progress])) {
+          change({ ...learningData(state), theme, activePortal, preferredPlan }, state.problemProgress === emptyProgress.problemProgress &&
             state.problemProgress !== previous.problemProgress);
         }
       });

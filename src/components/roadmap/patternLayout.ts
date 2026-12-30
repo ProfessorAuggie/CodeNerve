@@ -11,7 +11,7 @@ export interface PatternBox {
 }
 
 export function patternLayout(categories: Pattern[], open: Set<string>, viewportWidth: number, widths: Map<string, number>) {
-  const compact = viewportWidth < 610;
+  const compact = viewportWidth < 680;
   const pad = compact ? 10 : 18;
   const rows: PatternBox[] = [];
   const root: PatternBox = {
@@ -30,7 +30,7 @@ export function patternLayout(categories: Pattern[], open: Set<string>, viewport
     const row: PatternBox = {
       node, parent, level, x:parent.x + parent.width + gap, y:0,
       width:leaf ? (compact ? 273 : 358) : (widths.get(node.id) ?? 210),
-      height:leaf ? (compact ? 65 : 49) : 44,
+      height:leaf ? (compact ? 65 : 49) : compact && level===1 ? 36 : 44,
     };
     rows.push(row);
     width = Math.max(width,row.x+row.width);
@@ -39,7 +39,7 @@ export function patternLayout(categories: Pattern[], open: Set<string>, viewport
       row.y = (children[0].y+children[children.length-1].y)/2;
     } else {
       row.y = cursor + row.height/2;
-      cursor += row.height + (level===1 ? 8 : 3);
+      cursor += row.height + (level===1 && !compact ? 8 : 3);
     }
     if (open.has(node.id)) cursor+=level===1 ? 16 : 6;
     return row;

@@ -12,6 +12,7 @@ export interface IUser extends Document {
   semester: number;
   avatar?: string;
   approvalStatus: 'approved' | 'pending' | 'disapproved';
+  learning?: { revision: number; payload: Record<string, unknown> };
   solvedProblemIds: string[];
   completedLessons: string[];
   quizScores: Record<string, { score: number; total: number; date: string }>;
@@ -80,6 +81,8 @@ const UserSchema = new Schema<IUser>(
       enum: ['approved', 'pending', 'disapproved'],
       default: 'approved',
     },
+    // Private notes, links and preferences belong only to the signed-in learner.
+    learning: { type: Schema.Types.Mixed, select: false },
     solvedProblemIds: {
       type: [String],
       default: [],
@@ -117,6 +120,7 @@ const UserSchema = new Schema<IUser>(
 UserSchema.methods.toJSON = function () {
   const userObject = this.toObject();
   delete userObject.password;
+  delete userObject.learning;
   return userObject;
 };
 

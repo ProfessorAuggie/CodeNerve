@@ -21,6 +21,10 @@ body:has(.wm-full) {overflow:hidden}
 .wm-find:focus-within {outline:2px solid var(--accent)}
 .wm-find input {background:transparent;outline:0;color:var(--ink);width:100%;height:40px;min-width:0;font-size:14px}
 .wm-find input::placeholder {color:var(--quiet)}
+.wm-find:has(.wm-results) {width:345px;padding-right:5px}
+.wm-results {display:flex;align-items:center;white-space:nowrap;gap:3px;font-size:12px;font-variant-numeric:tabular-nums}
+.wm-results button {display:grid;place-items:center;width:32px;height:34px;border-radius:6px}
+.wm-results button:hover {background:var(--soft);color:var(--accent)}
 .wm-stats:hover,.wm-stats:focus-visible {border-color:var(--accent);color:var(--accent)}
 .wm-stats {cursor:pointer;bottom:14px;left:14px;gap:9px;padding:0 12px;height:42px;font-size:12px}
 .wm-stats b {font-variant-numeric:tabular-nums;color:var(--mint)}
@@ -29,6 +33,9 @@ body:has(.wm-full) {overflow:hidden}
 .wm-stats progress::-webkit-progress-value {background:var(--mint)}
 .wm-stats progress::-moz-progress-bar {background:var(--mint)}
 .wm-viewport {height:100%;overflow:auto;position:relative;cursor:grab;user-select:none;scrollbar-width:none;overflow-anchor:none;overscroll-behavior:contain}
+/* The scroll target must use the new layout in the same frame, even when
+   reduced motion supplies a global transition duration. */
+.wm-map,.wm-viewport,.wm-area,.wm-canvas {transition-property:none}
 .wm-viewport:focus-visible {outline-offset:-3px}
 .wm-viewport:active {cursor:grabbing}
 .wm-area {position:relative;overflow:clip}
@@ -62,6 +69,7 @@ body:has(.wm-full) {overflow:hidden}
 .wm-leaf [data-difficulty=hard] {background:#ffe6ee;color:#a12044}
 .wm-node.wm-complete {color:var(--mint)}
 .wm-node.wm-match {background:#eaa82129;box-shadow:0 0 0 2px #eaa82180}
+.wm-match[aria-current] {outline:2px solid var(--accent);outline-offset:1px}
 .wm-empty {display:grid;justify-items:center;align-content:center;gap:12px;height:100%;cursor:default}
 .wm-empty button {color:var(--accent);font-weight:620}
 @media(max-width:960px) {
@@ -77,7 +85,15 @@ body:has(.wm-full) {overflow:hidden}
   .wm-stats b {font-size:12px}
   .wm-stats progress {display:none}
 }
+@media(max-width:750px) {
+  .cn-map>.wm-map:not(.wm-full) {height:calc(max(422px,var(--map-height)) + 124px)}
+}
+@media(max-width:500px) {
+  .wm-toolbar:has(.wm-results) .wm-group:first-child {display:none}
+  .wm-find:has(.wm-results) {width:calc(100% - 16px)}
+}
 @media(max-width:360px) {
   .wm-group button {min-width:31px}
   .wm-toolbar .wm-scale {width:42px}
+  .wm-stats svg {display:none}
 }

@@ -6,7 +6,7 @@ import { AlgoNerveLinks } from '../AlgoNerveLinks';
 import { APP_CONFIG } from '../../lib/config';
 import { getAlgoNerveUrl } from '../../data/visualizers';
 import { ProblemModal } from '../problems/ProblemModal';
-import { statuses, visualizerFor } from '../problems/labels';
+import { matchesProblem, statuses, visualizerFor } from '../problems/labels';
 
 interface TopicDrawerProps {
   onClose: () => void;
@@ -19,6 +19,7 @@ interface TopicDrawerProps {
   prerequisites?: string[];
   visualizerId?: string;
   problems: Problem[];
+  initialSearch?: string;
 }
 
 export function PracticeRows({problems, select}: {problems: Problem[]; select: (p: Problem) => void}) {
@@ -51,16 +52,15 @@ export function PracticeRows({problems, select}: {problems: Problem[]; select: (
   </ul>;
 }
 
-export function TopicDrawer({title, description, problems, category, visualizerId, prerequisites, rule, comparison, topicId, onClose}: TopicDrawerProps) {
-  const [query, search] = useState('');
+export function TopicDrawer({title, description, problems, category, visualizerId, prerequisites, rule, comparison, topicId, initialSearch='', onClose}: TopicDrawerProps) {
+  const [query, search] = useState(initialSearch);
   const [level, filter] = useState('');
   const [problem, select] = useState<Problem | null>(null);
   const progress = useUserStore(s => s.problemProgress);
   const authOpen = useUserStore(s => s.isAuthModalOpen);
   const drawer = useRef<HTMLDialogElement>(null);
   const solved = problems.filter(p => progress[p.id]?.status === 'SOLVED').length;
-  const filtered = problems.filter(p => (!level || p.difficulty === level) &&
-    (p.title+' '+p.platform+' '+p.topicTags.join(' ')).toLowerCase().includes(query.trim().toLowerCase()));
+  const filtered = problems.filter(p => (!level || p.difficulty === level) && matchesProblem(p,query));
 
   // Keep the topic and filters while the problem or login dialog has focus.
   useEffect(() => {
@@ -92,8 +92,11 @@ export function TopicDrawer({title, description, problems, category, visualizerI
               <option value="">All levels</option><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option>
             </select>
           </div>
+          {(query || level) && <div className="cm-between mb-3 text-sm">
+            <span role="status">{filtered.length ? filtered.length+' of '+problems.length+' shown' : 'No matches'}</span>
+            <button className="cm-btn" onClick={()=>{search(''); filter('');}}>Clear filters</button>
+          </div>}
           <PracticeRows problems={filtered} select={select}/>
-          {!filtered.length && <p role="status">No matches. Try a different search or difficulty.</p>}
         </> : <p>No exercises are assigned to this topic.</p>}
       </div>
     </dialog>

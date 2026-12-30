@@ -50,9 +50,18 @@ function ProblemDetails({ problem, onClose }: { problem: Problem; onClose: () =>
   function save(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!canSave) return;
+    if (url.trim()) {
+      try {
+        const link = new URL(url.trim());
+        if (link.username || link.password || !['http:', 'https:'].includes(link.protocol)) throw Error();
+      } catch {
+        setNotice('Enter an HTTP or HTTPS link without credentials.');
+        return;
+      }
+    }
     updateProblemStatus(problem.id, status, notes, url.trim());
     setUrl(url.trim());
-    setNotice('Saved on this device.');
+    setNotice('Saved. Check the sync status before signing out.');
   }
 
   function mark(value: ProblemStatus) {
@@ -94,11 +103,11 @@ function ProblemDetails({ problem, onClose }: { problem: Problem; onClose: () =>
           </div>
         </fieldset>
         <label>Solution notes
-          <textarea value={notes} onChange={e => { setNotes(e.target.value); setNotice(''); }} rows={4}
+          <textarea maxLength={65536} value={notes} onChange={e => { setNotes(e.target.value); setNotice(''); }} rows={4}
             placeholder="What worked? Which edge cases matter?"/>
         </label>
         <label>Solution link
-          <input type="url" value={url} pattern="https?://.+" title="Use a link beginning with https:// or http://"
+          <input type="url" maxLength={4096} value={url} pattern="https?://.+" title="Use a link beginning with https:// or http://"
             onChange={e => { setUrl(e.target.value); setNotice(''); }} placeholder="https://"/>
         </label>
         <div className="pc-note-actions">

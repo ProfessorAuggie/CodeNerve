@@ -1,12 +1,14 @@
 'use client';
 
 import Link from 'next/link';
+import { useRoadmapTrack } from '@/components/roadmap/useRoadmapTrack';
 import { useState } from 'react';
 import { ArrowLeft, ChevronDown } from 'lucide-react';
 import { WHIMSICAL_DSA_TREE, type WhimsicalTreeNode } from '@/data/whimsicalDsaTreeData';
 import { getProblemsByIds } from '@/data/problems';
 import { PracticeRows } from '@/components/roadmap/TopicDrawer';
 import { ProblemModal } from '@/components/problems/ProblemModal';
+import { matchesProblem, searchText } from '@/components/problems/labels';
 import { useUserStore } from '@/store/userStore';
 import type { Problem } from '@/types';
 import '@/components/roadmap/map.css';
@@ -36,50 +38,80 @@ function uniqueIds(groups: Group[]) {
 }
 
 const ids = uniqueIds(categories.flatMap(category => category.groups));
+const noFilters = { query:'', categoryId:'', level:'', status:'' };
+const initiallyClosed = new Set(categories.slice(1).map(category => category.id));
 
 export function PatternQuestions() {
-  const [query,setQuery] = useState('');
-  const [level,setLevel] = useState('');
+  const [filters,setFilters] = useState(noFilters);
+  const [closed,setClosed] = useState(initiallyClosed);
   const [problem,select] = useState<Problem | null>(null);
   const progress = useUserStore(s => s.problemProgress);
-  const count = (items:string[]) => items.filter(id => progress[id]?.status === 'SOLVED').length;
-  const solved = count(ids);
-  const term = query.trim().toLowerCase();
-  const filtering = Boolean(term || level);
-  const results = categories.map(category => ({
+  useRoadmapTrack('global');
+  const solved = (id:string) => progress[id]?.status === 'SOLVED';
+  const total = ids.filter(solved).length;
+  const { query, categoryId, level, status } = filters;
+  const term = searchText(query);
+  const filtering = Boolean(term || categoryId || level || status);
+  const results = categories.filter(category => !categoryId || category.id === categoryId).map(category => ({
     ...category,
     groups:category.groups.map(group => ({
       ...group,
       questions:group.questions.filter(p => (!level || p.difficulty === level) &&
-        [category.title,group.heading,p.title,p.platform,...p.topicTags].join(' ').toLowerCase().includes(term)),
+        (!status || solved(p.id) === (status === 'solved')) &&
+        (searchText(category.title + ' ' + group.heading).includes(term) || matchesProblem(p, query))),
     })).filter(group => group.questions.length),
   })).filter(category => category.groups.length);
+  const matches = uniqueIds(results.flatMap(category => category.groups)).length;
+
+  function update(patch: Partial<typeof filters>) {
+    const next = {...filters, ...patch};
+    setFilters(next);
+    // A manually collapsed branch must not hide a subsequent search result.
+    setClosed(Object.values(next).some(Boolean) ? new Set() : initiallyClosed);
+  }
+
+  function toggle(id:string) {
+    const next = new Set(closed);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    setClosed(next);
+  }
 
   return <div className="cm-lesson pq-page">
     <header>
       <Link href="/roadmap/patterns"><ArrowLeft size={16}/>Back to pattern map</Link>
       <h1>DSA Pattern Questions</h1>
       <div className="cm-between">
-        <b>{solved} / {ids.length} solved</b>
-        <progress aria-label="DSA pattern progress" value={solved} max={ids.length}/>
+        <b>{total} / {ids.length} solved</b>
+        <progress aria-label="DSA pattern progress" value={total} max={ids.length}/>
       </div>
       <p>Questions can appear under several patterns. Each counts once toward your total.</p>
     </header>
-    <div className="cm-search">
-      <input type="search" className="cm-field" aria-label="Search problems" placeholder="Search questions or patterns" value={query} onChange={e=>setQuery(e.target.value)}/>
-      <select className="cm-field" aria-label="Difficulty" value={level} onChange={e=>setLevel(e.target.value)}>
+    <div className="cm-search" role="search" aria-label="Pattern questions">
+      <input type="search" className="cm-field" aria-label="Search problems" placeholder="Search questions or patterns" value={query} onChange={e=>update({query:e.target.value})}/>
+      <select className="cm-field" aria-label="Pattern category" value={categoryId} onChange={e=>update({categoryId:e.target.value})}>
+        <option value="">All categories</option>
+        {categories.map(category=><option key={category.id} value={category.id}>{category.title}</option>)}
+      </select>
+      <select className="cm-field" aria-label="Difficulty" value={level} onChange={e=>update({level:e.target.value})}>
         <option value="">All levels</option><option value="easy">Easy</option>
         <option value="medium">Medium</option><option value="hard">Hard</option>
       </select>
+      <select className="cm-field" aria-label="Progress" value={status} onChange={e=>update({status:e.target.value})}>
+        <option value="">All progress</option><option value="solved">Solved</option><option value="unsolved">Unsolved</option>
+      </select>
     </div>
-    {!results.length && <p role="status">No questions found. Try another search or difficulty.</p>}
-    {results.map((category,index)=>{
+    {filtering && <div className="cm-between pq-results">
+      <span role="status">{matches ? matches+' unique '+(matches===1?'question':'questions') : 'No questions found.'}</span>
+      <button className="cm-btn" onClick={()=>update(noFilters)}>Clear filters</button>
+    </div>}
+    {results.map(category=>{
       const visibleIds = uniqueIds(category.groups);
-      return <details key={category.id} className="cm-panel" open={filtering || index===0}>
-        <summary className="cm-group-name">
+      return <details key={category.id} className="cm-panel" open={!closed.has(category.id)}>
+        <summary className="cm-group-name" onClick={event=>{event.preventDefault(); toggle(category.id);}}>
           <i style={{background:category.color}}/>
           <h2>{category.title}</h2>
-          <small>{count(visibleIds)} / {visibleIds.length} solved</small>
+          <small>{visibleIds.filter(solved).length} / {visibleIds.length} solved</small>
           <ChevronDown size={17}/>
         </summary>
         {category.groups.map(group=><section key={group.id}>

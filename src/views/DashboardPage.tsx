@@ -78,7 +78,7 @@ interface Queue {
 export function DashboardPage() {
   const {
     user, problemProgress, bookmarks, customProblemSets, deleteCustomProblemSet, resetProgress,
-    activePortal, isStudentAuthenticated, updateStudentActivity,
+    activePortal, isStudentAuthenticated, isAdminAuthenticated, updateStudentActivity,
   } = useUserStore();
   const [selected, select] = useState<Problem | null>(null);
   const [editing, edit] = useState(false);
@@ -117,12 +117,12 @@ export function DashboardPage() {
     <div className="pc-panel pc-profile">
       <UserRound size={20}/>
       <div>
-        <h2>{signedIn ? user.name : 'Guest mode'}</h2>
+        <h2>{signedIn ? user.name : isAdminAuthenticated ? 'Faculty mode' : 'Guest mode'}</h2>
         <p>{signedIn ? [user.university, user.semester && `Semester ${user.semester}`, user.registrationNumber, user.batch].filter(Boolean).join(' · ')
-          : 'Sign in to track solved problems, bookmarks and revision on this device.'}</p>
+          : isAdminAuthenticated ? 'Leave faculty mode to view your personal progress.' : 'Sign in to sync solved problems, bookmarks and revision across devices.'}</p>
       </div>
       {signedIn && !user.id.startsWith('sb:') && <button className="pc-btn" onClick={() => edit(true)}><Pencil size={15}/>Edit profile</button>}
-      <Link className="pc-btn" href="/login">{signedIn ? 'Switch account' : 'Sign in'}</Link>
+      <Link className="pc-btn" href={isAdminAuthenticated ? "/admin" : "/login?next=/dashboard"}>{isAdminAuthenticated ? "Faculty portal" : signedIn ? 'Switch account' : 'Sign in'}</Link>
     </div>
     {notice && <p className="pc-alert" role="status">{notice}<button onClick={() => setNotice('')}>Dismiss</button></p>}
     <div className="pc-charts">
@@ -170,7 +170,7 @@ export function DashboardPage() {
     </section>}
     {signedIn && <dialog ref={reset} className="pc-dialog pc-reset" aria-labelledby="pc-reset-title">
       <h2 id="pc-reset-title">Reset both tracks?</h2>
-      <p>This clears your problem statuses, notes, solution links, bookmarks, lesson completions and quiz scores for Global DSA and LPU on this device. This cannot be undone.</p>
+      <p>This clears your problem statuses, notes, solution links, bookmarks, lesson completions and quiz scores for Global DSA and LPU across your synced devices. This cannot be undone.</p>
       <div className="pc-actions">
         <button className="pc-btn" onClick={() => reset.current?.close()}>Cancel</button>
         <button className="pc-btn pc-delete" onClick={() => {
