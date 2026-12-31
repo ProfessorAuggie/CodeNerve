@@ -8,25 +8,17 @@ import { useUserStore } from '@/store/userStore';
 import SearchDemo from '@/components/home/SearchDemo';
 import { illustrationDefs, topicArt } from '@/components/home/topics';
 import { examples } from '@/components/home/examples';
+import { homeTopics as topics, homePracticeUrl } from '@/data/homePractice';
 import './home.css';
 
-type Topic = [string,string,number];
-const common:Topic[] = [
-  ['arrays','Arrays',1],['linked-list','Linked lists',2],['stack','Stacks',3],['trees','Trees',5],
-  ['hashing','Hash tables',4],['sorting','Sorting',8],['strings','Strings',25],['recursion','Recursion',14],
-];
-const topics:Record<'global'|'lpu',Topic[]> = {
-  global:[...common,['graphs','Graphs',7],['dynamic-programming','Dynamic programming',11],
-    ['binary-search','Binary search',16],['backtracking','Backtracking',10]],
-  lpu:[['cpp','C++',0],['pointers','Pointers',12],['oop','Objects and classes',13],['inheritance','Inheritance',21],...common],
-};
-const visualizers=[['Bubble sort','bubble-sort'],['Binary search','binary-search'],['Linked list','singly-linked-list'],['Breadth-first search','bfs'],["Dijkstra’s algorithm",'dijkstra'],['Binary search tree','bst']];
+const visualizers=[['Bubble sort','bubble-sort'],['Binary search','binary-search'],['Linked list','singly-linked-list'],['Breadth-first search','bfs'],["Dijkstra’s algorithm",'dijkstra'],['Binary search tree','bst']] as const;
 
 function Examples() {
+  const track = useUserStore(state => state.activePortal);
   const [example,select]=useState(0);
   const [frame,go]=useState(0);
   const [playing,play]=useState(false);
-  const {title,code,description,lang,timeComplexity,spaceComplexity,traceSteps}=examples[example];
+  const {id,title,code,description,lang,timeComplexity,spaceComplexity,traceSteps}=examples[example];
   const end=traceSteps.length-1;
   useEffect(()=>{
     if (!playing) return;
@@ -52,6 +44,7 @@ function Examples() {
           <button className="cn-play" aria-label={playing?'Pause code':'Play code'} onClick={()=>{if(frame===end)go(0);play(!playing)}}>{playing?<Pause size={17}/>:<Play size={17} fill="currentColor"/>}</button>
           <button aria-label="Next code step" disabled={frame===end} onClick={()=>seek(frame+1)}><ChevronRight/></button>
           <button aria-label="Restart code" onClick={()=>seek(0)}><RotateCcw size={17}/></button>
+          <Link className="cn-try" href={homePracticeUrl(id, track)}>Practice {title} <ArrowRight size={15}/></Link>
         </div>
       </div>
       <div className="cn-source"><strong>{lang}</strong><pre tabIndex={0}><code>{code}</code></pre></div>
@@ -90,7 +83,7 @@ export function HomePage() {
         {topics[activePortal].map(([slug,name,art],i)=>{
           const questions=problems.filter(p=>p.topicTags.includes(slug));
           const finished=questions.filter(p=>problemProgress[p.id]?.status==='SOLVED').length;
-          return <Link href={'/problems?topic='+slug} key={slug}>
+          return <Link href={'/problems?topic='+slug+'&track='+activePortal} key={slug}>
             <span className="cn-number">{String(i+1).padStart(2,'0')}</span>
             <div className="cn-illustration" dangerouslySetInnerHTML={{__html:topicArt[art]}}/>
             <h3>{name}</h3>
@@ -110,7 +103,10 @@ export function HomePage() {
     </section>
     <Examples/>
     <section className="cn-section"><h2>Explore in AlgoNerve</h2>
-      <div className="cn-resources">{visualizers.map(([name,id])=><a key={id} href={'https://algonerve.vercel.app/visualize/'+id} target="_blank" rel="noopener noreferrer">{name}<ArrowUpRight size={16}/></a>)}</div>
+      <div className="cn-resources">{visualizers.map(([name,id])=><div key={id}>
+        <a href={'https://algonerve.vercel.app/visualize/'+id} target="_blank" rel="noopener noreferrer">{name}<ArrowUpRight size={15}/></a>
+        <Link aria-label={'Practice '+name} href={homePracticeUrl(id, activePortal)}>Practice<ArrowRight size={15}/></Link>
+      </div>)}</div>
     </section>
   </div>;
 }

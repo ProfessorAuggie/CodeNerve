@@ -48,7 +48,7 @@ export function LessonPage() {
   const topic = current?.topic;
   const key = topic?.id ?? lesson!.id;
   const done = completedLessons.includes(key);
-  const problems = getProblemsByIds([...new Set([...(topic?.problemIds ?? []),...(topic ? [] : lesson?.relatedProblemIds ?? [])])]);
+  const problems = getProblemsByIds(topic?.problemIds ?? lesson?.relatedProblemIds ?? []);
   const visuals = VISUALIZER_MAPPINGS.filter(v => v.topicIds.includes(key)).map(v => v.algorithmId);
   if (topic?.visualizerId) visuals.unshift(topic.visualizerId);
   if (!topic && lesson?.relatedVisualizerId) visuals.unshift(lesson.relatedVisualizerId);
@@ -56,7 +56,8 @@ export function LessonPage() {
   const prereqs = topic?.prerequisites ?? lesson?.prerequisites;
   const index = current ? topics.indexOf(current) : -1;
   const next = topics[index+1];
-  const syllabus = current ? '/syllabus?subject='+current.subject.id+'&unit='+current.unit.number : '/syllabus';
+  const source = current ?? topics.find(t => lesson?.topicIds.includes(t.topic.id));
+  const syllabus = source ? '/syllabus?subject='+source.subject.id+'&unit='+source.unit.number : '/syllabus';
   return <article className="cm-lesson">
     <div className="cm-between">
       <Link to={syllabus} className="cm-btn"><ArrowLeft size={15}/>Syllabus</Link>

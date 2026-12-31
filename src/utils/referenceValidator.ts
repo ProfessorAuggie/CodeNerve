@@ -1,4 +1,6 @@
-import { PROBLEMS } from '../data/problems';
+import { PROBLEMS, getProblemsByTrack, isProblemInTrack } from '../data/problems';
+import { homeExamples, homeTopics } from '../data/homePractice';
+import { resolvePlan, timelinePlans, timelineTopics } from '../data/timelinePlans';
 import { topicDemos, demosFor } from '../data/topicDemos';
 import { VISUALIZER_MAPPINGS } from '../data/visualizers';
 import { LESSONS } from '../data/lessons';
@@ -21,6 +23,12 @@ export interface ValidationResult {
     totalLessons: number;
     totalSyllabusTopics: number;
     totalGraphNodes: number;
+    pathGroups: number;
+    patterns: number;
+    checklistRows: number;
+    labs: number;
+    timelineTopics: number;
+    distinctDestinations: number;
   };
 }
 
@@ -47,6 +55,26 @@ export function validateReferences(): ValidationResult {
 
   const validProblemIds = new Set(problemIdCounts.keys());
 
+  const byId = new Map(PROBLEMS.map(p => [p.id, p]));
+  type Track = 'global' | 'lpu';
+  // Check the raw lists, before getProblemsByIds can silently filter out a
+  // missing entry. Different lessons can teach the same exercise separately.
+  function checkPractice(label: string, ids: string[] = [], track?: Track) {
+    if (!ids.length) errors.push('No practice for ' + label);
+    const destinations = new Set<string>();
+    for (const id of ids) {
+      const p = byId.get(id);
+      if (!p?.isActive) {
+        errors.push(label + ' has a missing or inactive exercise ' + id);
+        continue;
+      }
+      if (track && !isProblemInTrack(p, track)) errors.push(label + ' has an out-of-track exercise ' + id);
+      if (destinations.has(p.externalUrl)) errors.push(label + ' repeats a destination at ' + id);
+      destinations.add(p.externalUrl);
+    }
+    return destinations;
+  }
+
   // 2. Check Problem URLs, Platforms, and Domain Consistency
   const validDifficulties = new Set(['easy', 'medium', 'hard']);
   const unitIds = new Set(SUBJECTS.flatMap(s => s.units.map(u => u.id)));
@@ -54,10 +82,31 @@ export function validateReferences(): ValidationResult {
 
   for (const prob of PROBLEMS) {
     const platform = APP_CONFIG.platforms[prob.platform];
-    const url = URL.parse(prob.externalUrl);
-    if (!platform || !url || url.protocol !== 'https:' || url.username || url.password ||
-        (url.hostname !== platform.domain && !url.hostname.endsWith('.' + platform.domain))) {
-      errors.push(`Problem ${prob.id} has an invalid ${prob.platform} destination: ${prob.externalUrl}`);
+    if (!prob.topicTags.length || !prob.title.trim() || !prob.description.trim()) {
+      errors.push('Incomplete question ' + prob.id);
+    }
+    if (prob.selfCheck && (!prob.selfCheck.example.trim() || !prob.selfCheck.expected.trim() || !prob.selfCheck.reason.trim())) {
+      errors.push('Incomplete self-check for ' + prob.id);
+    }
+    if (prob.platform === 'codenerve') {
+      if (prob.externalUrl !== '/problems?problem=' + prob.id || !prob.selfCheck) {
+        errors.push('Missing CodeNerve exercise or invalid practice link for ' + prob.id);
+      }
+    } else {
+      const url = URL.parse(prob.externalUrl);
+      const paths = {
+        leetcode: /^\/problems\/[a-z0-9-]+\/?$/,
+        geeksforgeeks: /^\/problems\/[a-z0-9_-]+\/1\/?$/i,
+        hackerrank: /^\/challenges\/[a-z0-9_-]+\/problem\/?$/i,
+        codeforces: /^\/problemset\/problem\/\d+\/\w+\/?$/,
+        codechef: /\/problems\/\w+\/?$/,
+        hackerearth: /\/problem\//,
+      };
+      if (!platform || !url || url.protocol !== 'https:' || url.username || url.password ||
+          (url.hostname !== platform.domain && !url.hostname.endsWith('.' + platform.domain)) ||
+          !paths[prob.platform].test(url.pathname)) {
+        errors.push(`Problem ${prob.id} has an invalid ${prob.platform} destination: ${prob.externalUrl}`);
+      }
     }
     if (!validDifficulties.has(prob.difficulty)) {
       errors.push(`Problem ${prob.id} has invalid difficulty ${prob.difficulty}.`);
@@ -78,11 +127,7 @@ export function validateReferences(): ValidationResult {
 
   // 4. Check Lesson-related Problem IDs
   for (const lesson of LESSONS) {
-    for (const pId of lesson.relatedProblemIds) {
-      if (!validProblemIds.has(pId)) {
-        errors.push(`Lesson "${lesson.id}" references non-existent problem ID: "${pId}".`);
-      }
-    }
+    checkPractice(lesson.id, lesson.relatedProblemIds);
   }
 
   // 5. Check Syllabus Topic Problem IDs
@@ -95,16 +140,17 @@ export function validateReferences(): ValidationResult {
         if (validTopicIds.has(topic.id)) errors.push(`Duplicate topic ID ${topic.id}.`);
         if (topic.unitId !== unit.id) errors.push(`Topic ${topic.id} references the wrong unit.`);
         validTopicIds.add(topic.id);
-        if (topic.problemIds) {
-          for (const pId of topic.problemIds) {
-            if (!validProblemIds.has(pId)) {
-              errors.push(`Syllabus Topic "${topic.id}" (${topic.title}) references non-existent problem ID: "${pId}".`);
-            }
-          }
-        }
+        checkPractice(topic.id, topic.problemIds, 'lpu');
       }
     }
   }
+
+  const labs = [...CSE202_PRACTICALS, ...CSE205_PRACTICALS];
+  for (const row of LPU_CHECKLIST_DATA) {
+    if (!row.exercise.trim()) errors.push('Missing exercise prompt for ' + row.subtopic);
+    checkPractice(row.subtopic, row.problemIds, 'lpu');
+  }
+  for (const lab of labs) checkPractice(lab.title, lab.problemIds, 'lpu');
 
   // 6. Check Lesson topic IDs against valid syllabus topics
   for (const lesson of LESSONS) {
@@ -139,31 +185,60 @@ export function validateReferences(): ValidationResult {
     if (!VISUALIZER_MAPPINGS.some(v => v.topicIds.includes(topic.id))) errors.push(`No visualization for ${topic.id}.`);
   }
   const paths = [DSA_ROADMAP, CPP_PATH];
+  const pathLessons = new Set<string>();
   for (const path of paths) {
     for (const group of path.groups) {
+      checkPractice(group.id, group.items.filter(item => item.type === 'problem').map(item => item.referenceId),
+        path === CPP_PATH ? 'lpu' : 'global');
       for (const id of group.prerequisites ?? []) {
         if (!path.groups.some(g => g.id === id)) errors.push(`Missing prerequisite ${id} for ${group.id}.`);
       }
       for (const item of group.items) {
+        if (item.type === 'lesson') pathLessons.add(item.referenceId);
         if (item.type === 'lesson' && !validTopicIds.has(item.referenceId)) {
           errors.push(`Learning path item ${item.id} references missing topic ${item.referenceId}.`);
         }
         if (item.type === 'visualization' && !registeredAlgoIds.has(item.referenceId)) {
           errors.push(`Learning path item ${item.id} references missing visualizer ${item.referenceId}.`);
         }
-        if (item.type === 'problem' && !validProblemIds.has(item.referenceId)) {
-          errors.push(`Learning Path "${path.id}" group "${group.id}" references non-existent problem ID: "${item.referenceId}".`);
-        }
       }
     }
   }
+  for (const id of validTopicIds) {
+    if (!pathLessons.has(id)) errors.push('Topic missing from the learning paths ' + id);
+  }
 
-  // 8. Check Interactive Roadmap Graph Nodes (LPU CSE205, CSE202)
+  // 8. Check every displayed chart and the home cards against the active catalog.
   const allLpuNodes = [...CSE205_NODES, ...CSE202_NODES];
-  for (const node of allLpuNodes) {
-    for (const pId of node.problemIds) {
-      if (!validProblemIds.has(pId)) {
-        errors.push(`LPU Node "${node.id}" (${node.title}) references non-existent problem ID: "${pId}".`);
+  for (const track of ['global', 'lpu'] as const) {
+    const chart = track === 'global' ? GRAPH_NODES : allLpuNodes;
+    const available = getProblemsByTrack(track);
+    const linked = new Set<string>();
+    for (const node of chart) {
+      for (const url of checkPractice(node.id, node.problemIds, track)) linked.add(url);
+      for (const [name, ids] of Object.entries(node.practiceGroups ?? {})) {
+        checkPractice(node.id + ' / ' + name, ids, track);
+      }
+    }
+    // Some course-specific IDs share an external challenge and keep separate progress.
+    for (const p of available) {
+      if (!linked.has(p.externalUrl)) errors.push('No ' + track + ' chart topic links to ' + p.id);
+    }
+    for (const [tag] of homeTopics[track]) {
+      if (!available.some(p => p.topicTags.includes(tag))) errors.push('Empty ' + track + ' home topic ' + tag);
+    }
+    for (const [name, pair] of Object.entries(homeExamples)) {
+      checkPractice('Home ' + name, [pair[track === 'global' ? 0 : 1]], track);
+    }
+  }
+  for (const topic of Object.values(timelineTopics)) {
+    checkPractice(topic.name, [...topic.core, ...topic.extra, ...topic.advanced], 'global');
+  }
+  for (const plan of timelinePlans) {
+    const resolved = resolvePlan(plan);
+    for (const phase of resolved.phases) {
+      for (const topic of phase.topics) {
+        if (!topic.problems.length) errors.push('Empty timeline topic ' + plan.id + ' / ' + topic.name);
       }
     }
   }
@@ -228,6 +303,7 @@ export function validateReferences(): ValidationResult {
     }
   }
 
+  let patterns = 0;
   const patternIds = new Set<string>();
   function checkBranches(nodes: WhimsicalTreeNode[]) {
     for (const node of nodes) {
@@ -235,7 +311,15 @@ export function validateReferences(): ValidationResult {
       patternIds.add(node.id);
       if (!node.children?.length) {
         if (!node.algorithmId || !registeredAlgoIds.has(node.algorithmId)) errors.push(`Missing or invalid lesson for ${node.id}.`);
-        if (!node.problemIds?.length) errors.push(`Missing practice for ${node.id}.`);
+        patterns++;
+        checkPractice(node.id, node.problemIds, 'global');
+        for (const [id, exercise] of Object.entries(node.practice ?? {})) {
+          if (!node.problemIds?.includes(id)) errors.push('Unlinked practice override ' + node.id + ' / ' + id);
+          for (const tag of exercise.topicTags ?? []) {
+            if (!byId.get(id)?.topicTags.includes(tag)) errors.push('Unlinked topic filter ' + tag + ' for ' + id);
+          }
+          if (exercise.algorithmId && !registeredAlgoIds.has(exercise.algorithmId)) errors.push('Missing practice demo ' + id);
+        }
       }
       for (const id of node.problemIds ?? []) {
         if (!validProblemIds.has(id)) errors.push(`Pattern ${node.id} references missing problem ${id}.`);
@@ -260,6 +344,12 @@ export function validateReferences(): ValidationResult {
     warnings,
     metrics: {
       totalProblems: PROBLEMS.length,
+      distinctDestinations: new Set(PROBLEMS.filter(p => p.isActive).map(p => p.externalUrl)).size,
+      pathGroups: paths.reduce((sum, path) => sum + path.groups.length, 0),
+      patterns,
+      labs: labs.length,
+      checklistRows: LPU_CHECKLIST_DATA.length,
+      timelineTopics: Object.keys(timelineTopics).length,
       totalVisualizers: VISUALIZER_MAPPINGS.length,
       totalLessons: LESSONS.length,
       totalSyllabusTopics: totalTopics,

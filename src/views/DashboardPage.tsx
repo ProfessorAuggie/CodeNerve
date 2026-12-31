@@ -60,9 +60,9 @@ function ProblemList({ items, open }: { items: Problem[]; open: (p: Problem) => 
         target="_blank" rel="noopener noreferrer" aria-label={'Explore in AlgoNerve · '+problem.title}>
         <Play size={16}/>
       </a>}
-      <a className="pc-icon" href={problem.externalUrl} target="_blank" rel="noopener noreferrer" aria-label={`Solve ${problem.title}`}>
+      {!problem.selfCheck && <a className="pc-icon" href={problem.externalUrl} target="_blank" rel="noopener noreferrer" aria-label={`Solve ${problem.title}`}>
         <ArrowUpRight size={18}/>
-      </a>
+      </a>}
     </li>)}
   </ul>;
 }

@@ -33,10 +33,17 @@ Choose a number in the binary search demo. Step through the comparisons, or pres
 
 | Track | Contents |
 | --- | --- |
-| [Global DSA](https://codenerve.vercel.app/roadmap/patterns) | 308 problems, a prerequisite graph and a map of coding patterns |
-| [LPU](https://codenerve.vercel.app/lpu) | 289 problems and 12 units across CSE202 and CSE205 |
+| [Global DSA](https://codenerve.vercel.app/roadmap/patterns) | 331 entries, 18 flowchart topics and 127 coding patterns |
+| [LPU](https://codenerve.vercel.app/lpu) | 301 entries, 64 topics and 19 labs across CSE202 and CSE205 |
 
-The tracks share 100 problems, for **497 practice entries**. Filter by topic, difficulty, platform or completion status. **Solve** opens the exercise on the original coding platform. **Visualize** opens an [AlgoNerve](https://algonerve.vercel.app/) lesson for the exercise or a related technique. The [pattern map](https://codenerve.vercel.app/roadmap/patterns) pairs 127 patterns with exercises. When the lesson teaches a related method, a note explains how to apply it. Some exercises appear in multiple courses or with different solution methods and keep separate progress records.
+The tracks share 106 progress IDs. The **526 catalog entries** lead to **428 distinct exercises**. Some courses teach different approaches to the same problem and keep separate progress IDs. Each flowchart covers every distinct exercise in its track.
+
+- Choose a topic in the flowchart or open a study group to see its questions. Larger topics have searchable subheadings.
+- On the [pattern map](https://codenerve.vercel.app/roadmap/patterns), open a pattern or use [Pattern questions](https://codenerve.vercel.app/roadmap/patterns/questions) to browse 212 progress IDs across 127 patterns. A question can appear under several methods.
+- In the [LPU syllabus](https://codenerve.vercel.app/syllabus), open any unit or switch to **Checklist**. All 114 subtopics have a focused prompt and related questions.
+- The five [timeline plans](https://codenerve.vercel.app/roadmap/plans) cover 15 topic areas. The 15-day, one-month, three-month, six-month and one-year plans have 39, 44, 90, 107 and 135 distinct problems respectively. Repeated revision questions count once per plan.
+
+**Solve** opens the exercise on its coding platform. In CodeNerve exercises, work through the example and select **Check your result** for the expected output and explanation. This is a self-check and does not execute submitted code. The five exercises with optional LeetCode Premium links also have a free self-check. **Visualize** opens a related [AlgoNerve](https://algonerve.vercel.app/) demonstration.
 
 Visitors can browse without an account. Guest preferences stay on the device.
 
@@ -77,7 +84,7 @@ npm audit
 npm start
 ```
 
-`npm test` checks catalog references and destination domains. It also runs isolated account, session and progress tests with simulated storage and database responses. External problem pages can change independently of the catalog.
+`npm test` checks that each topic has active questions, each track covers its distinct exercises, and links use the expected challenge paths. It also runs isolated account, session and progress tests with simulated storage and database responses. External problem pages can change independently of the catalog.
 
 For the browser suite, leave the production server running and use a second terminal with a Python environment.
 
@@ -86,6 +93,8 @@ python -m pip install playwright
 python -m playwright install chromium
 python -B scripts/browser.py http://localhost:3000
 python -B scripts/roadmap.py http://localhost:3000
+python -B scripts/topics.py http://localhost:3000
+python -B scripts/syllabus.py http://localhost:3000
 ```
 
 The browser suite tests practice, navigation, themes, roadmaps and progress. It also simulates account responses, faculty save retries and fresh-browser restores on localhost. It never needs real credentials.

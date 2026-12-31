@@ -25,6 +25,7 @@ export const CSE202_REFERENCES = [
 ];
 
 interface Practical {
+  problemIds: string[];
   title: string;
   description: string;
   algorithmIds?: string[];
@@ -33,39 +34,48 @@ interface Practical {
 export const CSE202_PRACTICALS: Practical[] = [
   {
     title: 'Concepts and Basics of C++ Programming',
+    problemIds: ['p-cpp-classes-1', 'p-cpp-structs-1', 'p-cpp-inline-1', 'p-cpp-static-1'],
     description: 'Programs to define classes and structures; Program to demonstrate inline, non-inline member functions and static functions.'
   },
   {
     title: 'Functions & Parameter Passing',
+    problemIds: ['p-cpp-func-overload-1', 'p-cpp-friend-1', 'p-cpp-references-1', 'p-cpp-pointers-1'],
     description: 'Program to implement function overloading, friend function and friend class; Program to demonstrate the difference between call by value, call by address and call by reference.'
   },
   {
     title: 'Pointers, Reference Variables, Arrays and String Concepts',
+    problemIds: ['p-cpp-pointers-1', 'p-cpp-dynamic-arr-1', 'p-cpp-classes-1', 'p-lpu-202-40-transpose-of-a-matrix', 'p-cpp-strings-1'],
     algorithmIds: ["matrix-transpose"],
     description: 'Program to demonstrate the type of pointers; Program to process multidimensional arrays and array of objects.'
   },
   {
     title: 'Constructors, Destructors and Memory Initialization',
+    problemIds: ['p-cpp-constructor-overload-1', 'p-cpp-copy-constructor-deep-1', 'p-cpp-destructors-1'],
     description: 'Program to demonstrate constructor, destructor, and type of constructors (default, parameterized, copy, initializer lists).'
   },
   {
     title: 'Data File Operations',
+    problemIds: ['p-cpp-filestreams-1', 'p-cpp-file-stream-operations-1', 'p-cpp-binary-files-1'],
     description: 'Program to demonstrate the modes of file, sequential and random access, binary object file streams.'
   },
   {
     title: 'Operator Overloading and Type Conversion',
+    problemIds: ['p-cpp-operator-overload-1', 'p-lpu-202-65-matrix-operator-overloading-in-c', 'p-cpp-conversions-1'],
     description: 'Program to demonstrate unary/binary operator overloading and basic-to-class / class-to-basic type conversions.'
   },
   {
     title: 'Inheritance & Ambiguity Resolution',
+    problemIds: ['p-cpp-inheritance-1', 'p-cpp-multiple-inheritance-order-1', 'p-cpp-diamond-problem-1'],
     description: 'Program to demonstrate the types of inheritance and ambiguities resolution with virtual base classes.'
   },
   {
     title: 'Dynamic Memory Management and Polymorphism',
+    problemIds: ['p-cpp-unique-ptr-1', 'p-cpp-polymorphism-1', 'p-cpp-abstract-class-1', 'p-cpp-virtual-destructor-1'],
     description: 'Program to use new and delete for dynamic memory management, compile-time and run-time polymorphism, abstract classes and dynamic constructors.'
   },
   {
     title: 'Exception Handling, Templates and STL',
+    problemIds: ['p-cpp-exceptions-1', 'p-cpp-fn-template-max-1', 'p-cpp-templates-1', 'p-cpp-stl-vector-1'],
     algorithmIds: ["binary-search", "introsort"],
     description: 'Program to demonstrate exception handling, function and class templates, and STL Containers, Algorithms, and Iterators.'
   }
@@ -91,57 +101,69 @@ export const CSE205_REFERENCES = [
 export const CSE205_PRACTICALS: Practical[] = [
   {
     title: 'Arrays & Sorting/Searching',
+    problemIds: ['p-lpu-array-traversal-1', 'p-lpu-array-insert-1', 'p-lpu-205-27-remove-element', 'p-lpu-linear-search-1', 'p-lpu-binary-search-1', 'p-lpu-bubble-sort-1'],
     algorithmIds: ["linear-search", "binary-search", "bubble-sort"],
     description: 'Program to implement linear and binary search, traversal, insertion, deletion, and sorting operations in linear arrays.'
   },
   {
     title: 'Doubly Linked List & Circular Lists',
+    problemIds: ['p-lpu-202-29-design-a-linked-list', 'p-lpu-dll-1', 'p-lpu-cll-1'],
     algorithmIds: ["singly-linked-list", "doubly-linked-list", "circular-linked-list"],
     description: 'Program to implement searching, insertion and deletion operations in singly, doubly, and circular linked lists.'
   },
   {
     title: 'Stacks (Array & Linked List)',
+    problemIds: ['p-lpu-min-stack-1', 'p-lpu-205-946-validate-stack-sequences', 'p-lpu-stack-postfix-1'],
     algorithmIds: ["stack-ops", "infix-to-postfix"],
     description: 'Program to implement push and pop operations in stacks using both arrays and linked list; arithmetic polish expression conversion.'
   },
   {
     title: 'Queues & Circular Queues',
+    problemIds: ['p-lpu-queue-1', 'p-lpu-circular-queue-1', 'p-lpu-205-703-kth-largest-element-in-a-stream', 'p-lpu-205-641-design-circular-deque'],
     algorithmIds: ["queue-ops", "circular-queue", "double-ended-queue", "priority-queue"],
     description: 'Program to implement enqueue and dequeue operations in queues using both arrays and linked list; priority queues and deques.'
   },
   {
     title: 'Recursion & Tower of Hanoi',
+    problemIds: ['p-lpu-hanoi-1'],
     algorithmIds: ["tower-of-hanoi"],
     description: 'Program to demonstrate concept of recursion with the problem of Tower of Hanoi.'
   },
   {
     title: 'Recursive Sorting (Merge & Quick Sort)',
+    problemIds: ['p-lpu-merge-sort-1', 'p-lpu-quick-sort-1'],
     algorithmIds: ["merge-sort", "quick-sort"],
     description: 'Program to implement recursive sorting techniques - merge sort and quick sort.'
   },
   {
     title: 'Binary Tree Traversals',
+    problemIds: ['p-lpu-tree-traversal-1', 'p-lpu-205-144-binary-tree-preorder-traversal', 'p-lpu-205-145-binary-tree-postorder-traversal'],
     algorithmIds: ["tree-inorder", "tree-preorder", "tree-postorder"],
     description: 'Program to create and traverse a binary tree recursively (inorder, preorder, postorder).'
   },
   {
     title: 'Binary Search Tree (BST)',
+    problemIds: ['p-lpu-bst-search-1', 'p-lpu-bst-insert-1', 'p-lpu-bst-delete-1'],
     algorithmIds: ["bst", "bst-delete"],
     description: 'Program to implement insertion and deletion operations in BST.'
   },
   {
     title: 'Heaps & Heap Sort',
+    problemIds: ['p-lpu-205-703-kth-largest-element-in-a-stream', 'p-lpu-205-1046-last-stone-weight', 'p-lpu-heap-sort-1'],
     algorithmIds: ["heapify-ops", "heap-sort"],
     description: 'Program to implement insertion and deletion operations in Heaps and Heap Sort.'
   },
   {
     title: 'Graph Traversals (BFS & DFS)',
+    problemIds: ['p-lpu-bfs-1', 'p-lpu-dfs-1'],
     algorithmIds: ["bfs", "dfs"],
     description: 'Program to represent graphs with adjacency lists and perform Breadth-First Search and Depth-First Search.'
   }
 ];
 
 export interface ChecklistItem {
+  exercise: string;
+  problemIds: string[];
   sno: number;
   subjectCode: 'CSE202' | 'CSE205';
   unitNumber: number;
@@ -155,6 +177,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 1,
     "subjectCode": "CSE202",
+    "exercise": "Represent a student using fields and methods. Which parts of the state should other objects be allowed to change?",
+    "problemIds": ["p-cpp-classes-1"],
     "unitNumber": 1,
     "unitTitle": "Concepts and Basics of C++ Programming, and Functions",
     "topicGroup": "Concepts and Basics of C++ Programming",
@@ -163,6 +187,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 2,
     "subjectCode": "CSE202",
+    "exercise": "Implement a score calculation with a free function and a student class. Where does each version store the data?",
+    "problemIds": ["p-cpp-classes-1", "p-lpu-202-1-functions-in-c-max-of-four"],
     "unitNumber": 1,
     "unitTitle": "Concepts and Basics of C++ Programming, and Functions",
     "topicGroup": "Concepts and Basics of C++ Programming",
@@ -171,6 +197,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 3,
     "subjectCode": "CSE202",
+    "exercise": "Read an integer, a character and a floating-point value from standard input. Print each on a separate line.",
+    "problemIds": ["p-cpp-io-1"],
     "unitNumber": 1,
     "unitTitle": "Concepts and Basics of C++ Programming, and Functions",
     "topicGroup": "Concepts and Basics of C++ Programming",
@@ -179,6 +207,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 4,
     "subjectCode": "CSE202",
+    "exercise": "Parse a comma-separated stream of numbers. How can you distinguish malformed input from the end of the stream?",
+    "problemIds": ["p-cpp-stringstream-1"],
     "unitNumber": 1,
     "unitTitle": "Concepts and Basics of C++ Programming, and Functions",
     "topicGroup": "Concepts and Basics of C++ Programming",
@@ -187,6 +217,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 5,
     "subjectCode": "CSE202",
+    "exercise": "Create two students with independent names. Use setters and getters to change only the first student.",
+    "problemIds": ["p-cpp-encapsulation-1"],
     "unitNumber": 1,
     "unitTitle": "Concepts and Basics of C++ Programming, and Functions",
     "topicGroup": "Concepts and Basics of C++ Programming",
@@ -195,6 +227,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 6,
     "subjectCode": "CSE202",
+    "exercise": "Represent a record as a struct and as a class. Where could an enum and a union model a field that may have different types?",
+    "problemIds": ["p-cpp-structs-1"],
     "unitNumber": 1,
     "unitTitle": "Concepts and Basics of C++ Programming, and Functions",
     "topicGroup": "Concepts and Basics of C++ Programming",
@@ -203,6 +237,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 7,
     "subjectCode": "CSE202",
+    "exercise": "Define one member inside a class and another outside it. Which definitions can appear in a header shared by two source files?",
+    "problemIds": ["p-cpp-inline-1"],
     "unitNumber": 1,
     "unitTitle": "Concepts and Basics of C++ Programming, and Functions",
     "topicGroup": "Concepts and Basics of C++ Programming",
@@ -211,6 +247,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 8,
     "subjectCode": "CSE202",
+    "exercise": "How can a class track how many instances have been constructed without storing the counter in every instance?",
+    "problemIds": ["p-cpp-static-1", "p-cpp-static-counter-1"],
     "unitNumber": 1,
     "unitTitle": "Concepts and Basics of C++ Programming, and Functions",
     "topicGroup": "Concepts and Basics of C++ Programming",
@@ -219,6 +257,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 9,
     "subjectCode": "CSE202",
+    "exercise": "Write a function with two trailing defaults and call it with one, two and three arguments. Which defaults does each call use?",
+    "problemIds": ["p-cpp-default-arguments-1"],
     "unitNumber": 1,
     "unitTitle": "Concepts and Basics of C++ Programming, and Functions",
     "topicGroup": "Functions",
@@ -227,6 +267,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 10,
     "subjectCode": "CSE202",
+    "exercise": "Put an inline helper in a header used by two source files. Does inline guarantee that the compiler will eliminate the call?",
+    "problemIds": ["p-cpp-inline-1"],
     "unitNumber": 1,
     "unitTitle": "Concepts and Basics of C++ Programming, and Functions",
     "topicGroup": "Functions",
@@ -235,6 +277,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 11,
     "subjectCode": "CSE202",
+    "exercise": "Print a table with aligned columns, a custom fill character and two digits after the decimal point. Which settings persist?",
+    "problemIds": ["p-cpp-io-1", "p-lpu-202-6-all-the-manipulators"],
     "unitNumber": 1,
     "unitTitle": "Concepts and Basics of C++ Programming, and Functions",
     "topicGroup": "Functions",
@@ -243,6 +287,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 12,
     "subjectCode": "CSE202",
+    "exercise": "Overload a function for int and double. What changes if a local declaration hides the outer overloads?",
+    "problemIds": ["p-cpp-func-overload-1", "p-lpu-202-105-c-functions-and-scope-codechef"],
     "unitNumber": 1,
     "unitTitle": "Concepts and Basics of C++ Programming, and Functions",
     "topicGroup": "Functions",
@@ -251,6 +297,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 13,
     "subjectCode": "CSE202",
+    "exercise": "Let a non-member function inspect a private field without a getter. How would you grant the same access to a second class?",
+    "problemIds": ["p-cpp-friend-1"],
     "unitNumber": 1,
     "unitTitle": "Concepts and Basics of C++ Programming, and Functions",
     "topicGroup": "Functions",
@@ -259,6 +307,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 14,
     "subjectCode": "CSE202",
+    "exercise": "Bind a reference to an integer and assign through it. Which value changes in the caller?",
+    "problemIds": ["p-cpp-references-1"],
     "unitNumber": 1,
     "unitTitle": "Concepts and Basics of C++ Programming, and Functions",
     "topicGroup": "Functions",
@@ -267,6 +317,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 15,
     "subjectCode": "CSE202",
+    "exercise": "Implement swap using values, pointers and references. Which versions modify the original arguments?",
+    "problemIds": ["p-cpp-call-by-reference-1", "p-cpp-pointers-1"],
     "unitNumber": 1,
     "unitTitle": "Concepts and Basics of C++ Programming, and Functions",
     "topicGroup": "Functions",
@@ -275,6 +327,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 16,
     "subjectCode": "CSE202",
+    "exercise": "Write Fibonacci as a recursive function and a recursive class member. Which base cases stop both calls?",
+    "problemIds": ["p-lpu-202-16-fibonacci-numbers-via-recursion"],
     "algorithmIds": ["factorial", "fibonacci-recursive"],
     "unitNumber": 1,
     "unitTitle": "Concepts and Basics of C++ Programming, and Functions",
@@ -284,6 +338,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 17,
     "subjectCode": "CSE202",
+    "exercise": "Read an element through two levels of indirection. Which typed pointer must you recover before advancing a void pointer?",
+    "problemIds": ["p-cpp-pointers-1", "p-cpp-dynamic-arr-1"],
     "unitNumber": 2,
     "unitTitle": "Pointers, Reference Variables, Arrays and String Concepts",
     "topicGroup": "Pointers, Reference Variables, Arrays and String Concepts",
@@ -292,6 +348,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 18,
     "subjectCode": "CSE202",
+    "exercise": "Find an uninitialized pointer, a dangling pointer and a null pointer in a small example. How can an owning smart pointer help?",
+    "problemIds": ["p-cpp-unique-ptr-1"],
     "unitNumber": 2,
     "unitTitle": "Pointers, Reference Variables, Arrays and String Concepts",
     "topicGroup": "Pointers, Reference Variables, Arrays and String Concepts",
@@ -300,6 +358,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 19,
     "subjectCode": "CSE202",
+    "exercise": "Return the current object by reference from a setter and chain two calls. Who owns the data a copied instance points to?",
+    "problemIds": ["p-cpp-this-pointer-1", "p-cpp-copy-constructor-deep-1"],
     "unitNumber": 2,
     "unitTitle": "Pointers, Reference Variables, Arrays and String Concepts",
     "topicGroup": "Pointers, Reference Variables, Arrays and String Concepts",
@@ -308,6 +368,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 20,
     "subjectCode": "CSE202",
+    "exercise": "Read an array of student objects and count how many students scored more than the first student.",
+    "problemIds": ["p-cpp-classes-1", "p-cpp-const-member-functions-1"],
     "unitNumber": 2,
     "unitTitle": "Pointers, Reference Variables, Arrays and String Concepts",
     "topicGroup": "Pointers, Reference Variables, Arrays and String Concepts",
@@ -316,6 +378,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 21,
     "subjectCode": "CSE202",
+    "exercise": "Construct a string, assign it a second value and append a suffix. What happens to its length?",
+    "problemIds": ["p-cpp-strings-1"],
     "unitNumber": 2,
     "unitTitle": "Pointers, Reference Variables, Arrays and String Concepts",
     "topicGroup": "Pointers, Reference Variables, Arrays and String Concepts",
@@ -324,6 +388,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 22,
     "subjectCode": "CSE202",
+    "exercise": "Extract a substring and replace it with its reverse. How do the result and original string differ?",
+    "problemIds": ["p-cpp-strings-1", "p-lpu-202-15-reverse-a-string"],
     "unitNumber": 2,
     "unitTitle": "Pointers, Reference Variables, Arrays and String Concepts",
     "topicGroup": "Pointers, Reference Variables, Arrays and String Concepts",
@@ -332,6 +398,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 23,
     "subjectCode": "CSE202",
+    "exercise": "Change an integer through a reference and through a pointer. Which alias can later point to a different object?",
+    "problemIds": ["p-cpp-pointers-1", "p-cpp-references-1"],
     "unitNumber": 2,
     "unitTitle": "Pointers, Reference Variables, Arrays and String Concepts",
     "topicGroup": "Pointers, Reference Variables, Arrays and String Concepts",
@@ -340,6 +408,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 24,
     "subjectCode": "CSE202",
+    "exercise": "Transpose a rectangular matrix first in main and then inside a class. How do the row and column bounds change?",
+    "problemIds": ["p-lpu-202-40-transpose-of-a-matrix", "p-cpp-dynamic-arr-1"],
     "unitNumber": 2,
     "unitTitle": "Pointers, Reference Variables, Arrays and String Concepts",
     "topicGroup": "Pointers, Reference Variables, Arrays and String Concepts",
@@ -348,6 +418,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 25,
     "subjectCode": "CSE202",
+    "exercise": "Declare a pointer to a data member inside a student class. How do you use it with both an object and a pointer to that object?",
+    "problemIds": ["p-cpp-encapsulation-1"],
     "unitNumber": 2,
     "unitTitle": "Pointers, Reference Variables, Arrays and String Concepts",
     "topicGroup": "Pointers, Reference Variables, Arrays and String Concepts",
@@ -356,6 +428,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 26,
     "subjectCode": "CSE202",
+    "exercise": "Open an input file, test whether it opened and close it after reading. What should happen when the file is absent?",
+    "problemIds": ["p-cpp-filestreams-1"],
     "unitNumber": 3,
     "unitTitle": "Data File Operations, and Constructors/Destructors and File Handling",
     "topicGroup": "Data File Operations",
@@ -364,6 +438,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 27,
     "subjectCode": "CSE202",
+    "exercise": "Write to a file twice, once in append mode and once in truncate mode. Predict the resulting contents in both cases.",
+    "problemIds": ["p-cpp-filestreams-1"],
     "unitNumber": 3,
     "unitTitle": "Data File Operations, and Constructors/Destructors and File Handling",
     "topicGroup": "Data File Operations",
@@ -372,6 +448,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 28,
     "subjectCode": "CSE202",
+    "exercise": "Use stream operations to read a record, inspect the read position and return to the beginning of the file.",
+    "problemIds": ["p-cpp-file-stream-operations-1"],
     "unitNumber": 3,
     "unitTitle": "Data File Operations, and Constructors/Destructors and File Handling",
     "topicGroup": "Data File Operations",
@@ -380,6 +458,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 29,
     "subjectCode": "CSE202",
+    "exercise": "Write three records to a text file, read them back and check every field against the original.",
+    "problemIds": ["p-cpp-filestreams-1"],
     "unitNumber": 3,
     "unitTitle": "Data File Operations, and Constructors/Destructors and File Handling",
     "topicGroup": "Data File Operations",
@@ -388,6 +468,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 30,
     "subjectCode": "CSE202",
+    "exercise": "Read all records in order, then seek directly to a chosen record. What layout makes the offset easy to compute?",
+    "problemIds": ["p-cpp-file-stream-operations-1", "p-cpp-binary-files-1"],
     "unitNumber": 3,
     "unitTitle": "Data File Operations, and Constructors/Destructors and File Handling",
     "topicGroup": "Data File Operations",
@@ -396,6 +478,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 31,
     "subjectCode": "CSE202",
+    "exercise": "Store fixed-width fields in a binary file and read them back. How can you detect an incomplete final record?",
+    "problemIds": ["p-cpp-binary-files-1"],
     "unitNumber": 3,
     "unitTitle": "Data File Operations, and Constructors/Destructors and File Handling",
     "topicGroup": "Data File Operations",
@@ -404,6 +488,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 32,
     "subjectCode": "CSE202",
+    "exercise": "Give a class save and load methods. Which fields should be serialized and which should be reconstructed?",
+    "problemIds": ["p-cpp-binary-files-1", "p-lpu-202-64-file-handling-with-c-classes"],
     "unitNumber": 3,
     "unitTitle": "Data File Operations, and Constructors/Destructors and File Handling",
     "topicGroup": "Data File Operations",
@@ -412,6 +498,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 33,
     "subjectCode": "CSE202",
+    "exercise": "Write the fields of a struct in a fixed order. Why can saving its raw memory introduce platform-dependent padding?",
+    "problemIds": ["p-cpp-binary-files-1"],
     "unitNumber": 3,
     "unitTitle": "Data File Operations, and Constructors/Destructors and File Handling",
     "topicGroup": "Data File Operations",
@@ -420,6 +508,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 34,
     "subjectCode": "CSE202",
+    "exercise": "Log each construction and destruction while entering and leaving a nested block. In which order do the messages appear?",
+    "problemIds": ["p-cpp-constructor-overload-1", "p-cpp-destructors-1"],
     "unitNumber": 3,
     "unitTitle": "Data File Operations, and Constructors/Destructors and File Handling",
     "topicGroup": "Constructors, Destructors and File Handling",
@@ -428,6 +518,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 35,
     "subjectCode": "CSE202",
+    "exercise": "Construct an object without arguments. What initial values should each field have before the first method call?",
+    "problemIds": ["p-cpp-constructor-overload-1"],
     "unitNumber": 3,
     "unitTitle": "Data File Operations, and Constructors/Destructors and File Handling",
     "topicGroup": "Constructors, Destructors and File Handling",
@@ -436,6 +528,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 36,
     "subjectCode": "CSE202",
+    "exercise": "Supply defaults for every constructor parameter. What happens if the class also declares a separate zero-argument constructor?",
+    "problemIds": ["p-cpp-constructor-overload-1", "p-cpp-default-arguments-1"],
     "unitNumber": 3,
     "unitTitle": "Data File Operations, and Constructors/Destructors and File Handling",
     "topicGroup": "Constructors, Destructors and File Handling",
@@ -444,6 +538,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 37,
     "subjectCode": "CSE202",
+    "exercise": "Track a resource acquired by an object. How can its destructor release the resource on both normal return and exception?",
+    "problemIds": ["p-cpp-destructors-1"],
     "unitNumber": 3,
     "unitTitle": "Data File Operations, and Constructors/Destructors and File Handling",
     "topicGroup": "Constructors, Destructors and File Handling",
@@ -452,6 +548,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 38,
     "subjectCode": "CSE202",
+    "exercise": "Construct two objects with different capacities. Which values are needed to initialize each one?",
+    "problemIds": ["p-cpp-constructor-overload-1", "p-lpu-202-56-design-parking-system"],
     "unitNumber": 3,
     "unitTitle": "Data File Operations, and Constructors/Destructors and File Handling",
     "topicGroup": "Constructors, Destructors and File Handling",
@@ -460,6 +558,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 39,
     "subjectCode": "CSE202",
+    "exercise": "Copy an object that owns storage, mutate the original and verify that the copy still owns independent data.",
+    "problemIds": ["p-cpp-copy-constructor-deep-1", "p-lpu-202-66-box-it-operator-overloading-copy-constructors"],
     "unitNumber": 3,
     "unitTitle": "Data File Operations, and Constructors/Destructors and File Handling",
     "topicGroup": "Constructors, Destructors and File Handling",
@@ -468,6 +568,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 40,
     "subjectCode": "CSE202",
+    "exercise": "Initialize a const field and a reference member. How does declaration order affect their initialization?",
+    "problemIds": ["p-cpp-constructor-overload-1"],
     "unitNumber": 3,
     "unitTitle": "Data File Operations, and Constructors/Destructors and File Handling",
     "topicGroup": "Constructors, Destructors and File Handling",
@@ -476,6 +578,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 41,
     "subjectCode": "CSE202",
+    "exercise": "Add two class instances with a binary operator and negate an instance with a unary operator. Should either mutate its operands?",
+    "problemIds": ["p-cpp-operator-overload-1", "p-lpu-202-65-matrix-operator-overloading-in-c"],
     "unitNumber": 4,
     "unitTitle": "Operator Overloading and Type Conversion, and Inheritance",
     "topicGroup": "Operator Overloading and Type Conversion",
@@ -484,6 +588,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 42,
     "subjectCode": "CSE202",
+    "exercise": "Convert from a number to a class and back. Which conversions should be explicit to avoid surprising overload resolution?",
+    "problemIds": ["p-cpp-conversions-1"],
     "unitNumber": 4,
     "unitTitle": "Operator Overloading and Type Conversion, and Inheritance",
     "topicGroup": "Operator Overloading and Type Conversion",
@@ -492,6 +598,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 43,
     "subjectCode": "CSE202",
+    "exercise": "Implement a rectangle base class and a derived class that computes its area. Which members are inherited?",
+    "problemIds": ["p-cpp-inheritance-1"],
     "unitNumber": 4,
     "unitTitle": "Operator Overloading and Type Conversion, and Inheritance",
     "topicGroup": "Inheritance",
@@ -500,6 +608,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 44,
     "subjectCode": "CSE202",
+    "exercise": "Extend a base class using single, multilevel and multiple inheritance. How would two children of the same base differ?",
+    "problemIds": ["p-lpu-202-68-types-of-inheritance-in-c", "p-cpp-multiple-inheritance-order-1"],
     "unitNumber": 4,
     "unitTitle": "Operator Overloading and Type Conversion, and Inheritance",
     "topicGroup": "Inheritance",
@@ -508,6 +618,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 45,
     "subjectCode": "CSE202",
+    "exercise": "Test a base member from a subclass and an unrelated caller under public, protected and private inheritance.",
+    "problemIds": ["p-lpu-202-71-access-modifiers-in-c", "p-cpp-hierarchical-inheritance-1"],
     "unitNumber": 4,
     "unitTitle": "Operator Overloading and Type Conversion, and Inheritance",
     "topicGroup": "Inheritance",
@@ -516,6 +628,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 46,
     "subjectCode": "CSE202",
+    "exercise": "Override a virtual method in two subclasses and invoke it through a base reference. Which definition runs?",
+    "problemIds": ["p-cpp-polymorphism-1"],
     "unitNumber": 4,
     "unitTitle": "Operator Overloading and Type Conversion, and Inheritance",
     "topicGroup": "Inheritance",
@@ -524,6 +638,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 47,
     "subjectCode": "CSE202",
+    "exercise": "Trace construction and destruction in a class with two direct bases. Which base is destroyed last?",
+    "problemIds": ["p-cpp-multiple-inheritance-order-1", "p-cpp-destructors-1"],
     "unitNumber": 4,
     "unitTitle": "Operator Overloading and Type Conversion, and Inheritance",
     "topicGroup": "Inheritance",
@@ -532,6 +648,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 48,
     "subjectCode": "CSE202",
+    "exercise": "Build a diamond hierarchy, then make the shared base virtual. How many copies of its state exist in each version?",
+    "problemIds": ["p-cpp-diamond-problem-1"],
     "unitNumber": 4,
     "unitTitle": "Operator Overloading and Type Conversion, and Inheritance",
     "topicGroup": "Inheritance",
@@ -540,6 +658,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 49,
     "subjectCode": "CSE202",
+    "exercise": "Model a class that owns its records and one that only refers to records held elsewhere. What happens when each owner goes out of scope?",
+    "problemIds": ["p-cpp-classes-1"],
     "unitNumber": 4,
     "unitTitle": "Operator Overloading and Type Conversion, and Inheritance",
     "topicGroup": "Inheritance",
@@ -548,6 +668,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 50,
     "subjectCode": "CSE202",
+    "exercise": "Allocate an array at runtime and release it safely. How does ownership change when you replace the array with an RAII container?",
+    "problemIds": ["p-cpp-matrix-dynamic-2d-1", "p-cpp-unique-ptr-1"],
     "unitNumber": 5,
     "unitTitle": "Dynamic Memory Management and Polymorphism",
     "topicGroup": "Dynamic Memory Management and Polymorphism",
@@ -556,6 +678,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 51,
     "subjectCode": "CSE202",
+    "exercise": "Destroy a derived instance through an owning base pointer. How can you ensure that both destructors run?",
+    "problemIds": ["p-cpp-virtual-destructor-1"],
     "unitNumber": 5,
     "unitTitle": "Dynamic Memory Management and Polymorphism",
     "topicGroup": "Dynamic Memory Management and Polymorphism",
@@ -564,6 +688,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 52,
     "subjectCode": "CSE202",
+    "exercise": "Compare selecting an overloaded function with dispatching a virtual function. What information is needed at each stage?",
+    "problemIds": ["p-cpp-func-overload-1", "p-cpp-polymorphism-1"],
     "unitNumber": 5,
     "unitTitle": "Dynamic Memory Management and Polymorphism",
     "topicGroup": "Dynamic Memory Management and Polymorphism",
@@ -572,6 +698,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 53,
     "subjectCode": "CSE202",
+    "exercise": "Store pointers to different subclasses in a collection. What output does the same virtual call produce for each instance?",
+    "problemIds": ["p-cpp-polymorphism-1"],
     "unitNumber": 5,
     "unitTitle": "Dynamic Memory Management and Polymorphism",
     "topicGroup": "Dynamic Memory Management and Polymorphism",
@@ -580,6 +708,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 54,
     "subjectCode": "CSE202",
+    "exercise": "Have a constructor allocate storage sized by its argument. Who releases that storage and what happens when an object is copied?",
+    "problemIds": ["p-cpp-copy-constructor-deep-1"],
     "unitNumber": 5,
     "unitTitle": "Dynamic Memory Management and Polymorphism",
     "topicGroup": "Dynamic Memory Management and Polymorphism",
@@ -588,6 +718,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 55,
     "subjectCode": "CSE202",
+    "exercise": "Define an abstract base class and instantiate a concrete subclass. Why is instantiating the base rejected?",
+    "problemIds": ["p-cpp-abstract-class-1", "p-lpu-202-104-abstract-book-classes-in-c"],
     "unitNumber": 5,
     "unitTitle": "Dynamic Memory Management and Polymorphism",
     "topicGroup": "Dynamic Memory Management and Polymorphism",
@@ -596,6 +728,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 56,
     "subjectCode": "CSE202",
+    "exercise": "Implement a node whose next field points to another node of its own type. How can you represent the last link?",
+    "problemIds": ["p-lpu-202-29-design-a-linked-list"],
     "unitNumber": 5,
     "unitTitle": "Dynamic Memory Management and Polymorphism",
     "topicGroup": "Dynamic Memory Management and Polymorphism",
@@ -604,6 +738,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 57,
     "subjectCode": "CSE202",
+    "exercise": "Declare a pure virtual operation and implement it in two concrete classes. Which override is needed to make each class instantiable?",
+    "problemIds": ["p-cpp-pure-virtual-interface-1"],
     "unitNumber": 5,
     "unitTitle": "Dynamic Memory Management and Polymorphism",
     "topicGroup": "Dynamic Memory Management and Polymorphism",
@@ -612,6 +748,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 58,
     "subjectCode": "CSE202",
+    "exercise": "Compare virtual and ordinary calls on a derived object through a base pointer. Which calls use the runtime type?",
+    "problemIds": ["p-cpp-polymorphism-1", "p-cpp-dynamic-cast-rtti-1"],
     "unitNumber": 5,
     "unitTitle": "Dynamic Memory Management and Polymorphism",
     "topicGroup": "Dynamic Memory Management and Polymorphism",
@@ -620,6 +758,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 59,
     "subjectCode": "CSE202",
+    "exercise": "Trigger a failed allocation in a controlled test. How would you report the error without leaking earlier allocations?",
+    "problemIds": ["p-cpp-unique-ptr-1", "p-cpp-exceptions-1"],
     "unitNumber": 5,
     "unitTitle": "Dynamic Memory Management and Polymorphism",
     "topicGroup": "Dynamic Memory Management and Polymorphism",
@@ -628,6 +768,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 60,
     "subjectCode": "CSE202",
+    "exercise": "Handle a calculation that fails on invalid input. What should the caller receive when the operation succeeds?",
+    "problemIds": ["p-lpu-202-98-standard-exceptions-handling"],
     "unitNumber": 6,
     "unitTitle": "Exception Handling, Templates and Standard Template Library (STL)",
     "topicGroup": "Exception Handling, Templates and STL",
@@ -636,6 +778,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 61,
     "subjectCode": "CSE202",
+    "exercise": "Throw an exception from a nested function. Which local objects are destroyed before the caller handles it?",
+    "problemIds": ["p-cpp-exceptions-1"],
     "unitNumber": 6,
     "unitTitle": "Exception Handling, Templates and Standard Template Library (STL)",
     "topicGroup": "Exception Handling, Templates and STL",
@@ -644,6 +788,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 62,
     "subjectCode": "CSE202",
+    "exercise": "Define an exception for a failed validation rule and throw it with enough context to explain the failure.",
+    "problemIds": ["p-cpp-custom-exception-1", "p-lpu-202-72-inherited-code-custom-exceptions"],
     "unitNumber": 6,
     "unitTitle": "Exception Handling, Templates and Standard Template Library (STL)",
     "topicGroup": "Exception Handling, Templates and STL",
@@ -652,6 +798,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 63,
     "subjectCode": "CSE202",
+    "exercise": "Catch two exception types and provide a fallback handler. Why should the most specific handler come first?",
+    "problemIds": ["p-lpu-202-98-standard-exceptions-handling"],
     "unitNumber": 6,
     "unitTitle": "Exception Handling, Templates and Standard Template Library (STL)",
     "topicGroup": "Exception Handling, Templates and STL",
@@ -660,6 +808,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 64,
     "subjectCode": "CSE202",
+    "exercise": "Catch an exception, log its details and rethrow it. How can the outer handler observe the original exception type?",
+    "problemIds": ["p-cpp-exceptions-1"],
     "unitNumber": 6,
     "unitTitle": "Exception Handling, Templates and Standard Template Library (STL)",
     "topicGroup": "Exception Handling, Templates and STL",
@@ -668,6 +818,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 65,
     "subjectCode": "CSE202",
+    "exercise": "Write a generic maximum function and a templated container. Can the same definitions work for numbers and strings?",
+    "problemIds": ["p-cpp-fn-template-max-1", "p-cpp-templates-1"],
     "unitNumber": 6,
     "unitTitle": "Exception Handling, Templates and Standard Template Library (STL)",
     "topicGroup": "Exception Handling, Templates and STL",
@@ -676,6 +828,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 66,
     "subjectCode": "CSE202",
+    "exercise": "Derive a templated class from a templated base. How can the subclass refer to a member of the dependent base?",
+    "problemIds": ["p-cpp-class-templates-multi-1"],
     "unitNumber": 6,
     "unitTitle": "Exception Handling, Templates and Standard Template Library (STL)",
     "topicGroup": "Exception Handling, Templates and STL",
@@ -684,6 +838,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 67,
     "subjectCode": "CSE202",
+    "exercise": "Traverse a container with iterators and sort a subrange. Which iterator requirements does the sorting algorithm impose?",
+    "problemIds": ["p-cpp-stl-vector-1", "p-cpp-stl-algorithms-lambda-1"],
     "algorithmIds": ["binary-search", "introsort"],
     "unitNumber": 6,
     "unitTitle": "Exception Handling, Templates and Standard Template Library (STL)",
@@ -693,6 +849,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 68,
     "subjectCode": "CSE202",
+    "exercise": "Insert and erase elements in a vector and a list. How do the costs and iterator invalidation rules differ?",
+    "problemIds": ["p-lpu-202-93-vector-container-in-c-stl", "p-cpp-stl-vector-1"],
     "algorithmIds": ["singly-linked-list"],
     "unitNumber": 6,
     "unitTitle": "Exception Handling, Templates and Standard Template Library (STL)",
@@ -702,6 +860,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 1,
     "subjectCode": "CSE205",
+    "exercise": "Count the comparisons needed to find the maximum in n elements. How does that count grow as n doubles?",
+    "problemIds": ["p-lpu-array-traversal-1"],
     "algorithmIds": ["linear-search"],
     "unitNumber": 1,
     "unitTitle": "Introduction, Arrays, and Sorting and Searching",
@@ -711,7 +871,9 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 2,
     "subjectCode": "CSE205",
-    "algorithmIds": ["linear-search", "binary-search"],
+    "exercise": "Compare detecting duplicates with nested loops and with a hash set. What time and memory trade-off does the set make?",
+    "problemIds": ["p-lpu-205-217-contains-duplicate"],
+    "algorithmIds": ["linear-search", "hash-frequency-count"],
     "unitNumber": 1,
     "unitTitle": "Introduction, Arrays, and Sorting and Searching",
     "topicGroup": "Introduction",
@@ -720,6 +882,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 3,
     "subjectCode": "CSE205",
+    "exercise": "Why must an algorithm inspect every unsorted element to guarantee it found the maximum?",
+    "problemIds": ["p-lpu-array-traversal-1"],
     "algorithmIds": ["linear-search"],
     "unitNumber": 1,
     "unitTitle": "Introduction, Arrays, and Sorting and Searching",
@@ -729,7 +893,9 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 4,
     "subjectCode": "CSE205",
-    "algorithmIds": ["merge-sort"],
+    "exercise": "Derive a tight asymptotic bound for finding the maximum with a single scan. Which cases achieve that bound?",
+    "problemIds": ["p-lpu-array-traversal-1"],
+    "algorithmIds": ["linear-search"],
     "unitNumber": 1,
     "unitTitle": "Introduction, Arrays, and Sorting and Searching",
     "topicGroup": "Introduction",
@@ -738,6 +904,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 5,
     "subjectCode": "CSE205",
+    "exercise": "Give a worst-case upper bound for searching by scanning and by halving a sorted search interval.",
+    "problemIds": ["p-lpu-linear-search-1", "p-lpu-binary-search-1"],
     "algorithmIds": ["binary-search"],
     "unitNumber": 1,
     "unitTitle": "Introduction, Arrays, and Sorting and Searching",
@@ -747,7 +915,9 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 6,
     "subjectCode": "CSE205",
-    "algorithmIds": ["stack-ops", "queue-ops"],
+    "exercise": "Find an element in an array and in a linked list. How does their memory layout affect access by position?",
+    "problemIds": ["p-lpu-array-traversal-1", "p-lpu-ll-middle-1"],
+    "algorithmIds": ["linear-search", "find-middle-linked-list"],
     "unitNumber": 1,
     "unitTitle": "Introduction, Arrays, and Sorting and Searching",
     "topicGroup": "Introduction",
@@ -756,6 +926,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 7,
     "subjectCode": "CSE205",
+    "exercise": "Given the base address and element size of a contiguous array, how do you compute the address at index i?",
+    "problemIds": ["p-lpu-array-traversal-1"],
     "algorithmIds": ["linear-search"],
     "unitNumber": 1,
     "unitTitle": "Introduction, Arrays, and Sorting and Searching",
@@ -765,6 +937,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 8,
     "subjectCode": "CSE205",
+    "exercise": "Trace insertion, deletion and merging on sorted arrays. How many elements move in the worst case?",
+    "problemIds": ["p-lpu-array-insert-1", "p-lpu-205-27-remove-element", "p-lpu-202-20-merge-sorted-arrays"],
     "algorithmIds": ["linear-search", "merge-sort"],
     "unitNumber": 1,
     "unitTitle": "Introduction, Arrays, and Sorting and Searching",
@@ -774,6 +948,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 9,
     "subjectCode": "CSE205",
+    "exercise": "Trace each adjacent swap on an almost-sorted array. When can the algorithm stop before the final pass?",
+    "problemIds": ["p-lpu-bubble-sort-1"],
     "algorithmIds": ["bubble-sort"],
     "unitNumber": 1,
     "unitTitle": "Introduction, Arrays, and Sorting and Searching",
@@ -783,6 +959,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 10,
     "subjectCode": "CSE205",
+    "exercise": "Insert each element into a sorted prefix. Which input order results in the fewest shifts?",
+    "problemIds": ["p-lpu-insertion-sort-1"],
     "algorithmIds": ["insertion-sort"],
     "unitNumber": 1,
     "unitTitle": "Introduction, Arrays, and Sorting and Searching",
@@ -792,6 +970,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 11,
     "subjectCode": "CSE205",
+    "exercise": "Select the smallest remaining value at each step. How many comparisons and swaps are needed for n elements?",
+    "problemIds": ["p-lpu-selection-sort-1"],
     "algorithmIds": ["selection-sort"],
     "unitNumber": 1,
     "unitTitle": "Introduction, Arrays, and Sorting and Searching",
@@ -801,6 +981,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 12,
     "subjectCode": "CSE205",
+    "exercise": "Search for an absent target by scanning and by binary search. Which method requires the data to be sorted?",
+    "problemIds": ["p-lpu-linear-search-1", "p-lpu-binary-search-1"],
     "algorithmIds": ["linear-search", "binary-search"],
     "unitNumber": 1,
     "unitTitle": "Introduction, Arrays, and Sorting and Searching",
@@ -810,6 +992,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 13,
     "subjectCode": "CSE205",
+    "exercise": "Build a list with two nodes and walk it from the head. How do you detect the end?",
+    "problemIds": ["p-lpu-202-29-design-a-linked-list"],
     "algorithmIds": ["singly-linked-list"],
     "unitNumber": 2,
     "unitTitle": "Linked Lists",
@@ -819,6 +1003,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 14,
     "subjectCode": "CSE205",
+    "exercise": "Draw the next pointers of a list whose nodes occupy nonconsecutive addresses. How can two pointers locate its middle?",
+    "problemIds": ["p-lpu-ll-middle-1"],
     "algorithmIds": ["singly-linked-list"],
     "unitNumber": 2,
     "unitTitle": "Linked Lists",
@@ -828,6 +1014,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 15,
     "subjectCode": "CSE205",
+    "exercise": "Allocate a new node, attach it safely and release it when removed. Which links must change?",
+    "problemIds": ["p-lpu-202-29-design-a-linked-list"],
     "algorithmIds": ["singly-linked-list"],
     "unitNumber": 2,
     "unitTitle": "Linked Lists",
@@ -837,6 +1025,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 16,
     "subjectCode": "CSE205",
+    "exercise": "Traverse an odd-length list and an even-length list. Which node does the slow pointer reach in each?",
+    "problemIds": ["p-lpu-ll-middle-1"],
     "algorithmIds": ["singly-linked-list"],
     "unitNumber": 2,
     "unitTitle": "Linked Lists",
@@ -846,6 +1036,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 17,
     "subjectCode": "CSE205",
+    "exercise": "Insert at the head, at the tail and at an interior position. Which special cases occur for an empty list?",
+    "problemIds": ["p-lpu-202-29-design-a-linked-list"],
     "algorithmIds": ["singly-linked-list"],
     "unitNumber": 2,
     "unitTitle": "Linked Lists",
@@ -855,6 +1047,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 18,
     "subjectCode": "CSE205",
+    "exercise": "Delete consecutive matching nodes, including matches at the head. How do you preserve the remaining chain?",
+    "problemIds": ["p-lpu-205-203-remove-linked-list-elements", "p-lpu-205-19-remove-nth-node-from-end-of-list"],
     "algorithmIds": ["remove-nth-node"],
     "unitNumber": 2,
     "unitTitle": "Linked Lists",
@@ -864,6 +1058,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 19,
     "subjectCode": "CSE205",
+    "exercise": "Compare termination in a null-ended list and a circular list with a sentinel. How will you avoid visiting the sentinel as data?",
+    "problemIds": ["p-lpu-cll-1"],
     "algorithmIds": ["circular-linked-list"],
     "unitNumber": 2,
     "unitTitle": "Linked Lists",
@@ -873,6 +1069,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 20,
     "subjectCode": "CSE205",
+    "exercise": "Insert a node between two doubly linked nodes. Which forward and backward links must change?",
+    "problemIds": ["p-lpu-dll-1"],
     "algorithmIds": ["doubly-linked-list"],
     "unitNumber": 2,
     "unitTitle": "Linked Lists",
@@ -882,6 +1080,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 21,
     "subjectCode": "CSE205",
+    "exercise": "Implement a stack with an array and a linked list. Where is the top in each representation?",
+    "problemIds": ["p-lpu-min-stack-1"],
     "algorithmIds": ["stack-ops"],
     "unitNumber": 3,
     "unitTitle": "Stacks, and Queue",
@@ -891,6 +1091,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 22,
     "subjectCode": "CSE205",
+    "exercise": "Trace a sequence of pushes and pops. Which requested pop orders are impossible?",
+    "problemIds": ["p-lpu-205-946-validate-stack-sequences", "p-lpu-min-stack-1"],
     "algorithmIds": ["stack-ops"],
     "unitNumber": 3,
     "unitTitle": "Stacks, and Queue",
@@ -900,6 +1102,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 23,
     "subjectCode": "CSE205",
+    "exercise": "Convert an infix arithmetic expression to postfix and evaluate it. Which operand is popped first for subtraction?",
+    "problemIds": ["p-lpu-stack-postfix-1"],
     "algorithmIds": ["postfix-eval", "prefix-eval", "infix-to-postfix"],
     "unitNumber": 3,
     "unitTitle": "Stacks, and Queue",
@@ -909,6 +1113,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 24,
     "subjectCode": "CSE205",
+    "exercise": "Implement a queue with an array and a linked list. How do you represent the front and rear in each?",
+    "problemIds": ["p-lpu-queue-1", "p-lpu-circular-queue-1"],
     "algorithmIds": ["queue-ops"],
     "unitNumber": 3,
     "unitTitle": "Stacks, and Queue",
@@ -918,7 +1124,9 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 25,
     "subjectCode": "CSE205",
-    "algorithmIds": ["queue-ops"],
+    "exercise": "Trace enqueue and dequeue through a wraparound. How can a circular queue distinguish full from empty?",
+    "problemIds": ["p-lpu-queue-1", "p-lpu-circular-queue-1"],
+    "algorithmIds": ["queue-ops", "circular-queue"],
     "unitNumber": 3,
     "unitTitle": "Stacks, and Queue",
     "topicGroup": "Queue",
@@ -927,6 +1135,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 26,
     "subjectCode": "CSE205",
+    "exercise": "Keep the k largest values seen in a stream. Which end of the priority queue should you remove when it grows too large?",
+    "problemIds": ["p-lpu-205-703-kth-largest-element-in-a-stream"],
     "algorithmIds": ["priority-queue"],
     "unitNumber": 3,
     "unitTitle": "Stacks, and Queue",
@@ -936,6 +1146,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 27,
     "subjectCode": "CSE205",
+    "exercise": "Insert and remove elements at both ends of a circular deque. How do you handle an index that wraps past zero?",
+    "problemIds": ["p-lpu-205-641-design-circular-deque"],
     "algorithmIds": ["double-ended-queue"],
     "unitNumber": 3,
     "unitTitle": "Stacks, and Queue",
@@ -945,6 +1157,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 28,
     "subjectCode": "CSE205",
+    "exercise": "Trace a recursive Fibonacci call down to its base cases. Which subproblems are repeated?",
+    "problemIds": ["p-lpu-205-509-fibonacci-number"],
     "algorithmIds": ["factorial", "fibonacci-recursive"],
     "unitNumber": 4,
     "unitTitle": "Recursion and Trees",
@@ -954,6 +1168,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 29,
     "subjectCode": "CSE205",
+    "exercise": "List a tree by levels. How do missing children affect whether the tree is complete or extended?",
+    "problemIds": ["p-lpu-tree-level-order-1"],
     "algorithmIds": ["tree-traversals-recursive"],
     "unitNumber": 4,
     "unitTitle": "Recursion and Trees",
@@ -963,6 +1179,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 30,
     "subjectCode": "CSE205",
+    "exercise": "Represent a complete binary tree with pointers and as a zero-based array. Which indices hold a node’s children?",
+    "problemIds": ["p-lpu-tree-level-order-1"],
     "algorithmIds": ["tree-traversals-recursive"],
     "unitNumber": 4,
     "unitTitle": "Recursion and Trees",
@@ -972,6 +1190,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 31,
     "subjectCode": "CSE205",
+    "exercise": "Search for a key, insert a new one and delete a node with two children. How do you preserve the search order?",
+    "problemIds": ["p-lpu-bst-search-1", "p-lpu-bst-insert-1", "p-lpu-bst-delete-1"],
     "algorithmIds": ["bst", "bst-search", "bst-delete"],
     "unitNumber": 4,
     "unitTitle": "Recursion and Trees",
@@ -981,6 +1201,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 32,
     "subjectCode": "CSE205",
+    "exercise": "Visit a binary tree in left-root-right order. When will the result be sorted?",
+    "problemIds": ["p-lpu-tree-traversal-1"],
     "algorithmIds": ["tree-inorder"],
     "unitNumber": 4,
     "unitTitle": "Recursion and Trees",
@@ -990,6 +1212,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 33,
     "subjectCode": "CSE205",
+    "exercise": "Print the root before its children. How does the first output value identify the root?",
+    "problemIds": ["p-lpu-205-144-binary-tree-preorder-traversal"],
     "algorithmIds": ["tree-preorder"],
     "unitNumber": 4,
     "unitTitle": "Recursion and Trees",
@@ -999,6 +1223,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 34,
     "subjectCode": "CSE205",
+    "exercise": "Write a recursive traversal that visits children before the parent. When is the root processed?",
+    "problemIds": ["p-lpu-205-145-binary-tree-postorder-traversal"],
     "algorithmIds": ["tree-postorder"],
     "unitNumber": 4,
     "unitTitle": "Recursion and Trees",
@@ -1008,6 +1234,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 35,
     "subjectCode": "CSE205",
+    "exercise": "Move three disks using a spare peg. How many moves does the recursive solution require for n disks?",
+    "problemIds": ["p-lpu-hanoi-1"],
     "algorithmIds": ["tower-of-hanoi"],
     "unitNumber": 4,
     "unitTitle": "Recursion and Trees",
@@ -1017,6 +1245,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 36,
     "subjectCode": "CSE205",
+    "exercise": "Merge two sorted halves. How can you keep equal elements in their original relative order?",
+    "problemIds": ["p-lpu-merge-sort-1"],
     "algorithmIds": ["merge-sort"],
     "unitNumber": 4,
     "unitTitle": "Recursion and Trees",
@@ -1026,6 +1256,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 37,
     "subjectCode": "CSE205",
+    "exercise": "Partition an array around a pivot and trace the recursive subarrays. What happens if each pivot is the smallest item?",
+    "problemIds": ["p-lpu-quick-sort-1"],
     "algorithmIds": ["quick-sort"],
     "unitNumber": 4,
     "unitTitle": "Recursion and Trees",
@@ -1035,6 +1267,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 38,
     "subjectCode": "CSE205",
+    "exercise": "Add values to a heap and repeatedly extract the root. When should elements move up and when should they move down?",
+    "problemIds": ["p-lpu-205-1046-last-stone-weight", "p-lpu-205-703-kth-largest-element-in-a-stream"],
     "algorithmIds": ["heapify-ops", "build-heap"],
     "unitNumber": 5,
     "unitTitle": "Heaps and Hashing",
@@ -1044,6 +1278,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 39,
     "subjectCode": "CSE205",
+    "exercise": "Build a max-heap, move its largest item to the end and restore the shrinking heap. Which suffix stays sorted?",
+    "problemIds": ["p-lpu-heap-sort-1"],
     "algorithmIds": ["heap-sort"],
     "unitNumber": 5,
     "unitTitle": "Heaps and Hashing",
@@ -1053,6 +1289,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 40,
     "subjectCode": "CSE205",
+    "exercise": "Implement insert, lookup and removal. What happens when two different keys hash to the same bucket?",
+    "problemIds": ["p-lpu-hash-chaining-1"],
     "algorithmIds": ["hash-frequency-count", "hash-two-sum"],
     "unitNumber": 5,
     "unitTitle": "Heaps and Hashing",
@@ -1062,6 +1300,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 41,
     "subjectCode": "CSE205",
+    "exercise": "Force two keys into one bucket and delete only the first. How do you keep the second reachable?",
+    "problemIds": ["p-lpu-hash-chaining-1"],
     "algorithmIds": ["hash-frequency-count"],
     "unitNumber": 5,
     "unitTitle": "Heaps and Hashing",
@@ -1071,6 +1311,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 42,
     "subjectCode": "CSE205",
+    "exercise": "Insert colliding keys using linear probing, quadratic probing and double hashing. Why does deletion require special handling?",
+    "problemIds": ["p-lpu-hash-probing-1", "p-lpu-hash-quadratic-1"],
     "algorithmIds": ["hash-two-sum"],
     "unitNumber": 5,
     "unitTitle": "Heaps and Hashing",
@@ -1080,6 +1322,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 43,
     "subjectCode": "CSE205",
+    "exercise": "Traverse the same graph with a queue and with a recursive stack. How does the order of visits differ?",
+    "problemIds": ["p-lpu-bfs-1", "p-lpu-dfs-1"],
     "algorithmIds": ["bfs", "dfs"],
     "unitNumber": 6,
     "unitTitle": "Graphs",
@@ -1089,6 +1333,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 44,
     "subjectCode": "CSE205",
+    "exercise": "Trace distance updates on a graph with nonnegative edges. Which vertex should be finalized next?",
+    "problemIds": ["p-lpu-dijkstra-1"],
     "algorithmIds": ["dijkstra"],
     "unitNumber": 6,
     "unitTitle": "Graphs",
@@ -1098,6 +1344,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 45,
     "subjectCode": "CSE205",
+    "exercise": "Relax the edges of a graph with negative weights. What does a further improvement after V − 1 passes reveal?",
+    "problemIds": ["p-dsa-bellman-ford-1"],
     "algorithmIds": ["bellman-ford"],
     "unitNumber": 6,
     "unitTitle": "Graphs",
@@ -1107,6 +1355,8 @@ export const LPU_CHECKLIST_DATA: ChecklistItem[] = [
   {
     "sno": 46,
     "subjectCode": "CSE205",
+    "exercise": "Build an all-pairs distance matrix. How does allowing one more intermediate vertex change an entry?",
+    "problemIds": ["p-dsa-floyd-warshall-1", "p-lpu-205-1334-find-the-city-with-the-smallest-number-of-neighbors-at-a-threshold-distance"],
     "algorithmIds": ["floyd-warshall"],
     "unitNumber": 6,
     "unitTitle": "Graphs",
@@ -1137,7 +1387,7 @@ const cse202Units: Unit[] = [
           "Introduction to concepts of OOP and OOP Languages",
           "Differences between procedural and object oriented programming paradigms"
 ],
-        problemIds: ['p-cpp-classes-1', 'p-cpp-structs-1', 'p-cpp-const-member-functions-1'],
+        problemIds: ['p-cpp-classes-1', 'p-cpp-encapsulation-1', 'p-lpu-202-106-c-classes-and-encapsulation-codechef'],
       },
       {
         id: 'cse202-u1-t2',
@@ -1162,7 +1412,7 @@ const cse202Units: Unit[] = [
         subtopics: [
           "Creating classes, Class objects, Accessing class members"
 ],
-        problemIds: ['p-cpp-classes-1', 'p-cpp-encapsulation-1', 'p-cpp-const-member-functions-1'],
+        problemIds: ['p-cpp-classes-1', 'p-cpp-encapsulation-1', 'p-cpp-const-member-functions-1', 'p-lpu-202-56-design-parking-system'],
       },
       {
         id: 'cse202-u1-t4',
@@ -1174,7 +1424,7 @@ const cse202Units: Unit[] = [
         subtopics: [
           "Differences between Structures, Unions, Enumerations and Classes"
 ],
-        problemIds: ['p-cpp-structs-1'],
+        problemIds: ['p-cpp-structs-1', 'p-lpu-202-58-structure-sorting-in-c'],
       },
       {
         id: 'cse202-u1-t5',
@@ -1184,9 +1434,10 @@ const cse202Units: Unit[] = [
         prerequisites: ['Function calls and stack frames', 'Class definitions'],
         order: 5,
         subtopics: [
-          "Inline and Non-inline member functions"
+          "Inline and Non-inline member functions",
+          "Inline functions in header files"
 ],
-        problemIds: ['p-cpp-classes-1'],
+        problemIds: ['p-cpp-inline-1'],
       },
       {
         id: 'cse202-u1-t6',
@@ -1210,7 +1461,7 @@ const cse202Units: Unit[] = [
         subtopics: [
           "Functions with Default parameters/arguments"
 ],
-        problemIds: ['p-cpp-func-overload-1'],
+        problemIds: ['p-cpp-default-arguments-1'],
       },
       {
         id: 'cse202-u1-t8',
@@ -1246,7 +1497,7 @@ const cse202Units: Unit[] = [
         subtopics: [
           "Scope rules & Scope Resolution Operator (::)"
 ],
-        problemIds: ['p-cpp-classes-1', 'p-cpp-static-1', 'p-cpp-static-counter-1'],
+        problemIds: ['p-lpu-202-105-c-functions-and-scope-codechef', 'p-cpp-static-1'],
       },
       {
         id: 'cse202-u1-t11',
@@ -1258,7 +1509,7 @@ const cse202Units: Unit[] = [
         subtopics: [
           "Friend of a class (friend function and friend class)"
 ],
-        problemIds: ['p-cpp-friend-1', 'p-cpp-stream-overloading-1'],
+        problemIds: ['p-cpp-friend-1'],
       },
       {
         id: 'cse202-u1-t12',
@@ -1271,7 +1522,7 @@ const cse202Units: Unit[] = [
           "Reference variables",
           "Differences between Call by value, Call by address and call by reference"
 ],
-        problemIds: ['p-cpp-references-1', 'p-cpp-call-by-reference-1'],
+        problemIds: ['p-cpp-references-1', 'p-cpp-call-by-reference-1', 'p-cpp-pointers-1'],
       },
       {
         id: 'cse202-u1-t13',
@@ -1317,7 +1568,7 @@ const cse202Units: Unit[] = [
         subtopics: [
           "Possible problems with pointers - Dangling pointer, Wild pointer, Null pointer assignment"
 ],
-        problemIds: ['p-cpp-pointers-1', 'p-cpp-unique-ptr-1'],
+        problemIds: ['p-cpp-unique-ptr-1', 'p-cpp-copy-constructor-deep-1'],
       },
       {
         id: 'cse202-u2-t3',
@@ -1341,7 +1592,7 @@ const cse202Units: Unit[] = [
         subtopics: [
           "Array of objects"
 ],
-        problemIds: ['p-cpp-dynamic-arr-1', 'p-cpp-matrix-dynamic-2d-1'],
+        problemIds: ['p-cpp-classes-1', 'p-lpu-202-97-messages-order-classes-operator'],
       },
       {
         id: 'cse202-u2-t5',
@@ -1354,7 +1605,7 @@ const cse202Units: Unit[] = [
           "The Standard C++ string class - defining and assigning string objects",
           "Member functions, Modifiers of string class"
 ],
-        problemIds: ['p-cpp-strings-1', 'p-cpp-string-pointers-reverse-1', 'p-lpu-202-15-reverse-a-string'],
+        problemIds: ['p-cpp-strings-1', 'p-lpu-202-15-reverse-a-string', 'p-lpu-202-42-longest-common-prefix'],
       },
       {
         id: 'cse202-u2-t6',
@@ -1367,7 +1618,7 @@ const cse202Units: Unit[] = [
           "Array declaration and processing of multidimensional arrays (inside main and inside class)",
           "Pointer to data member"
 ],
-        problemIds: ['p-cpp-pointers-1', 'p-cpp-matrix-dynamic-2d-1', 'p-dsa-rotate-image-1'],
+        problemIds: ['p-lpu-202-40-transpose-of-a-matrix', 'p-cpp-matrix-dynamic-2d-1', 'p-lpu-202-19-richest-customer-wealth'],
       },
     ],
   },
@@ -1402,13 +1653,13 @@ const cse202Units: Unit[] = [
           "Reading/Writing of files",
           "Sequential access and random access file processing"
 ],
-        problemIds: ['p-cpp-file-stream-operations-1'],
+        problemIds: ['p-cpp-file-stream-operations-1', 'p-cpp-binary-files-1'],
       },
       {
         id: 'cse202-u3-t3',
         title: 'Binary File Operations with Objects',
         unitId: 'cse202-u3',
-        description: 'read() and write() for binary I/O, writing struct and class instances directly to disk.',
+        description: 'Use read() and write() for binary I/O. Encode individual fields in a defined order to avoid storing pointers or padding.',
         prerequisites: ['File Streams', 'Type casting (reinterpret_cast)'],
         order: 3,
         subtopics: [
@@ -1416,7 +1667,7 @@ const cse202Units: Unit[] = [
           "Classes and file operations",
           "Structures and file operations"
 ],
-        problemIds: ['p-cpp-filestreams-1', 'p-cpp-file-stream-operations-1'],
+        problemIds: ['p-cpp-binary-files-1', 'p-lpu-202-64-file-handling-with-c-classes'],
       },
       {
         id: 'cse202-u3-t4',
@@ -1433,7 +1684,7 @@ const cse202Units: Unit[] = [
           "Copy constructor",
           "Initializer lists"
 ],
-        problemIds: ['p-cpp-constructors-1', 'p-cpp-constructor-overload-1', 'p-cpp-copy-constructor-deep-1'],
+        problemIds: ['p-cpp-constructor-overload-1', 'p-cpp-copy-constructor-deep-1', 'p-lpu-202-66-box-it-operator-overloading-copy-constructors'],
       },
       {
         id: 'cse202-u3-t5',
@@ -1465,7 +1716,7 @@ const cse202Units: Unit[] = [
         subtopics: [
           "Operator Overloading (unary operator, binary operator overloading)"
 ],
-        problemIds: ['p-cpp-operator-overload-1', 'p-cpp-stream-overloading-1', 'p-cpp-subscript-operator-1'],
+        problemIds: ['p-cpp-operator-overload-1', 'p-lpu-202-65-matrix-operator-overloading-in-c', 'p-cpp-subscript-operator-1', 'p-cpp-stream-overloading-1'],
       },
       {
         id: 'cse202-u4-t2',
@@ -1477,7 +1728,7 @@ const cse202Units: Unit[] = [
         subtopics: [
           "Type conversions - basic type to class type, class type to basic type"
 ],
-        problemIds: ['p-cpp-operator-overload-1', 'p-cpp-constructors-1'],
+        problemIds: ['p-cpp-conversions-1'],
       },
       {
         id: 'cse202-u4-t3',
@@ -1491,7 +1742,7 @@ const cse202Units: Unit[] = [
           "Types (simple, multi-level, multiple and hierarchical)",
           "Modes (private, protected, public inheritance)"
 ],
-        problemIds: ['p-cpp-inheritance-1', 'p-cpp-multiple-inheritance-order-1'],
+        problemIds: ['p-cpp-inheritance-1', 'p-cpp-multiple-inheritance-order-1', 'p-lpu-202-68-types-of-inheritance-in-c', 'p-lpu-202-71-access-modifiers-in-c'],
       },
       {
         id: 'cse202-u4-t4',
@@ -1506,7 +1757,7 @@ const cse202Units: Unit[] = [
           "Resolving ambiguities in inheritance, Virtual base class",
           "Aggregation and Composition"
 ],
-        problemIds: ['p-cpp-hierarchical-inheritance-1', 'p-cpp-diamond-problem-1'],
+        problemIds: ['p-cpp-diamond-problem-1', 'p-cpp-hierarchical-inheritance-1', 'p-cpp-multiple-inheritance-order-1'],
       },
     ],
   },
@@ -1518,9 +1769,9 @@ const cse202Units: Unit[] = [
     topics: [
       {
         id: 'cse202-u5-t1',
-        title: 'Pointers to Derived Class Objects',
+        title: 'Dynamic Memory and Pointers to Derived Class Objects',
         unitId: 'cse202-u5',
-        description: 'Base class pointers holding derived class addresses, object slicing, early static binding limitations.',
+        description: 'Manage the lifetime of dynamically allocated objects, link nodes through pointers and access derived objects through a base pointer.',
         prerequisites: ['Pointers in C++', 'Inheritance'],
         order: 1,
         subtopics: [
@@ -1528,7 +1779,7 @@ const cse202Units: Unit[] = [
           "Dynamic constructors",
           "Introduction to Self-Referential class"
 ],
-        problemIds: ['p-cpp-polymorphism-1', 'p-cpp-dynamic-cast-rtti-1'],
+        problemIds: ['p-cpp-dynamic-cast-rtti-1', 'p-cpp-polymorphism-1', 'p-cpp-unique-ptr-1', 'p-lpu-202-29-design-a-linked-list'],
       },
       {
         id: 'cse202-u5-t2',
@@ -1542,7 +1793,7 @@ const cse202Units: Unit[] = [
           "Virtual functions",
           "Early binding and late binding"
 ],
-        problemIds: ['p-cpp-polymorphism-1', 'p-cpp-virtual-destructor-1'],
+        problemIds: ['p-cpp-polymorphism-1', 'p-cpp-dynamic-cast-rtti-1'],
       },
       {
         id: 'cse202-u5-t3',
@@ -1555,7 +1806,7 @@ const cse202Units: Unit[] = [
           "Abstract classes and concrete class",
           "Pure virtual functions"
 ],
-        problemIds: ['p-cpp-abstract-class-1', 'p-cpp-pure-virtual-interface-1'],
+        problemIds: ['p-cpp-abstract-class-1', 'p-cpp-pure-virtual-interface-1', 'p-lpu-202-104-abstract-book-classes-in-c'],
       },
       {
         id: 'cse202-u5-t4',
@@ -1568,7 +1819,7 @@ const cse202Units: Unit[] = [
           "Virtual destructors",
           "Memory leak and allocation failures"
 ],
-        problemIds: ['p-cpp-virtual-destructor-1'],
+        problemIds: ['p-cpp-virtual-destructor-1', 'p-cpp-unique-ptr-1'],
       },
     ],
   },
@@ -1592,7 +1843,7 @@ const cse202Units: Unit[] = [
           "Catching mechanism",
           "Rethrowing an exception"
 ],
-        problemIds: ['p-cpp-exceptions-1', 'p-cpp-custom-exception-1'],
+        problemIds: ['p-cpp-exceptions-1', 'p-cpp-custom-exception-1', 'p-lpu-202-72-inherited-code-custom-exceptions', 'p-lpu-202-98-standard-exceptions-handling'],
       },
       {
         id: 'cse202-u6-t2',
@@ -1605,7 +1856,7 @@ const cse202Units: Unit[] = [
           "Function template and class template",
           "Class template with inheritance"
 ],
-        problemIds: ['p-cpp-templates-1', 'p-cpp-fn-template-max-1', 'p-cpp-class-templates-multi-1'],
+        problemIds: ['p-cpp-fn-template-max-1', 'p-cpp-templates-1', 'p-cpp-class-templates-multi-1', 'p-lpu-202-96-c-variadic-templates'],
       },
       {
         id: 'cse202-u6-t3',
@@ -1615,9 +1866,10 @@ const cse202Units: Unit[] = [
         prerequisites: ['Class templates', 'Pointers and references'],
         order: 3,
         subtopics: [
-          "Introduction to STL - Containers, Algorithms and iterators"
+          "Sequential and associative containers",
+          "Vector and list operations"
 ],
-        problemIds: ['p-cpp-stl-vector-1', 'p-cpp-stl-map-1', 'p-cpp-stl-unordered-map-1', 'p-cpp-stl-priority-queue-1', 'p-cpp-stl-algorithms-lambda-1'],
+        problemIds: ['p-cpp-stl-vector-1', 'p-cpp-stl-map-1', 'p-cpp-stl-unordered-map-1', 'p-cpp-stl-priority-queue-1'],
       },
       {
         id: 'cse202-u6-t4',
@@ -1627,9 +1879,9 @@ const cse202Units: Unit[] = [
         prerequisites: ['STL Containers', 'Function pointers / lambdas'],
         order: 4,
         subtopics: [
-          "Container - Vector and List"
+          "STL algorithms and iterator categories"
 ],
-        problemIds: ['p-cpp-stl-algorithms-lambda-1', 'p-lpu-202-88-binary-search-functions-in-c-stl'],
+        problemIds: ['p-cpp-stl-algorithms-lambda-1', 'p-cpp-stl-vector-1', 'p-lpu-202-88-binary-search-functions-in-c-stl', 'p-lpu-202-94-array-permutations-using-c-stl-next-permutation'],
       },
     ],
   },
@@ -1659,7 +1911,7 @@ const cse205Units: Unit[] = [
           "Big O notation",
           "Basic Data Structures"
 ],
-        problemIds: ['p-lpu-array-traversal-1', 'p-lpu-array-insert-1', 'p-lpu-linear-search-1'],
+        problemIds: ['p-lpu-array-traversal-1', 'p-lpu-linear-search-1', 'p-lpu-binary-search-1', 'p-lpu-205-217-contains-duplicate'],
       },
       {
         id: 'cse205-u1-t2',
@@ -1672,7 +1924,7 @@ const cse205Units: Unit[] = [
           "Linear arrays: memory representation",
           "Array operations: traversal, insertion, deletion, sorting, searching and merging and their complexity analysis"
 ],
-        problemIds: ['p-lpu-array-traversal-1', 'p-lpu-array-insert-1', 'p-lpu-205-27-remove-element'],
+        problemIds: ['p-lpu-array-traversal-1', 'p-lpu-array-insert-1', 'p-lpu-205-27-remove-element', 'p-lpu-202-20-merge-sorted-arrays'],
       },
       {
         id: 'cse205-u1-t3',
@@ -1737,7 +1989,7 @@ const cse205Units: Unit[] = [
           "Searching: Binary Search"
 ],
         visualizerId: 'binary-search',
-        problemIds: ['p-lpu-binary-search-1', 'p-lpu-205-35-search-insert-position'],
+        problemIds: ['p-lpu-binary-search-1', 'p-lpu-205-35-search-insert-position', 'p-lpu-205-278-first-bad-version'],
       },
     ],
   },
@@ -1762,7 +2014,7 @@ const cse205Units: Unit[] = [
           "Insertion"
 ],
         visualizerId: 'singly-linked-list',
-        problemIds: ['p-lpu-ll-middle-1', 'p-lpu-205-21-merge-two-sorted-lists', 'p-lpu-202-29-design-a-linked-list'],
+        problemIds: ['p-lpu-202-29-design-a-linked-list', 'p-lpu-ll-middle-1', 'p-lpu-205-21-merge-two-sorted-lists'],
       },
       {
         id: 'cse205-u2-t2',
@@ -1775,7 +2027,7 @@ const cse205Units: Unit[] = [
           "Deletion"
 ],
         visualizerId: 'reverse-linked-list',
-        problemIds: ['p-lpu-ll-reverse-1', 'p-lpu-205-203-remove-linked-list-elements', 'p-lpu-205-92-reverse-linked-list-ii'],
+        problemIds: ['p-lpu-ll-reverse-1', 'p-lpu-205-203-remove-linked-list-elements', 'p-lpu-205-19-remove-nth-node-from-end-of-list', 'p-lpu-205-92-reverse-linked-list-ii'],
       },
       {
         id: 'cse205-u2-t3',
@@ -1823,7 +2075,7 @@ const cse205Units: Unit[] = [
           "Operations on stack (traversal, push and pop)"
 ],
         visualizerId: 'stack-ops',
-        problemIds: ['p-lpu-min-stack-1', 'p-lpu-205-225-implement-stack-using-queues', 'p-lpu-205-946-validate-stack-sequences'],
+        problemIds: ['p-lpu-min-stack-1', 'p-lpu-205-946-validate-stack-sequences', 'p-lpu-205-225-implement-stack-using-queues'],
       },
       {
         id: 'cse205-u3-t2',
@@ -1836,7 +2088,7 @@ const cse205Units: Unit[] = [
           "Arithmetic expressions: polish notation, evaluation and transformation of expressions"
 ],
         visualizerId: 'postfix-eval',
-        problemIds: ['p-lpu-stack-postfix-1', 'p-lpu-stack-valid-parens-1'],
+        problemIds: ['p-lpu-stack-postfix-1'],
       },
       {
         id: 'cse205-u3-t3',
@@ -1864,7 +2116,7 @@ const cse205Units: Unit[] = [
           "Deques"
 ],
         visualizerId: 'double-ended-queue',
-        problemIds: ['p-lpu-205-641-design-circular-deque', 'p-lpu-205-703-kth-largest-element-in-a-stream'],
+        problemIds: ['p-lpu-205-641-design-circular-deque', 'p-lpu-205-703-kth-largest-element-in-a-stream', 'p-cpp-stl-priority-queue-1'],
       },
     ],
   },
@@ -1886,7 +2138,7 @@ const cse205Units: Unit[] = [
           "Recursive implementation of Towers of Hanoi"
 ],
         visualizerId: 'tower-of-hanoi',
-        problemIds: ['p-lpu-205-509-fibonacci-number', 'p-lpu-205-22-generate-parentheses'],
+        problemIds: ['p-lpu-hanoi-1', 'p-lpu-205-509-fibonacci-number', 'p-lpu-205-22-generate-parentheses'],
       },
       {
         id: 'cse205-u4-t2',
@@ -1897,7 +2149,8 @@ const cse205Units: Unit[] = [
         order: 2,
         subtopics: [
           "Binary trees: introduction (complete and extended binary trees)",
-          "Memory representation (linked, sequential)"
+          "Memory representation (linked, sequential)",
+          "In-order, pre-order and post-order traversal"
 ],
         visualizerId: 'tree-inorder',
         problemIds: ['p-lpu-tree-traversal-1', 'p-lpu-tree-level-order-1', 'p-lpu-205-144-binary-tree-preorder-traversal', 'p-lpu-205-145-binary-tree-postorder-traversal'],
@@ -1910,13 +2163,10 @@ const cse205Units: Unit[] = [
         prerequisites: ['Binary Trees', 'Binary Search'],
         order: 3,
         subtopics: [
-          "Binary Search Tree: introduction, searching, insertion and deletion",
-          "In-order traversal",
-          "Pre-order traversal",
-          "Post-order traversal using recursion"
+          "Binary Search Tree: introduction, searching, insertion and deletion"
 ],
         visualizerId: 'bst',
-        problemIds: ['p-lpu-bst-insert-1', 'p-lpu-bst-validate-1', 'p-lpu-lca-bst-1'],
+        problemIds: ['p-lpu-bst-search-1', 'p-lpu-bst-insert-1', 'p-lpu-bst-delete-1', 'p-lpu-bst-validate-1', 'p-lpu-lca-bst-1'],
       },
       {
         id: 'cse205-u4-t4',
@@ -1992,7 +2242,7 @@ const cse205Units: Unit[] = [
           "Closed hashing (open addressing): linear probing, quadratic probing and double hashing"
 ],
         visualizerId: 'hash-frequency-count',
-        problemIds: ['p-lpu-hash-chaining-1', 'p-lpu-205-217-contains-duplicate'],
+        problemIds: ['p-lpu-hash-chaining-1', 'p-lpu-hash-probing-1', 'p-lpu-hash-quadratic-1', 'p-lpu-205-217-contains-duplicate'],
       },
     ],
   },
@@ -2013,7 +2263,7 @@ const cse205Units: Unit[] = [
           "Graph Traversal: BFS"
 ],
         visualizerId: 'bfs',
-        problemIds: ['p-lpu-bfs-1', 'p-lpu-205-127-word-ladder'],
+        problemIds: ['p-lpu-bfs-1', 'p-lpu-205-127-word-ladder', 'p-lpu-205-433-minimum-genetic-mutation'],
       },
       {
         id: 'cse205-u6-t2',
@@ -2039,7 +2289,7 @@ const cse205Units: Unit[] = [
           "Shortest path algorithm: Dijkstra's Algorithm"
 ],
         visualizerId: 'dijkstra',
-        problemIds: ['p-lpu-dijkstra-1', 'p-lpu-205-1514-path-with-maximum-probability'],
+        problemIds: ['p-lpu-dijkstra-1', 'p-lpu-205-1514-path-with-maximum-probability', 'p-lpu-205-1976-number-of-ways-to-arrive-at-destination'],
       },
       {
         id: 'cse205-u6-t4',
@@ -2066,7 +2316,7 @@ const cse205Units: Unit[] = [
           "Minimum Spanning Trees"
 ],
         visualizerId: 'floyd-warshall',
-        problemIds: ['p-lpu-205-1334-find-the-city-with-the-smallest-number-of-neighbors-at-a-threshold-distance', 'p-lpu-mst-kruskal-1'],
+        problemIds: ['p-dsa-floyd-warshall-1', 'p-lpu-205-1334-find-the-city-with-the-smallest-number-of-neighbors-at-a-threshold-distance', 'p-lpu-mst-kruskal-1'],
       },
     ],
   },

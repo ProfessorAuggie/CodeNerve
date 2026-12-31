@@ -14,7 +14,7 @@ import {
 } from '../data/syllabus';
 import { getLessonsByTopic } from '../data/lessons';
 import { VISUALIZER_MAPPINGS, getAlgoNerveUrl, getVisualizerByAlgorithmId } from '../data/visualizers';
-import { getProblemsByIds } from '../data/problems';
+import { getProblemById, getProblemsByIds } from '../data/problems';
 import { useUserStore } from '../store/userStore';
 import { ProblemModal } from '../components/problems/ProblemModal';
 import type { Problem, Subject, Topic } from '../types';
@@ -68,15 +68,33 @@ export function CoursePicker({ subject, selectSubject }: CourseProps) {
   );
 }
 
-function TopicRow({ topic, onOpen }: { topic: Topic; onOpen: (problem: Problem) => void }) {
+type PracticeProps = { onOpen: (problem: Problem) => void };
+
+function PracticeList({ ids, onOpen }: { ids: string[] } & PracticeProps) {
+  const progress = useUserStore(state => state.problemProgress);
+  const problems = getProblemsByIds(ids);
+  if (!problems.length) return null;
+  return (
+    <div className="ac-practice" role="group" aria-label="Practice problems">
+      {problems.map(problem => (
+        <button key={problem.id} type="button" aria-haspopup="dialog" onClick={() => onOpen(problem)}>
+          {progress[problem.id]?.status === 'SOLVED'
+            ? <><Check size={15} /><span className="sr-only">Solved</span></>
+            : <Terminal size={15} />}
+          {problem.title}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function TopicRow({ topic, onOpen }: { topic: Topic } & PracticeProps) {
   const done = useUserStore(state => state.completedLessons.includes(topic.id));
   const markComplete = useUserStore(state => state.markLessonComplete);
-  const progress = useUserStore(state => state.problemProgress);
   const lessons = getLessonsByTopic(topic.id);
   const visualizers = VISUALIZER_MAPPINGS.filter(v =>
     v.topicIds.includes(topic.id) || v.algorithmId === topic.visualizerId || v.id === topic.visualizerId
   );
-  const problems = getProblemsByIds(topic.problemIds);
   return (
     <article className="ac-topic">
       <button type="button" className="ac-check" role="checkbox" aria-checked={done}
@@ -91,7 +109,7 @@ function TopicRow({ topic, onOpen }: { topic: Topic; onOpen: (problem: Problem) 
         {!!topic.subtopics?.length && (
           <ul className="ac-concepts">{topic.subtopics.map(item => <li key={item}>{item}</li>)}</ul>
         )}
-        <div className="ac-actions">
+        {(lessons.length > 0 || visualizers.length > 0) && <div className="ac-actions">
           {lessons.map(lesson => (
             <Link key={lesson.id} to={`/lesson/${lesson.id}`}>
               <BookOpen size={15} /> {lesson.title}
@@ -102,15 +120,9 @@ function TopicRow({ topic, onOpen }: { topic: Topic; onOpen: (problem: Problem) 
               {v.label} <ArrowUpRight size={15} /><span className="sr-only">Opens in a new tab</span>
             </a>
           ))}
-          {problems.map(problem => (
-            <button key={problem.id} type="button" onClick={() => onOpen(problem)}>
-              {progress[problem.id]?.status === 'SOLVED'
-                ? <><Check size={15} /><span className="sr-only">Solved</span></>
-                : <Terminal size={15} />}
-              {problem.title}
-            </button>
-          ))}
-        </div>
+        </div>}
+        <h5>Practice problems</h5>
+        <PracticeList ids={topic.problemIds} onOpen={onOpen} />
       </div>
     </article>
   );
@@ -173,7 +185,7 @@ function RelatedLessons({ids}: {ids?: string[]}) {
   </div>;
 }
 
-function Resources({ subject }: { subject: Subject }) {
+function Resources({ subject, onOpen }: { subject: Subject } & PracticeProps) {
   const cpp = subject.id === 'cse202';
   const outcomes = cpp ? CSE202_COURSE_OUTCOMES : CSE205_COURSE_OUTCOMES;
   const textbooks = cpp ? CSE202_TEXTBOOKS : CSE205_TEXTBOOKS;
@@ -198,27 +210,35 @@ function Resources({ subject }: { subject: Subject }) {
         </details>
         <details>
           <summary><Code2 size={18} />Practical labs<ChevronDown size={16} /></summary>
-          <ol>{labs.map(lab => <li key={lab.title}><strong>{lab.title}</strong><p>{lab.description}</p><RelatedLessons ids={lab.algorithmIds}/></li>)}</ol>
+          <ol>{labs.map(lab => (
+            <li key={lab.title}>
+              <strong>{lab.title}</strong>
+              <p>{lab.description}</p>
+              <RelatedLessons ids={lab.algorithmIds} />
+              <PracticeList ids={lab.problemIds} onOpen={onOpen} />
+            </li>
+          ))}</ol>
         </details>
       </div>
     </aside>
   );
 }
 
-function Checklist({ subject, showUnit }: { subject: Subject; showUnit: (id: number) => void }) {
+function Checklist({ subject, showUnit, onOpen }: { subject: Subject; showUnit: (id: number) => void } & PracticeProps) {
   const [query, setQuery] = useState('');
   const [unit, setUnit] = useState('');
   const search = query.toLowerCase().trim();
   const rows = LPU_CHECKLIST_DATA.filter(item =>
     item.subjectCode === subject.code && (!unit || item.unitNumber === Number(unit))
-    && [item.subtopic, item.topicGroup, item.unitTitle].some(s => s.toLowerCase().includes(search))
+    && ([item.subtopic, item.topicGroup, item.unitTitle, item.exercise].some(s => s.toLowerCase().includes(search))
+      || item.problemIds.some(id => getProblemById(id)?.title.toLowerCase().includes(search)))
   );
 
   return (
     <section className="ac-checklist ac-panel" aria-label="Syllabus checklist">
       <div className="ac-filter">
         <label><Search size={18} />
-          <input type="search" value={query} placeholder="Find a subtopic or unit" aria-label="Search checklist"
+          <input type="search" value={query} placeholder="Find a subtopic or problem" aria-label="Search checklist"
             onChange={event => setQuery(event.target.value)} />
         </label>
         <select value={unit} aria-label="Filter by unit" onChange={event => setUnit(event.target.value)}>
@@ -230,7 +250,7 @@ function Checklist({ subject, showUnit }: { subject: Subject; showUnit: (id: num
       {rows.length ? (
         <table>
           <caption className="sr-only">Select a unit to view its topics and record completion.</caption>
-          <thead><tr><th scope="col">No.</th><th scope="col">Unit</th><th scope="col">Topic group</th><th scope="col">Subtopic</th></tr></thead>
+          <thead><tr><th scope="col">No.</th><th scope="col">Unit</th><th scope="col">Topic group</th><th scope="col">Subtopic and practice</th></tr></thead>
           <tbody>
             {rows.map(row => (
               <tr key={row.sno}>
@@ -240,7 +260,13 @@ function Checklist({ subject, showUnit }: { subject: Subject; showUnit: (id: num
                     Unit {row.unitNumber} <ArrowRight size={14} />
                   </button>
                 </td>
-                <td>{row.topicGroup}</td><td>{row.subtopic}<RelatedLessons ids={row.algorithmIds}/></td>
+                <td>{row.topicGroup}</td>
+                <td>
+                  <strong>{row.subtopic}</strong>
+                  <p>{row.exercise}</p>
+                  <RelatedLessons ids={row.algorithmIds} />
+                  <PracticeList ids={row.problemIds} onOpen={onOpen} />
+                </td>
               </tr>
             ))}
           </tbody>
@@ -259,6 +285,7 @@ function Syllabus() {
   const { subject, selectSubject, unit: linkedUnit } = useAcademicSubject('cse202');
   const [mode, setMode] = useState<'units' | 'checklist'>('units');
   const [unit, setUnit] = useState<number>();
+  const [selected, setSelected] = useState<Problem | null>(null);
   const total = LPU_CHECKLIST_DATA.filter(item => item.subjectCode === subject.code).length;
   return (
     <div className="academic">
@@ -270,7 +297,7 @@ function Syllabus() {
         </div>
         <div className="ac-actions">
           <Link to={`/roadmap/${subject.id}`}><Map size={17} />Roadmap</Link>
-          <Link className="ac-primary" to="/problems"><Terminal size={17} />Practice problems</Link>
+          <Link className="ac-primary" to="/problems?track=lpu"><Terminal size={17} />Practice problems</Link>
         </div>
       </header>
       <CoursePicker subject={subject} selectSubject={id => { setUnit(undefined); selectSubject(id); }} />
@@ -281,11 +308,13 @@ function Syllabus() {
       {mode === 'units' ? (
         <div className="ac-grid">
           <CourseUnits key={subject.id + linkedUnit} subject={subject} initialUnit={unit ?? linkedUnit} />
-          <Resources subject={subject} key={subject.id + '-resources'} />
+          <Resources subject={subject} key={subject.id + '-resources'} onOpen={setSelected} />
         </div>
       ) : (
-        <Checklist key={subject.id} subject={subject} showUnit={number => { setUnit(number); setMode('units'); }} />
+        <Checklist key={subject.id} subject={subject} onOpen={setSelected}
+          showUnit={number => { setUnit(number); setMode('units'); }} />
       )}
+      {selected && <ProblemModal problem={selected} onClose={() => setSelected(null)} />}
     </div>
   );
 }

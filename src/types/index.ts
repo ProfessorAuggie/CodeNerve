@@ -4,7 +4,7 @@ export type Difficulty = 'easy' | 'medium' | 'hard';
 
 export type ProblemStatus = 'NOT_STARTED' | 'ATTEMPTED' | 'SOLVED' | 'REVISION_NEEDED';
 
-export type Platform = 'leetcode' | 'geeksforgeeks' | 'codechef' | 'codeforces' | 'hackerrank' | 'hackerearth';
+export type Platform = 'codenerve' | 'leetcode' | 'geeksforgeeks' | 'codechef' | 'codeforces' | 'hackerrank' | 'hackerearth';
 
 export type UserRole = 'student' | 'teacher' | 'admin';
 
@@ -105,6 +105,7 @@ export interface Problem {
   description: string;
   platform: Platform;
   externalUrl: string;
+  selfCheck?: { example: string; expected: string; reason: string };
   difficulty: Difficulty;
   topicTags: string[];
   algorithmId?: string;

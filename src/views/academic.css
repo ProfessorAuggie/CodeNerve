@@ -6,13 +6,13 @@
   font-size:14px;
 }
 .ac-heading,.ac-section-title,.ac-actions,.ac-kicker,.ac-switch,.ac-switch button,.ac-actions :is(a,button),
-.ac-filter,.ac-filter label,.ac-checklist td button,.ac-empty a,.ac-set button {
+.ac-filter,.ac-filter label,.ac-checklist td>button,.ac-empty a,.ac-set button {
   display:flex; align-items:center; gap:8px;
 }
 .ac-heading,.ac-section-title,.ac-set button {justify-content:space-between}
 .ac-heading,.ac-actions,.ac-filter {flex-wrap:wrap}
 .ac-kicker {font-size:13px;font-weight:660;color:var(--accent);width:fit-content}
-a.ac-kicker:hover,.ac-empty a:hover,.ac-empty button:hover,.ac-checklist td button:hover,.ac-section-title button:hover {text-decoration:underline}
+a.ac-kicker:hover,.ac-empty a:hover,.ac-empty button:hover,.ac-checklist td>button:hover,.ac-section-title button:hover {text-decoration:underline}
 .ac-heading {gap:16px}
 .ac-heading h1 {font-size:clamp(27px,3vw,37px);font-weight:760;line-height:1.18;letter-spacing:-.048em;margin:7px 0}
 .ac-heading p {font-size:15px;color:var(--muted);line-height:1.6}
@@ -51,7 +51,7 @@ a.ac-kicker:hover,.ac-empty a:hover,.ac-empty button:hover,.ac-checklist td butt
 .ac-section-title,.ac-resources>h2 {min-height:38px;margin-bottom:10px}
 .ac-resources>h2 {display:flex;align-items:center}
 .ac-section-title h2,.ac-resources>h2,.ac-set h2,.ac-empty h2 {font-weight:710;font-size:20px;letter-spacing:-.035em;line-height:1.25}
-.ac-section-title button,.ac-empty :is(a,button),.ac-checklist td button {color:var(--accent);font-size:13px;min-height:38px;font-weight:640}
+.ac-section-title button,.ac-empty :is(a,button),.ac-checklist td>button {color:var(--accent);font-size:13px;min-height:38px;font-weight:640}
 .ac-units>.ac-panel+.ac-panel {margin-top:10px}
 .ac-unit {
   display:grid;grid-template-columns:auto 1fr auto auto;gap:16px;align-items:center;
@@ -95,7 +95,7 @@ a.ac-kicker:hover,.ac-empty a:hover,.ac-empty button:hover,.ac-checklist td butt
 .ac-checklist table {width:100%;font-size:14px;color:var(--muted);text-align:left}
 .ac-checklist :is(td,th) {padding:9px 18px;border-top:1px solid var(--line)}
 .ac-checklist th {background:var(--soft);font-size:13px;color:var(--ink)}
-.ac-checklist td button {white-space:nowrap}
+.ac-checklist td>button {white-space:nowrap}
 .ac-empty,.ac-set {padding:24px}
 .ac-empty {text-align:center}
 .ac-empty :is(a,button) {margin:10px auto 0;width:fit-content}
@@ -146,3 +146,24 @@ a.ac-kicker:hover,.ac-empty a:hover,.ac-empty button:hover,.ac-checklist td butt
 .ac-demos a {display:inline-flex;gap:4px;align-items:center;color:var(--accent);font-size:12px;font-weight:650;min-height:28px}
 .ac-demos svg {flex-shrink:0}
 .ac-demos a:hover {text-decoration:underline}
+
+.ac-topic h5 {margin-top:14px;color:var(--muted);font-size:12px;font-weight:650}
+.ac-practice {display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}
+.ac-practice button {
+  display:flex;align-items:center;gap:7px;max-width:100%;min-height:38px;
+  padding:7px 10px;border:1px solid var(--line);border-radius:9px;
+  background:var(--paper);color:var(--ink);font-size:12.5px;font-weight:620;line-height:1.45;
+  overflow-wrap:anywhere;white-space:normal;text-align:left;
+}
+.ac-practice button:hover,.ac-practice button:focus-visible {background:var(--soft);border-color:var(--accent)}
+.ac-practice svg {flex:none;color:var(--accent)}
+.ac-checklist td:last-child strong {color:var(--ink);font-weight:660}
+.ac-checklist td p {margin-top:5px;color:var(--muted);font-weight:400;font-size:13px;line-height:1.5}
+@media (min-width:641px) {
+  .ac-checklist td:nth-child(3) {width:21%}
+}
+@media (max-width:640px) {
+  .ac-topic h5,.ac-topic .ac-practice {margin-left:-38px}
+  .ac-practice button {min-height:42px}
+  .ac-checklist td:nth-child(2) {align-self:start}
+}

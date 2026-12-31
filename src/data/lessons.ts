@@ -68,7 +68,7 @@ int main() {
       },
     ],
     complexity: { time: 'O(1) instantiation', space: 'O(sizeof(attributes))' },
-    relatedProblemIds: ['p-cpp-classes-1', 'p-cpp-constructors-1'],
+    relatedProblemIds: ['p-cpp-classes-1', 'p-cpp-encapsulation-1', 'p-cpp-constructor-overload-1', 'p-lpu-202-56-design-parking-system'],
     topicIds: ['cse202-u1-t1', 'cse202-u1-t3'],
   },
   {
@@ -118,7 +118,7 @@ int main() {
       },
     ],
     complexity: { time: 'O(n)', space: 'O(1)' },
-    relatedProblemIds: ['p-dsa-array-traversal-1', 'p-dsa-three-sum-1', 'p-lpu-205-26-remove-duplicates-from-sorted-array'],
+    relatedProblemIds: ['p-lpu-array-traversal-1', 'p-lpu-array-insert-1', 'p-lpu-205-27-remove-element', 'p-lpu-205-26-remove-duplicates-from-sorted-array', 'p-lpu-205-283-move-zeroes'],
     topicIds: ['cse205-u1-t1', 'cse205-u1-t2'],
   },
   {
@@ -170,7 +170,7 @@ int binarySearch(const std::vector<int>& arr, int target) {
     ],
     complexity: { time: 'O(log n)', space: 'O(1)' },
     relatedVisualizerId: 'binary-search',
-    relatedProblemIds: ['p-dsa-binary-search-1'],
+    relatedProblemIds: ['p-lpu-binary-search-1', 'p-lpu-205-35-search-insert-position', 'p-lpu-205-69-sqrt-x', 'p-lpu-205-278-first-bad-version'],
     topicIds: ['cse205-u1-t7'],
   },
   {
@@ -217,8 +217,8 @@ ListNode* reverseList(ListNode* head) {
     ],
     complexity: { time: 'O(n)', space: 'O(1)' },
     relatedVisualizerId: 'singly-linked-list',
-    relatedProblemIds: ['p-dsa-ll-reverse-1'],
-    topicIds: ['cse205-u2-t1', 'cse205-u2-t2'],
+    relatedProblemIds: ['p-lpu-202-29-design-a-linked-list', 'p-lpu-ll-reverse-1', 'p-lpu-dll-1', 'p-lpu-cll-1', 'p-lpu-ll-cycle-1'],
+    topicIds: ['cse205-u2-t1', 'cse205-u2-t2', 'cse205-u2-t3', 'cse205-u2-t4'],
   },
   {
     id: 'lesson-dsa-sorting',
@@ -271,8 +271,8 @@ void mergeSort(std::vector<int>& arr, int left, int right) {
     ],
     complexity: { time: 'O(n log n)', space: 'O(n)' },
     relatedVisualizerId: 'merge-sort',
-    relatedProblemIds: ['p-dsa-bubble-sort-1', 'p-dsa-insertion-sort-1'],
-    topicIds: ['cse205-u1-t3', 'cse205-u4-t4'],
+    relatedProblemIds: ['p-lpu-bubble-sort-1', 'p-lpu-insertion-sort-1', 'p-lpu-selection-sort-1', 'p-lpu-merge-sort-1', 'p-lpu-quick-sort-1'],
+    topicIds: ['cse205-u1-t3', 'cse205-u1-t4', 'cse205-u1-t5', 'cse205-u4-t4', 'cse205-u4-t5'],
   },
   {
     id: 'lesson-dsa-graphs',
@@ -326,7 +326,7 @@ void bfs(int start, const std::vector<std::vector<int>>& adj, int V) {
     ],
     complexity: { time: 'O(V + E)', space: 'O(V)' },
     relatedVisualizerId: 'bfs',
-    relatedProblemIds: ['p-dsa-bfs-1', 'p-dsa-dfs-1'],
+    relatedProblemIds: ['p-lpu-bfs-1', 'p-lpu-dfs-1', 'p-lpu-205-127-word-ladder', 'p-lpu-205-547-number-of-provinces', 'p-dsa-cycle-graph-1'],
     topicIds: ['cse205-u6-t1', 'cse205-u6-t2'],
   },
 ];

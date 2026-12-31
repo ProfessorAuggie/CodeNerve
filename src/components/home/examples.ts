@@ -1,5 +1,5 @@
 interface CodeSnippetPreview {
-  id: string;
+  id: keyof typeof import('../../data/homePractice').homeExamples;
   title: string;
   lang: string;
   timeComplexity: string;

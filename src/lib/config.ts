@@ -18,6 +18,7 @@ export const APP_CONFIG = {
 
   // External coding platforms
   platforms: {
+    codenerve: { name: 'CodeNerve', domain: 'codenerve.vercel.app', color: '#61AFEF', icon: '⌨' },
     leetcode: { name: 'LeetCode', domain: 'leetcode.com', color: '#FFA116', icon: '⚡' },
     geeksforgeeks: { name: 'GeeksforGeeks', domain: 'geeksforgeeks.org', color: '#2F8D46', icon: '🟢' },
     codechef: { name: 'CodeChef', domain: 'codechef.com', color: '#5B4638', icon: '👨‍🍳' },

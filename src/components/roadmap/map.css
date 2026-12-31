@@ -42,6 +42,7 @@ body:has(.cm-drawer[open]) {overflow:hidden}
 .cm-inner progress::-moz-progress-bar {background:var(--accent)}
 .cm-search {flex-wrap:nowrap;margin-bottom:16px}
 .cm-search input {flex:1;min-width:0}
+.cm-practice-group h4 {font-size:14px;font-weight:700;color:var(--accent);margin:20px 0 8px}
 .cm-practice>li {display:flex;gap:5px;align-items:center;padding:11px 0;border-top:1px solid var(--line)}
 .cm-tool {color:var(--muted)}
 .cm-tool[aria-pressed=true] {color:var(--accent)}

@@ -66,8 +66,10 @@ export function ProblemTable({ problems, onSelectProblem, page, setPage }: Probl
               target="_blank" rel="noopener noreferrer" aria-label={`Visualize · ${vis.label}`}>
               <Play size={14}/>Visualize
             </a> : <span className="pc-dash">—</span>}</td>
-            <td className="pc-solve"><a className="pc-inline" href={p.externalUrl} target="_blank" rel="noopener noreferrer"
-              aria-label={`Solve ${p.title} on ${platform}`}>Solve <ArrowUpRight size={15}/></a></td>
+            <td className="pc-solve">{p.selfCheck ?
+              <button type="button" className="pc-inline" aria-haspopup="dialog" aria-label={`Practice ${p.title}`}
+                onClick={() => onSelectProblem(p)}>Practice</button> : <a className="pc-inline" href={p.externalUrl} target="_blank" rel="noopener noreferrer"
+              aria-label={`Solve ${p.title} on ${platform}`}>Solve <ArrowUpRight size={15}/></a>}</td>
             <td className="pc-save"><button className="pc-icon" onClick={() => toggleBookmark(p.id)}
               aria-label={`Bookmark ${p.title}`} aria-pressed={saved} title={saved ? 'Remove bookmark' : 'Bookmark'}>
               <Bookmark size={18} fill={saved ? 'currentColor' : 'none'} />

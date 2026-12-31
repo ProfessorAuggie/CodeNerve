@@ -3,8 +3,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { ArrowUpRight, CheckCircle2, ChevronDown, ChevronUp, FoldVertical, UnfoldVertical, ListChecks, Scan, Search, Minus, Plus, Maximize, Minimize } from 'lucide-react';
 import { patternLayout, type PatternBox } from './patternLayout';
 import './pattern-map.css';
-import { WHIMSICAL_DSA_TREE as tree, type WhimsicalTreeNode as Node } from '../../data/whimsicalDsaTreeData';
-import { getProblemsByIds } from '../../data/problems';
+import { WHIMSICAL_DSA_TREE as tree, getPatternProblems, type WhimsicalTreeNode as Node } from '../../data/whimsicalDsaTreeData';
 import { matchesProblem, searchText } from '../problems/labels';
 import { useUserStore } from '../../store/userStore';
 import { TopicDrawer } from './TopicDrawer';
@@ -13,22 +12,20 @@ function flatten(nodes: Node[]): Node[] {
   return nodes.flatMap(node => [node, ...flatten(node.children ?? [])]);
 }
 const nodes = flatten(tree);
-const ids = [...new Set(nodes.filter(n => !n.children?.length).flatMap(n => n.problemIds ?? []))];
-const problems = getProblemsByIds(ids);
-const exercises = new Map(problems.map(p => [p.id, p]));
-// An exercise can appear in several leaves. A collapsed branch reports each once.
-const branchIds = new Map(nodes.map(n => [n.id, [...new Set(flatten([n]).flatMap(child =>
-  child.children?.length ? [] : child.problemIds ?? []))].filter(id => exercises.has(id))]));
+const practice = new Map(nodes.map(node => [node.id, getPatternProblems(node)]));
+// An exercise can appear in several leaves. Count it once per subtree.
+function uniqueIds(entries: Node[]) {
+  return [...new Set(entries.flatMap(node => practice.get(node.id)?.map(problem => problem.id) ?? []))];
+}
+const ids = uniqueIds(nodes);
+const branchIds = new Map(nodes.map(node => [node.id, uniqueIds(flatten([node]))]));
 
 function matchesPattern(node: Node, term: string) {
   return searchText([node.title, node.description, node.keyRule].join(' ')).includes(searchText(term));
 }
 function matches(node: Node, term: string): boolean {
   if (matchesPattern(node,term)) return true;
-  return !!node.problemIds?.some(id => {
-    const problem = exercises.get(id);
-    return problem && matchesProblem(problem,term);
-  });
+  return !!practice.get(node.id)?.some(problem => matchesProblem(problem,term));
 }
 function search(nodes: Node[], term: string): Node[] {
   return nodes.flatMap(node => {
@@ -85,8 +82,8 @@ export function WhimsicalMindMap({fitScreen = true}: {fitScreen?: boolean}) {
   const [searchOpen,setSearchOpen] = useState(allBranches);
   const [selected,select] = useState<Node>();
   const progress = useUserStore(s => s.problemProgress);
-  const solved = problems.filter(p=>progress[p.id]?.status==='SOLVED').length;
-  const percent = problems.length ? Math.round(solved*100/problems.length) : 0;
+  const solved = ids.filter(id=>progress[id]?.status==='SOLVED').length;
+  const percent = ids.length ? Math.round(solved*100/ids.length) : 0;
   const term=query.trim().toLowerCase();
   const open=term ? searchOpen : expanded;
   const changeOpen=term ? setSearchOpen : setExpanded;
@@ -281,9 +278,9 @@ export function WhimsicalMindMap({fitScreen = true}: {fitScreen?: boolean}) {
         </div>}
       </div>
       <Link href="/roadmap/patterns/questions" className="wm-stats" title="View all DSA pattern questions"
-        aria-label={`View DSA pattern questions, ${solved} of ${problems.length} solved`}>
-        <ListChecks aria-hidden="true"/>Solved <b>{solved} / {problems.length}</b>
-        <progress aria-hidden="true" value={solved} max={problems.length}/>{percent}%
+        aria-label={`View DSA pattern questions, ${solved} of ${ids.length} solved`}>
+        <ListChecks aria-hidden="true"/>Solved <b>{solved} / {ids.length}</b>
+        <progress aria-hidden="true" value={solved} max={ids.length}/>{percent}%
       </Link>
     </div>
     <div ref={pane} role="region" aria-label="Pattern map" tabIndex={0}
@@ -346,8 +343,6 @@ export function WhimsicalMindMap({fitScreen = true}: {fitScreen?: boolean}) {
     {selected && <TopicDrawer title={selected.title} category="DSA pattern" description={selected.description}
       rule={selected.keyRule} comparison={selected.comparison} visualizerId={selected.algorithmId} topicId={selected.id}
       initialSearch={term && !matchesPattern(selected,term) && matches(selected,term) ? query : ''}
-      problems={getProblemsByIds(selected.problemIds ?? []).map(problem =>
-        selected.applyToPractice
-          ? {...problem, algorithmId:selected.algorithmId} : problem)} onClose={()=>select(undefined)}/>}
+      problems={practice.get(selected.id) ?? []} onClose={()=>select(undefined)}/>}
   </section>;
 }

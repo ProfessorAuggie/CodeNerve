@@ -5,26 +5,26 @@ import { getProblemsByIds } from './problems';
 export const timelineTopics = {
   arr: {
     name: 'Arrays & Hashing', visualizer: '',
-    core: ['p-dsa-two-sum-1', 'p-dsa130-contains-duplicate', 'p-dsa130-group-anagrams', 'p-dsa130-product-of-array-except-self'],
-    extra: ['p-dsa-top-k-frequent-1', 'p-lpu-205-128-longest-consecutive-sequence', 'p-pattern-subarray-sum-equals-k', 'p-lpu-205-189-rotate-array'],
-    advanced: [],
+    core: ['p-dsa-two-sum-1', 'p-dsa130-contains-duplicate', 'p-dsa130-group-anagrams', 'p-dsa130-product-of-array-except-self', 'p-topic-valid-anagram'],
+    extra: ['p-dsa-top-k-frequent-1', 'p-lpu-205-128-longest-consecutive-sequence', 'p-pattern-subarray-sum-equals-k', 'p-lpu-205-189-rotate-array', 'p-topic-majority-element'],
+    advanced: ['p-topic-first-missing-positive'],
   },
   tp: {
     name: 'Two Pointers', visualizer: '',
     core: ['p-dsa130-valid-palindrome', 'p-dsa-three-sum-1', 'p-dsa-container-water-1'],
-    extra: ['p-lpu-205-283-move-zeroes'],
+    extra: ['p-lpu-205-283-move-zeroes', 'p-topic-two-sum-ii-input-array-is-sorted'],
     advanced: ['p-dsa-trapping-rain-water-1'],
   },
   sw: {
     name: 'Sliding Window', visualizer: '',
     core: ['p-dsa-stock-buy-sell-1', 'p-dsa-longest-substring-no-repeat-1'],
-    extra: ['p-dsa-char-replacement-1'],
+    extra: ['p-dsa-char-replacement-1', 'p-topic-permutation-in-string'],
     advanced: ['p-dsa130-minimum-window-substring', 'p-pattern-sliding-window-maximum'],
   },
   st: {
     name: 'Stack', visualizer: '',
     core: ['p-dsa-stack-valid-parens-1', 'p-dsa-min-stack-1'],
-    extra: ['p-dsa-daily-temperatures-1', 'p-dsa-stack-postfix-1'],
+    extra: ['p-dsa-daily-temperatures-1', 'p-dsa-stack-postfix-1', 'p-topic-car-fleet'],
     advanced: ['p-dsa-largest-rect-histogram-1'],
   },
   bs: {
@@ -42,7 +42,7 @@ export const timelineTopics = {
   tr: {
     name: 'Trees', visualizer: 'bst',
     core: ['p-dsa-invert-tree-1', 'p-dsa-tree-max-depth-1', 'p-dsa-tree-level-order-1', 'p-dsa-bst-validate-1'],
-    extra: ['p-dsa-same-tree-1', 'p-dsa-subtree-of-tree-1', 'p-dsa-lca-bst-1', 'p-dsa-kth-smallest-bst-1', 'p-dsa-diameter-tree-1', 'p-dsa-balanced-tree-1', 'p-dsa130-binary-tree-right-side-view', 'p-dsa130-construct-binary-tree-from-preorder-and-inorder-traversal'],
+    extra: ['p-dsa-same-tree-1', 'p-dsa-subtree-of-tree-1', 'p-dsa-lca-bst-1', 'p-dsa-kth-smallest-bst-1', 'p-dsa-diameter-tree-1', 'p-dsa-balanced-tree-1', 'p-dsa130-binary-tree-right-side-view', 'p-dsa130-construct-binary-tree-from-preorder-and-inorder-traversal', 'p-topic-count-good-nodes-in-binary-tree'],
     advanced: ['p-pattern-binary-tree-maximum-path-sum', 'p-dsa130-serialize-and-deserialize-binary-tree'],
   },
   hp: {
@@ -66,31 +66,31 @@ export const timelineTopics = {
   gr: {
     name: 'Graphs', visualizer: 'bfs',
     core: ['p-dsa-num-islands-1', 'p-dsa-clone-graph-1', 'p-dsa-course-schedule-1'],
-    extra: ['p-dsa130-rotting-oranges', 'p-dsa-pacific-atlantic-1', 'p-dsa130-surrounded-regions', 'p-dsa-course-schedule-ii-1', 'p-dsa130-is-graph-bipartite', 'p-dsa130-redundant-connection', 'p-dsa-word-ladder-1'],
-    advanced: ['p-dsa-network-delay-time-1', 'p-dsa130-cheapest-flights-within-k-stops', 'p-dsa130-minimum-spanning-tree-mst', 'p-lpu-205-778-swim-in-rising-water'],
+    extra: ['p-dsa130-rotting-oranges', 'p-dsa-pacific-atlantic-1', 'p-dsa130-surrounded-regions', 'p-dsa-course-schedule-ii-1', 'p-dsa130-is-graph-bipartite', 'p-dsa130-redundant-connection', 'p-dsa-word-ladder-1', 'p-topic-max-area-of-island'],
+    advanced: ['p-dsa-network-delay-time-1', 'p-dsa130-cheapest-flights-within-k-stops', 'p-dsa130-minimum-spanning-tree-mst', 'p-lpu-205-778-swim-in-rising-water', 'p-topic-reconstruct-itinerary'],
   },
   d1: {
     name: '1D DP', visualizer: '',
     core: ['p-dsa-climbing-stairs-1', 'p-dsa-house-robber-1', 'p-dsa-coin-change-1', 'p-dsa-lis-1'],
-    extra: ['p-dsa-house-robber-ii-1', 'p-dsa130-longest-palindromic-substring', 'p-dsa130-decode-ways', 'p-dsa-word-break-1', 'p-pattern-maximum-product-subarray'],
-    advanced: [],
+    extra: ['p-dsa-house-robber-ii-1', 'p-dsa130-longest-palindromic-substring', 'p-dsa130-decode-ways', 'p-dsa-word-break-1', 'p-pattern-maximum-product-subarray', 'p-topic-min-cost-climbing-stairs', 'p-topic-partition-equal-subset-sum'],
+    advanced: ['p-topic-palindromic-substrings', 'p-topic-combination-sum-iv'],
   },
   d2: {
     name: '2D DP', visualizer: '',
     core: ['p-dsa-unique-paths-1', 'p-dsa-lcs-1'],
-    extra: ['p-dsa-stock-cooldown-1', 'p-dsa-target-sum-1', 'p-dsa-edit-distance-1'],
-    advanced: ['p-pattern-burst-balloons', 'p-dsa130-longest-increasing-path-in-a-matrix'],
+    extra: ['p-dsa-stock-cooldown-1', 'p-dsa-target-sum-1', 'p-dsa-edit-distance-1', 'p-topic-coin-change-ii'],
+    advanced: ['p-pattern-burst-balloons', 'p-dsa130-longest-increasing-path-in-a-matrix', 'p-topic-distinct-subsequences', 'p-topic-regular-expression-matching'],
   },
   gi: {
     name: 'Greedy & Intervals', visualizer: '',
     core: ['p-dsa-kadane-1', 'p-dsa-jump-game-1', 'p-dsa-merge-intervals-1'],
-    extra: ['p-dsa-jump-game-ii-1', 'p-dsa-gas-station-1', 'p-dsa-insert-interval-1', 'p-dsa-non-overlapping-intervals-1', 'p-dsa-partition-labels-1'],
-    advanced: [],
+    extra: ['p-dsa-jump-game-ii-1', 'p-dsa-gas-station-1', 'p-dsa-insert-interval-1', 'p-dsa-non-overlapping-intervals-1', 'p-dsa-partition-labels-1', 'p-topic-hand-of-straights'],
+    advanced: ['p-topic-minimum-interval-to-include-each-query'],
   },
   bit: {
     name: 'Bits & Matrix', visualizer: '',
     core: ['p-dsa-single-number-1', 'p-dsa-number-of-1-bits-1'],
-    extra: ['p-dsa-counting-bits-1', 'p-dsa-reverse-bits-1', 'p-dsa-rotate-image-1', 'p-dsa-spiral-matrix-1', 'p-dsa-set-matrix-zeroes-1'],
+    extra: ['p-dsa-counting-bits-1', 'p-dsa-reverse-bits-1', 'p-dsa-rotate-image-1', 'p-dsa-spiral-matrix-1', 'p-dsa-set-matrix-zeroes-1', 'p-topic-missing-number'],
     advanced: ['p-dsa130-sum-of-two-integers'],
   },
 };

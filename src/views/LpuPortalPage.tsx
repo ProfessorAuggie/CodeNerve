@@ -41,7 +41,7 @@ function Assignments({ code }: { code: string }) {
       {!sets.length && <div className="ac-empty ac-panel">
         <h2>No assignments for {code} yet</h2>
         <p>You can practice individual problems while you wait.</p>
-        <Link to="/problems">Browse problems <ArrowRight size={15} /></Link>
+        <Link to="/problems?track=lpu">Browse problems <ArrowRight size={15} /></Link>
       </div>}
       <div className="ac-sets">
         {sets.map(set => {
@@ -85,7 +85,7 @@ function Portal() {
         </div>
         <div className="ac-actions">
           <Link to={`/syllabus?subject=${subject.id}`}><ListChecks size={17} />Full syllabus</Link>
-          <Link className="ac-primary" to="/problems"><Terminal size={17} />Practice problems</Link>
+          <Link className="ac-primary" to="/problems?track=lpu"><Terminal size={17} />Practice problems</Link>
         </div>
       </header>
 

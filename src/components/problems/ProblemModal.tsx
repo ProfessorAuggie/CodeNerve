@@ -23,6 +23,7 @@ export function ProblemModal({ problem, onClose }: ProblemModalProps) {
 
 function ProblemDetails({ problem, onClose }: { problem: Problem; onClose: () => void }) {
   const { problemProgress, updateProblemStatus, bookmarks, toggleBookmark, updateStudentActivity, isStudentAuthenticated, user } = useUserStore();
+  const track = useUserStore(state => state.activePortal);
   const canSave = isStudentAuthenticated && user.id !== 'guest';
   const current = problemProgress[problem.id];
   const status = current?.status ?? 'NOT_STARTED';
@@ -44,7 +45,9 @@ function ProblemDetails({ problem, onClose }: { problem: Problem; onClose: () =>
 
   function close() {
     const dirty = notes !== (current?.notes ?? '') || url !== (current?.submissionUrl ?? '');
-    if (!canSave || !dirty || window.confirm('Discard your unsaved notes and solution link?')) onClose();
+    if (canSave && dirty && !window.confirm('Discard your unsaved notes and solution link?')) return false;
+    onClose();
+    return true;
   }
 
   function save(e: FormEvent<HTMLFormElement>) {
@@ -84,8 +87,22 @@ function ProblemDetails({ problem, onClose }: { problem: Problem; onClose: () =>
       <div>
         <h2 id={title}>{problem.title}</h2>
         <p>{problem.description}</p>
-        <div className="pc-tags">{[...new Set(problem.topicTags)].map(t => <span key={t}>{tagLabel(t)}</span>)}</div>
-        <a className="pc-btn pc-primary" href={problem.externalUrl} target="_blank" rel="noopener noreferrer">Solve on {platform}<ArrowUpRight size={16}/></a>
+        <div className="pc-tags">{[...new Set(problem.topicTags)].map(t => <Link key={t}
+          href={'/problems?topic=' + encodeURIComponent(t) + '&track=' + (problem.track === 'both' ? track : problem.track ?? 'global')}
+          onNavigate={event => { if (!close()) event.preventDefault(); }}
+          aria-label={'Practice more · ' + tagLabel(t)}>{tagLabel(t)}</Link>)}</div>
+        {problem.selfCheck && <section className="pc-check">
+          <h3>Try this example</h3>
+          <pre>{problem.selfCheck.example}</pre>
+          <details>
+            <summary>Check your result</summary>
+            <pre>{problem.selfCheck.expected}</pre>
+            <p>{problem.selfCheck.reason}</p>
+          </details>
+        </section>}
+        {problem.platform !== 'codenerve' && <a className="pc-btn pc-primary" href={problem.externalUrl} target="_blank" rel="noopener noreferrer">
+          Solve on {platform}{problem.selfCheck && ' Premium'}<ArrowUpRight size={16}/>
+        </a>}
         {visualizer && <a aria-label={"AlgoNerve · "+visualizer.label} className="pc-visual-link" href={getAlgoNerveUrl(visualizer.algorithmId)} target="_blank" rel="noopener noreferrer">
           <strong><Play size={14}/>Related lesson · {visualizer.label}<ArrowUpRight size={14}/></strong>
           <span>{visualizer.description}</span>

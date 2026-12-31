@@ -191,8 +191,14 @@ def patterns(page):
     locate = page.locator
     locate('.wm-stats').tap()
     expect(locate('.pq-page h1')).to_have_text('DSA Pattern Questions')
-    expect(locate('.pq-page header b')).to_have_text('0 / 165 solved')
+    expect(locate('.pq-page header b')).to_have_text('0 / 212 solved')
     expect(locate('.pq-page h2')).to_have_count(16)
+    expect(locate('.pq-page h3')).to_have_count(127)
+    assert all(locate('.pq-page h3').evaluate_all("""headings => headings.map(h =>
+        h.parentElement.querySelectorAll('.cm-problem-title').length > 0)"""))
+    locate('.cm-search input').fill('delete node in a bst')
+    expect(locate('.cm-solve').first).to_have_attribute('href', 'https://leetcode.com/problems/delete-node-in-a-bst/')
+    locate('.cm-search input').fill('')
     expect(locate('.pq-page h3').first).to_contain_text('Two Pointer')
     locate('.cm-search input').fill('two sum')
     expect(locate('.cm-problem-title').first).to_be_visible()
@@ -298,7 +304,7 @@ def pattern_navigation(page):
     expect(titles).to_have_count(1)
     expect(titles).to_contain_text('Container With Most Water')
     page.get_by_role('button',name='Clear filters').tap()
-    expect(titles).to_have_count(2)
+    expect(titles).to_have_count(3)
     page.keyboard.press('Escape')
     search.fill('palindrome')
     expect(locate('.wm-results span')).to_have_text('1 / 4')
@@ -331,6 +337,7 @@ def alignment(page):
     page.get_by_label('Expand all', exact=True).click()
     expect(locate('.wm-leaf')).to_have_count(127)
     for pattern, lesson, question in [
+        ('dc-quickselect', 'median-of-medians', 'Quickselect'),
         ('str-kmp', 'kmp', 'First Occurrence'),
         ('str-rabin-karp', 'hash-rabin-karp', 'First Occurrence'),
         ('ll-cycle', 'detect-cycle-linked-list', 'Cycle'),
@@ -373,8 +380,6 @@ def alignment(page):
 
 def saved_track(browser):
     """A late server preference should only decide the unqualified roadmap."""
-    ctx = browser.new_context(viewport=dict(width=1200, height=860), reduced_motion='reduce')
-    ctx.add_init_script("localStorage.setItem('codenerve_auth_token','mock-session')")
     student = dict(_id='test-student', name='Test learner', role='student', track='lpu',
                    registrationNumber='mock-1', approvalStatus='approved', email='learner@example.invalid')
     pending = []
@@ -393,14 +398,18 @@ def saved_track(browser):
             return route.fulfill(json=dict(revision=2))
         return route.fulfill(status=503, json=dict(success=False))
 
-    ctx.route('**/api/**', mock)
-    page = ctx.new_page()
-    track = page.get_by_label('Study track', exact=True)
     for route in ['/roadmap/patterns', '/roadmap/patterns/questions', '/roadmap/plans',
                   '/roadmap/flowchart', '/roadmap']:
+        # A background save from a previous route can race the next GET.
+        # Each scenario starts on a fresh device with its own API interceptor.
+        ctx = browser.new_context(viewport=dict(width=1200, height=860), reduced_motion='reduce')
+        ctx.add_init_script("localStorage.setItem('codenerve_auth_token','mock-session')")
+        ctx.route('**/api/**', mock)
+        page = ctx.new_page()
+        track = page.get_by_label('Study track', exact=True)
         row.clear()
         pending.clear()
-        with page.expect_request('**/api/learning'):
+        with page.expect_request(lambda r: r.method == 'GET' and r.url.endswith('/api/learning')):
             page.goto(BASE+route)
         expect(page.get_by_text('Study progress · Syncing…', exact=True)).to_be_visible()
         expect(track).to_have_value('global')
@@ -414,7 +423,7 @@ def saved_track(browser):
         expect(track).to_have_value('lpu' if route == '/roadmap' else 'global')
         if route == '/roadmap/plans':
             expect(page.locator('.tl-plans [aria-current=page] strong')).to_have_text('1 Year')
-    ctx.close()
+        ctx.close()
     print('Restored track, timeline preference and explicit roadmap links passed.')
 
 

@@ -106,7 +106,8 @@ export function Flowchart({nodes, edges, problems, subject, children}: ChartProp
     </div>
     {selected && <TopicDrawer topicId={selected.id} title={selected.title} description={selected.description}
       category={subject && 'unitCode' in selected ? subject.toUpperCase()+' · '+selected.unitCode : 'DSA topic'}
-      problems={problems[selected.id]} prerequisites={selected.prerequisites} visualizerId={selected.visualizerId}
+      problems={problems[selected.id]} practiceGroups={selected.practiceGroups}
+      prerequisites={selected.prerequisites} visualizerId={selected.visualizerId}
       onClose={() => open(undefined)}/>}
     {random && <ProblemModal problem={random} onClose={() => pick(null)}/>}
   </section>;

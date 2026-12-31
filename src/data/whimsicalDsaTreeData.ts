@@ -1,6 +1,5 @@
-// CodeNerve - Official DSA Patterns Concept Mind Map Tree Data
-// Replicates the complete hierarchical branching tree with 16 categories, subtopics, and leaf problem sets.
-// Zero external attributions or third-party links.
+import type { Problem } from '../types';
+import { getProblemsByIds } from './problems';
 
 export interface WhimsicalTreeNode {
   id: string;
@@ -13,9 +12,20 @@ export interface WhimsicalTreeNode {
   algorithmId?: string;
   // Use the displayed technique for shared exercises with several solutions.
   applyToPractice?: boolean;
+  practice?: Record<string, Pick<Problem, 'description'> & Partial<Pick<Problem, 'title' | 'algorithmId' | 'topicTags'>>>;
   comparison?: string;
   keyRule?: string;
   children?: WhimsicalTreeNode[];
+}
+
+// Use the same exercise and progress ID on the map and the questions page.
+// Some problems teach different methods in different branches of the tree.
+export function getPatternProblems(node: WhimsicalTreeNode): Problem[] {
+  return getProblemsByIds(node.problemIds ?? []).map(problem => ({
+    ...problem,
+    ...(node.applyToPractice && {algorithmId: node.algorithmId}),
+    ...node.practice?.[problem.id],
+  }));
 }
 
 export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
@@ -37,7 +47,8 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
             "difficulty": "medium",
             "problemIds": [
               "p-dsa-three-sum-1",
-              "p-dsa-container-water-1"
+              "p-dsa-container-water-1",
+              "p-topic-two-sum-ii-input-array-is-sorted"
             ],
             "keyRule": "Sorted arrays + Target Sum or Palindrome checks",
             "algorithmId": "palindrome-linked-list",
@@ -86,11 +97,14 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
             "id": "pat-sw-fixed",
             "title": "Fixed Size",
             "color": "#6366f1",
-            "description": "Subarray of fixed size K. Slide window by adding incoming element and subtracting outgoing.",
+            "description": "Keep exactly k consecutive elements. Update the sum, frequency table or ordered values as one item enters and one leaves.",
             "difficulty": "easy",
             "problemIds": [
               "p-pattern-maximum-average-subarray-i",
-              "p-dsa130-find-all-anagrams-in-a-string"
+              "p-dsa130-find-all-anagrams-in-a-string",
+              "p-pattern-sliding-window-maximum",
+              "p-lpu-205-480-sliding-window-median",
+              "p-topic-permutation-in-string"
             ],
             "algorithmId": "first-negative-integer",
             "comparison": "Watch the same fixed-size window movement. For an average, keep a running sum in place of the queue of negative numbers."
@@ -111,23 +125,23 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
                 "description": "Expand the right edge and move the left edge only when the window violates the constraint or can be shortened.",
                 "difficulty": "medium",
                 "algorithmId": "hash-frequency-count"
-              },
-              {
-                "id": "pat-sw-monotonic",
-                "title": "Monotonic Window",
-                "color": "#6366f1",
-                "problemIds": [
-                  "p-pattern-sliding-window-maximum"
-                ],
-                "description": "Keep indices in a deque. Remove expired entries at the front and weaker candidates at the back.",
-                "difficulty": "hard",
-                "algorithmId": "sliding-window-maximum"
               }
             ],
             "color": "#6366f1",
             "problemIds": [],
             "description": "Variable Size pattern and problem set.",
             "difficulty": "medium"
+          },
+          {
+            "id": "pat-sw-monotonic",
+            "title": "Monotonic deque",
+            "color": "#6366f1",
+            "problemIds": [
+              "p-pattern-sliding-window-maximum"
+            ],
+            "description": "Slide a fixed-width window across the array. Keep indices in a deque, evict expired indices at the front and discard smaller candidates at the back.",
+            "difficulty": "hard",
+            "algorithmId": "sliding-window-maximum"
           }
         ],
         "color": "#6366f1",
@@ -156,10 +170,11 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
             "id": "pat-prefix-xor",
             "title": "Prefix XOR",
             "color": "#6366f1",
-            "description": "Use prefix[0] = 0. The XOR of prefix[right + 1] and prefix[left] cancels everything before the query.",
+            "description": "Start with an empty prefix of zero. XOR two prefix values to cancel everything before the range. For a target XOR, count how often the required earlier prefix has appeared.",
             "difficulty": "easy",
             "problemIds": [
-              "p-pattern-xor-queries-of-a-subarray"
+              "p-pattern-xor-queries-of-a-subarray",
+              "p-pattern-count-xor"
             ],
             "algorithmId": "single-number"
           },
@@ -174,6 +189,18 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
             ],
             "algorithmId": "fenwick-tree",
             "comparison": "Review the one-dimensional prefix query first. A rectangle combines four such totals extended across two axes."
+          },
+          {
+            "id": "pat-kadane-xor",
+            "title": "Subarray with given XOR / sum",
+            "color": "#6366f1",
+            "description": "Start with one empty prefix. For each new prefix, count earlier prefixes that differ by the target sum or combine with it by XOR. Then record the new prefix.",
+            "difficulty": "medium",
+            "problemIds": [
+              "p-pattern-subarray-sum-equals-k",
+              "p-pattern-count-xor"
+            ],
+            "algorithmId": "hash-frequency-count"
           }
         ],
         "color": "#6366f1",
@@ -209,18 +236,6 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
             "keyRule": "Multiplicative subarray optimization with negative integers",
             "algorithmId": "house-robber",
             "comparison": "Review how rolling DP stores only recent states. For products, keep both extremes because signs can flip."
-          },
-          {
-            "id": "pat-kadane-xor",
-            "title": "Subarray with given XOR / sum",
-            "color": "#6366f1",
-            "description": "Keep counts of earlier prefixes. Look up the current sum minus the target, or the current XOR combined with the target, before recording the current prefix.",
-            "difficulty": "medium",
-            "problemIds": [
-              "p-pattern-subarray-sum-equals-k",
-              "p-pattern-xor-queries-of-a-subarray"
-            ],
-            "algorithmId": "hash-frequency-count"
           }
         ],
         "color": "#6366f1",
@@ -240,7 +255,8 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
               "p-dsa-binary-search-1",
               "p-dsa-search-rotated-1",
               "p-dsa-find-min-rotated-1",
-              "p-dsa130-find-first-and-last-position-of-element-in-sorted-array"
+              "p-dsa130-find-first-and-last-position-of-element-in-sorted-array",
+              "p-lpu-205-35-search-insert-position"
             ],
             "description": "Keep the target index within the search interval. Derive the half to discard from the order around the midpoint.",
             "difficulty": "easy",
@@ -250,14 +266,23 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
             "id": "pat-bs-answer",
             "title": "Search on the answer",
             "color": "#6366f1",
-            "description": "Define monotonic boolean predicate isPossible(mid) and binary search on possible output values.",
+            "description": "Search a range of candidate answers. Decide whether the midpoint satisfies a condition that changes only once across that range.",
             "difficulty": "medium",
             "problemIds": [
               "p-dsa-koko-bananas-1",
-              "p-dsa130-find-the-kth-smallest-pair-distance"
+              "p-dsa130-find-the-kth-smallest-pair-distance",
+              "p-dsa130-sqrt-x",
+              "p-lpu-205-278-first-bad-version",
+              "p-dsa130-k-th-smallest-element-in-a-sorted-matrix"
             ],
             "keyRule": "Minimizing maximum or maximizing minimum allocation / capacity",
-            "algorithmId": "binary-search"
+            "algorithmId": "binary-search",
+            "practice": {
+              "p-dsa130-k-th-smallest-element-in-a-sorted-matrix": {
+                "algorithmId": "binary-search",
+                "description": "Search between the smallest and largest matrix entries. For each candidate value, count how many entries are at most that value. Find the first candidate whose count reaches k."
+              }
+            }
           }
         ],
         "color": "#6366f1",
@@ -308,7 +333,8 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
             "description": "Fixed size window of size length(pattern) with frequency delta tracking.",
             "difficulty": "medium",
             "problemIds": [
-              "p-dsa130-find-all-anagrams-in-a-string"
+              "p-dsa130-find-all-anagrams-in-a-string",
+              "p-topic-permutation-in-string"
             ],
             "keyRule": "Fixed sliding window matching target character frequency hash",
             "algorithmId": "hash-frequency-count"
@@ -428,7 +454,10 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
         "problemIds": [
           "p-dsa-top-k-frequent-1",
           "p-dsa130-find-all-anagrams-in-a-string",
-          "p-lpu-205-692-top-k-frequent-words"
+          "p-lpu-205-692-top-k-frequent-words",
+          "p-lpu-205-350-intersection-of-two-arrays-ii",
+          "p-topic-valid-anagram",
+          "p-topic-majority-element"
         ],
         "description": "Count occurrences by key, then use the counts to compare windows or rank frequent values.",
         "difficulty": "medium",
@@ -440,7 +469,8 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
         "color": "#0ea5e9",
         "problemIds": [
           "p-dsa-two-sum-1",
-          "p-dsa-time-key-value-1"
+          "p-dsa-time-key-value-1",
+          "p-lpu-205-454-4sum-ii"
         ],
         "description": "Record a value under its key and look up the complement or requested entry directly.",
         "difficulty": "medium",
@@ -452,9 +482,11 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
         "color": "#0ea5e9",
         "problemIds": [
           "p-dsa130-contains-duplicate",
-          "p-lpu-205-128-longest-consecutive-sequence"
+          "p-lpu-205-128-longest-consecutive-sequence",
+          "p-lpu-205-349-intersection-of-two-arrays",
+          "p-lpu-205-36-valid-sudoku"
         ],
-        "description": "Use a set to detect repeated values or to start a consecutive run only at its smallest element.",
+        "description": "Use set membership to detect repeated entries, identify shared values or locate the start of a consecutive run.",
         "difficulty": "medium",
         "algorithmId": "hash-longest-consecutive"
       },
@@ -465,11 +497,17 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
         "problemIds": [
           "p-dsa-two-sum-1",
           "p-lpu-205-219-contains-duplicate-ii",
-          "p-dsa-longest-substring-no-repeat-1"
+          "p-dsa-longest-substring-no-repeat-1",
+          "p-lpu-205-205-isomorphic-strings"
         ],
         "description": "Store the index where a value appeared. Compare positions to enforce distance limits.",
         "difficulty": "medium",
-        "algorithmId": "hash-two-sum"
+        "algorithmId": "hash-two-sum",
+        "practice": {
+          "p-lpu-205-205-isomorphic-strings": {
+            "description": "Keep a last-seen position for each character in both strings. At each step the two previous positions must agree, including the case where both characters are new."
+          }
+        }
       },
       {
         "id": "pat-hm-grouping",
@@ -498,12 +536,18 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
             "id": "pat-stack-mono-inc",
             "title": "Increasing",
             "color": "#14b8a6",
-            "description": "Keep increasing heights. A shorter bar closes the rectangles that can no longer extend to the right.",
+            "description": "Keep a stack of increasing values. With histogram heights a shorter bar closes earlier rectangles. With cars ordered from nearest to farthest, only a later arrival creates a new fleet.",
             "difficulty": "medium",
             "problemIds": [
-              "p-dsa-largest-rect-histogram-1"
+              "p-dsa-largest-rect-histogram-1",
+              "p-topic-car-fleet"
             ],
-            "algorithmId": "monotonic-stack"
+            "algorithmId": "monotonic-stack",
+            "practice": {
+              "p-topic-car-fleet": {
+                "description": "Process cars from closest to farthest from the destination. Keep the arrival time of every fleet in increasing order. A car whose arrival time is no greater than the last time joins the fleet ahead."
+              }
+            }
           },
           {
             "id": "pat-stack-mono-dec",
@@ -513,9 +557,15 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
             "difficulty": "medium",
             "problemIds": [
               "p-dsa-daily-temperatures-1",
-              "p-dsa-next-greater-1"
+              "p-dsa-next-greater-1",
+              "p-dsa-trapping-rain-water-1"
             ],
-            "algorithmId": "next-greater-element"
+            "algorithmId": "next-greater-element",
+            "practice": {
+              "p-dsa-trapping-rain-water-1": {
+                "description": "Store bar indices in decreasing height order. When a taller right wall appears, pop the basin floor and use the remaining left wall to calculate the trapped volume."
+              }
+            }
           }
         ],
         "color": "#14b8a6",
@@ -597,9 +647,11 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
         "color": "#14b8a6",
         "problemIds": [
           "p-dsa-stack-postfix-1",
-          "p-dsa-stack-valid-parens-1"
+          "p-dsa-stack-valid-parens-1",
+          "p-lpu-205-394-decode-string",
+          "p-lpu-205-32-longest-valid-parentheses"
         ],
-        "description": "Push operands and combine them when an operator arrives. For bracket matching, store unmatched opening symbols.",
+        "description": "Use a stack to remember unfinished operations, matched bracket boundaries or the repeat count and prefix of a nested string.",
         "difficulty": "medium",
         "algorithmId": "postfix-eval"
       },
@@ -629,7 +681,8 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
         "problemIds": [
           "p-dsa-queue-1",
           "p-lpu-205-933-number-of-recent-calls",
-          "p-lpu-205-649-dota2-senate"
+          "p-lpu-205-649-dota2-senate",
+          "p-lpu-205-950-reveal-cards-in-increasing-order"
         ],
         "description": "Enqueue incoming items at the back and process the oldest pending item from the front.",
         "difficulty": "medium",
@@ -735,8 +788,7 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
             "title": "Full Reverse",
             "color": "#eab308",
             "problemIds": [
-              "p-dsa-ll-reverse-1",
-              "p-dsa130-palindrome-linked-list"
+              "p-dsa-ll-reverse-1"
             ],
             "description": "Save the next link, reverse the current link and advance the previous and current pointers.",
             "difficulty": "easy",
@@ -744,15 +796,22 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
           },
           {
             "id": "pat-ll-k-group",
-            "title": "Partial (k-group)",
+            "title": "Partial reversal / k-group",
             "color": "#eab308",
-            "description": "Check that a complete group remains, reverse its links and reconnect both ends. Leave a short final group untouched.",
+            "description": "Isolate a range, reverse its links and reconnect both ends. For k-group reversal, first check that the group is complete. Leave the short final group intact.",
             "difficulty": "hard",
             "problemIds": [
               "p-lpu-205-25-reverse-nodes-in-k-group",
-              "p-lpu-205-24-swap-nodes-in-pairs"
+              "p-lpu-205-24-swap-nodes-in-pairs",
+              "p-lpu-205-92-reverse-linked-list-ii",
+              "p-dsa130-palindrome-linked-list"
             ],
-            "algorithmId": "reverse-k-groups"
+            "algorithmId": "reverse-k-groups",
+            "practice": {
+              "p-dsa130-palindrome-linked-list": {
+                "description": "Find the middle, reverse only the second half and compare it to the first half. Reverse that half again to restore the original links."
+              }
+            }
           }
         ],
         "color": "#eab308",
@@ -830,21 +889,30 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
             "difficulty": "easy",
             "problemIds": [
               "p-dsa-tree-max-depth-1",
-              "p-dsa-invert-tree-1"
+              "p-dsa-invert-tree-1",
+              "p-topic-count-good-nodes-in-binary-tree"
             ],
-            "algorithmId": "tree-height"
+            "algorithmId": "tree-height",
+            "practice": {
+              "p-dsa-tree-max-depth-1": {
+                "description": "Start at depth 1 for a nonempty root. Pass depth + 1 to each child and update the largest depth visited. Return 0 for an empty tree."
+              },
+              "p-dsa-invert-tree-1": {
+                "description": "Swap the left and right pointers at the current node before descending into the newly swapped children. Visit every node once."
+              }
+            }
           },
           {
             "id": "pat-tree-bottom-up",
             "title": "Bottom Up approach",
             "color": "#ef4444",
-            "description": "Calculate left height + right height at each node while returning 1 + max height upwards.",
+            "description": "Return each subtree’s height to its parent. Use the sum of the two child heights for the diameter and their absolute difference to check balance.",
             "difficulty": "easy",
             "problemIds": [
               "p-dsa-diameter-tree-1",
               "p-dsa-balanced-tree-1"
             ],
-            "keyRule": "Longest path between any two nodes in a tree",
+            "keyRule": "Combine child results after visiting both subtrees.",
             "algorithmId": "tree-diameter"
           }
         ],
@@ -891,9 +959,13 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
         "title": "BST (Binary Search Tree)",
         "color": "#ef4444",
         "problemIds": [
-          "p-dsa-bst-validate-1",
+          "p-lpu-bst-search-1",
           "p-dsa-bst-insert-1",
-          "p-dsa-kth-smallest-bst-1"
+          "p-lpu-bst-delete-1",
+          "p-dsa-bst-validate-1",
+          "p-dsa-kth-smallest-bst-1",
+          "p-dsa-lca-bst-1",
+          "p-lpu-205-108-convert-sorted-array-to-binary-search-tree"
         ],
         "description": "Use the ordering invariant to search one subtree or traverse in order to visit sorted keys.",
         "difficulty": "medium",
@@ -925,7 +997,14 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
                 ],
                 "description": "Represent each decision as a branch. A root-to-leaf path specifies one complete choice.",
                 "difficulty": "medium",
-                "algorithmId": "subset-generation"
+                "algorithmId": "subset-generation",
+                "practice": {
+                  "p-dsa-target-sum-1": {
+                    "title": "Target Sum (Sign Choices)",
+                    "algorithmId": "subset-generation",
+                    "description": "Assign either a plus or a minus sign at each step. Count the complete paths whose running total equals the target."
+                  }
+                }
               },
               {
                 "id": "pat-bt-choose-explore",
@@ -933,7 +1012,8 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
                 "color": "#8b5cf6",
                 "problemIds": [
                   "p-dsa-combination-sum-1",
-                  "p-dsa-permutations-1"
+                  "p-dsa-permutations-1",
+                  "p-dsa130-letter-combinations-of-a-phone-number"
                 ],
                 "description": "Apply a candidate choice, recursively explore the resulting state and restore the state before the next choice.",
                 "difficulty": "medium",
@@ -1001,9 +1081,10 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
             "color": "#8b5cf6",
             "problemIds": [
               "p-dsa-n-queens-1",
-              "p-dsa-combination-sum-1"
+              "p-dsa-combination-sum-1",
+              "p-dsa-generate-parentheses-1"
             ],
-            "description": "Maintain occupied columns and diagonals or a remaining sum. Abandon a branch as soon as it violates the constraints.",
+            "description": "Track occupied diagonals, the remaining sum or unmatched opening brackets. Stop exploring as soon as a partial solution cannot lead to a valid result.",
             "difficulty": "hard",
             "algorithmId": "n-queens"
           }
@@ -1040,7 +1121,27 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
             ],
             "description": "Partition around a pivot and continue only on the side containing the requested rank.",
             "difficulty": "medium",
-            "algorithmId": "median-of-medians"
+            "algorithmId": "median-of-medians",
+            "practice": {
+              "p-dsa-heap-kth-1": {
+                "title": "Kth Largest Element in an Array (Quickselect)",
+                "topicTags": [
+                  "arrays",
+                  "quickselect",
+                  "divide-and-conquer"
+                ],
+                "description": "Partition the array around a pivot. Compare its final index with n − k and continue only in the partition that contains the requested value."
+              },
+              "p-dsa-k-closest-points-1": {
+                "title": "K Closest Points to Origin (Quickselect)",
+                "topicTags": [
+                  "arrays",
+                  "quickselect",
+                  "divide-and-conquer"
+                ],
+                "description": "Partition by squared distance to the origin. Stop once the first k positions contain the k nearest points. Those positions can be in any order."
+              }
+            }
           },
           {
             "id": "pat-dc-inversions",
@@ -1052,7 +1153,13 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
               "p-pattern-count-inversions-1587115620",
               "p-dsa130-count-of-smaller-numbers-after-self"
             ],
-            "algorithmId": "merge-sort"
+            "algorithmId": "merge-sort",
+            "practice": {
+              "p-dsa130-count-of-smaller-numbers-after-self": {
+                "algorithmId": "merge-sort",
+                "description": "Carry original indices through merge sort. When taking a left item, count the smaller right items already merged. Take the left item first on ties."
+              }
+            }
           }
         ],
         "color": "#8b5cf6",
@@ -1076,7 +1183,8 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
           "p-dsa-heap-kth-1",
           "p-dsa-top-k-frequent-1",
           "p-dsa-k-closest-points-1",
-          "p-lpu-205-692-top-k-frequent-words"
+          "p-lpu-205-692-top-k-frequent-words",
+          "p-lpu-205-703-kth-largest-element-in-a-stream"
         ],
         "description": "Keep only k candidates in a heap. Arrange the heap so the weakest retained candidate can be removed first.",
         "difficulty": "medium",
@@ -1102,14 +1210,19 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
             "id": "pat-heap-meeting-rooms",
             "title": "Meeting rooms",
             "color": "#0d9488",
-            "description": "Sort meetings by start time. min-heap stores end times of active meetings.",
+            "description": "Process meetings by start time. Reuse a room when its previous meeting has ended. For the train variant, a departure and an arrival at the same time require separate platforms.",
             "difficulty": "medium",
             "problemIds": [
               "p-dsa130-meeting-rooms-ii",
               "p-dsa-meeting-rooms-ii-1"
             ],
             "keyRule": "Concurrent interval overlap tracking",
-            "algorithmId": "priority-queue"
+            "algorithmId": "priority-queue",
+            "practice": {
+              "p-dsa-meeting-rooms-ii-1": {
+                "description": "Apply the room allocation pattern to trains. Release platforms only for departures strictly earlier than the next arrival. Track the maximum platforms occupied at once."
+              }
+            }
           },
           {
             "id": "pat-heap-reorganize-str",
@@ -1145,11 +1258,17 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
         "color": "#0d9488",
         "problemIds": [
           "p-dsa-merge-k-sorted-lists-1",
-          "p-dsa130-merge-k-sorted-arrays"
+          "p-dsa130-merge-k-sorted-arrays",
+          "p-lpu-205-373-find-k-pairs-with-smallest-sums"
         ],
         "description": "Keep one candidate per sorted source. After extracting the smallest, advance just its source.",
         "difficulty": "medium",
-        "algorithmId": "merge-k-lists"
+        "algorithmId": "merge-k-lists",
+        "practice": {
+          "p-lpu-205-373-find-k-pairs-with-smallest-sums": {
+            "description": "Treat each element of the first array as starting one sorted row of pair sums. Keep each row’s next candidate in a min-heap and advance the row you just removed."
+          }
+        }
       }
     ]
   },
@@ -1170,7 +1289,9 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
             "problemIds": [
               "p-dsa-bfs-1",
               "p-dsa-word-ladder-1",
-              "p-dsa130-rotting-oranges"
+              "p-dsa130-rotting-oranges",
+              "p-lpu-205-433-minimum-genetic-mutation",
+              "p-lpu-205-909-snakes-and-ladders"
             ],
             "description": "Explore a queue in layers and mark vertices on discovery to get shortest distances in an unweighted graph.",
             "difficulty": "medium",
@@ -1183,7 +1304,10 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
             "problemIds": [
               "p-dsa-dfs-1",
               "p-dsa-num-islands-1",
-              "p-dsa130-all-paths-from-source-to-target"
+              "p-dsa130-all-paths-from-source-to-target",
+              "p-dsa-pacific-atlantic-1",
+              "p-lpu-205-841-keys-and-rooms",
+              "p-topic-max-area-of-island"
             ],
             "description": "Explore a branch to completion before returning. Use a visited set for reachability or path-local state for path enumeration.",
             "difficulty": "medium",
@@ -1268,7 +1392,12 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
             ],
             "description": "Mark vertices while visiting them to detect cycles. Reverse the finishing order of a directed acyclic graph.",
             "difficulty": "medium",
-            "algorithmId": "topological-dfs"
+            "algorithmId": "topological-dfs",
+            "practice": {
+              "p-dsa-course-schedule-ii-1": {
+                "description": "Build edges from prerequisites to courses. Mark each active DFS path to detect cycles. Append courses after processing their dependents and reverse that order."
+              }
+            }
           }
         ],
         "color": "#854d0e",
@@ -1287,11 +1416,18 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
             "problemIds": [
               "p-dsa-dijkstra-1",
               "p-dsa-network-delay-time-1",
-              "p-lpu-205-1514-path-with-maximum-probability"
+              "p-lpu-205-1514-path-with-maximum-probability",
+              "p-lpu-205-1976-number-of-ways-to-arrive-at-destination",
+              "p-lpu-205-778-swim-in-rising-water"
             ],
             "description": "For nonnegative costs, extract the smallest tentative distance and relax each outgoing edge. Adapt the comparison for maximum probability.",
             "difficulty": "medium",
-            "algorithmId": "dijkstra"
+            "algorithmId": "dijkstra",
+            "practice": {
+              "p-lpu-205-778-swim-in-rising-water": {
+                "description": "Minimize the highest elevation seen on a path. Relax each neighbor by taking the maximum of its elevation and the best time needed to reach the current cell."
+              }
+            }
           },
           {
             "id": "pat-graph-bellman",
@@ -1304,7 +1440,12 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
               "p-dsa130-cheapest-flights-within-k-stops"
             ],
             "keyRule": "Shortest path with negative edge weights and cycle detection",
-            "algorithmId": "bellman-ford"
+            "algorithmId": "bellman-ford",
+            "practice": {
+              "p-dsa130-cheapest-flights-within-k-stops": {
+                "description": "Use at most k + 1 relaxation rounds for k stops. Read the previous round’s prices from a separate array to keep each round to one new flight."
+              }
+            }
           },
           {
             "id": "pat-graph-floyd",
@@ -1355,7 +1496,12 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
               "p-dsa130-minimum-spanning-tree-mst"
             ],
             "keyRule": "MST generation in dense networks",
-            "algorithmId": "prim"
+            "algorithmId": "prim",
+            "practice": {
+              "p-dsa130-minimum-spanning-tree-mst": {
+                "description": "Start with any point and maintain the shortest Manhattan distance from each remaining point to the tree. Attach the cheapest point and update all remaining distances."
+              }
+            }
           }
         ],
         "color": "#854d0e",
@@ -1365,16 +1511,26 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
       },
       {
         "id": "pat-graph-dsu",
-        "title": "Union-Find (DSU) Detect cycle in undirected",
+        "title": "Union-Find (DSU)",
         "color": "#854d0e",
         "problemIds": [
           "p-dsa130-redundant-connection",
           "p-dsa130-number-of-connected-components-in-an-undirected-graph",
-          "p-lpu-205-721-accounts-merge"
+          "p-lpu-205-721-accounts-merge",
+          "p-lpu-205-547-number-of-provinces"
         ],
-        "description": "Find each endpoint’s representative before joining components. Equal representatives signal an existing connection.",
+        "description": "Group items by a representative. Join different groups when an edge or a shared email connects them. An edge within one group closes a cycle.",
         "difficulty": "medium",
-        "algorithmId": "union-find"
+        "algorithmId": "union-find",
+        "applyToPractice": true,
+        "practice": {
+          "p-lpu-205-721-accounts-merge": {
+            "description": "Map each email to the first account that used it. Union accounts sharing an email, then collect and sort the unique addresses for each representative."
+          },
+          "p-lpu-205-547-number-of-provinces": {
+            "description": "Start with one component per city. Union cities connected by a direct road and decrement the count only when two different components merge."
+          }
+        }
       },
       {
         "id": "pat-graph-bipartite",
@@ -1388,7 +1544,13 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
         "description": "Color alternate BFS levels for bipartite checks. Initialize all sources for multi-source BFS. Use a deque for edges of cost zero or one.",
         "difficulty": "medium",
         "algorithmId": "bfs",
-        "comparison": "The demo covers ordinary BFS. For 0–1 edges push zero-cost moves to the front of a deque."
+        "comparison": "The demo covers ordinary BFS. For 0–1 edges push zero-cost moves to the front of a deque.",
+        "practice": {
+          "p-lpu-205-2290-minimum-obstacle-removal-to-reach-the-corner": {
+            "algorithmId": "double-ended-queue",
+            "description": "Use a deque for 0–1 BFS. When you improve a cell’s cost, push a free move to the front or a move through an obstacle to the back."
+          }
+        }
       }
     ]
   },
@@ -1423,9 +1585,16 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
             "difficulty": "hard",
             "problemIds": [
               "p-dsa130-longest-common-prefix",
-              "p-dsa-word-search-ii-trie-1"
+              "p-dsa-word-search-ii-trie-1",
+              "p-dsa-implement-trie-1"
             ],
-            "algorithmId": "trie-prefix-search"
+            "algorithmId": "trie-prefix-search",
+            "applyToPractice": true,
+            "practice": {
+              "p-dsa-implement-trie-1": {
+                "description": "Implement startsWith by following the prefix one character at a time. A prefix can be present even when its last node is not a complete word."
+              }
+            }
           }
         ],
         "color": "#991b1b",
@@ -1463,7 +1632,8 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
             "problemIds": [
               "p-dsa-climbing-stairs-1",
               "p-dsa-house-robber-1",
-              "p-dsa130-decode-ways"
+              "p-dsa130-decode-ways",
+              "p-dsa-word-break-1"
             ],
             "description": "Define a state for each prefix. Identify which earlier positions can contribute to the next state.",
             "difficulty": "medium",
@@ -1477,7 +1647,9 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
             "difficulty": "medium",
             "problemIds": [
               "p-dsa-lcs-1",
-              "p-dsa-edit-distance-1"
+              "p-dsa-edit-distance-1",
+              "p-topic-distinct-subsequences",
+              "p-topic-regular-expression-matching"
             ],
             "algorithmId": "lcs"
           }
@@ -1495,11 +1667,12 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
             "id": "pat-dp-linear",
             "title": "Linear DP",
             "color": "#64748b",
-            "description": "dp[i] = max(dp[i-1], dp[i-2] + nums[i]). Depends on immediate prior states.",
+            "description": "Use the last two states to calculate the next one. For House Robber, compare skipping the current house with taking it and skipping its neighbor. For stairs, compare the costs of the last two possible steps.",
             "difficulty": "medium",
             "problemIds": [
               "p-dsa-house-robber-1",
-              "p-dsa-house-robber-ii-1"
+              "p-dsa-house-robber-ii-1",
+              "p-topic-min-cost-climbing-stairs"
             ],
             "keyRule": "Single index linear state progression",
             "algorithmId": "house-robber"
@@ -1544,10 +1717,13 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
             "id": "pat-dp-knapsack",
             "title": "Knapsack",
             "color": "#64748b",
-            "description": "Include or exclude item at index i. For 0/1 knapsack, iterate capacity backwards.",
+            "description": "For 0/1 choices, visit capacity in descending order to use each item once. For unlimited coins, visit amounts in ascending order to allow repeated use.",
             "difficulty": "medium",
             "problemIds": [
-              "p-dsa-target-sum-1"
+              "p-dsa-target-sum-1",
+              "p-dsa-coin-change-1",
+              "p-topic-partition-equal-subset-sum",
+              "p-topic-coin-change-ii"
             ],
             "keyRule": "Resource constraint selection with item weights and values",
             "algorithmId": "knapsack-dp"
@@ -1563,7 +1739,18 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
             ],
             "description": "Compare sequence prefixes or track the best subsequence ending at each position.",
             "difficulty": "medium",
-            "algorithmId": "lcs"
+            "algorithmId": "lcs",
+            "practice": {
+              "p-dsa-lis-1": {
+                "title": "Longest Increasing Subsequence (Sequence DP)",
+                "topicTags": [
+                  "1d-dp",
+                  "dynamic-programming",
+                  "arrays"
+                ],
+                "description": "Let dp[i] be the longest increasing subsequence ending at i. For each smaller earlier value, consider extending its sequence by one. Return the largest entry. After solving the quadratic version, try using binary search to maintain the smallest tail at each length."
+              }
+            }
           },
           {
             "id": "pat-dp-partition",
@@ -1581,13 +1768,19 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
             "id": "pat-dp-interval",
             "title": "Interval DP",
             "color": "#64748b",
-            "description": "Solve short intervals first. Try each last balloon to split a larger interval into independent subintervals.",
+            "description": "Fill shorter intervals first. For balloons, try each possible last burst and combine both sides. For strings, test the end characters and reuse the result for the interior.",
             "difficulty": "hard",
             "problemIds": [
-              "p-pattern-burst-balloons"
+              "p-pattern-burst-balloons",
+              "p-topic-palindromic-substrings"
             ],
             "algorithmId": "edit-distance",
-            "comparison": "Compare the edit-distance table with interval DP. Here the two indices are endpoints, so shorter intervals must be filled first."
+            "comparison": "Compare the edit-distance table with interval DP. Here the two indices are endpoints, so shorter intervals must be filled first.",
+            "practice": {
+              "p-topic-palindromic-substrings": {
+                "description": "Mark each one-character interval as a palindrome. For each longer interval, check whether its endpoints match and the interval inside is empty or palindromic. Count the true entries."
+              }
+            }
           }
         ],
         "color": "#64748b",
@@ -1608,7 +1801,12 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
             ],
             "description": "Encode visited vertices as a bitmask. Track the current vertex separately so transitions depend only on the state.",
             "difficulty": "medium",
-            "algorithmId": "tsp-dp"
+            "algorithmId": "tsp-dp",
+            "practice": {
+              "p-pattern-shortest-path-visiting-all-nodes": {
+                "description": "First find shortest distances between all vertex pairs. For each visited mask and endpoint, keep the minimum length needed to visit that subset and finish there. Start at any vertex, add an unvisited destination using the distance table, and minimize over endpoints when the mask is full. Intermediate vertices on the chosen shortest paths may be revisited."
+              }
+            }
           },
           {
             "id": "pat-dp-digit",
@@ -1663,7 +1861,8 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
             "problemIds": [
               "p-lpu-205-509-fibonacci-number",
               "p-dsa-climbing-stairs-1",
-              "p-dsa-coin-change-1"
+              "p-dsa-coin-change-1",
+              "p-topic-combination-sum-iv"
             ],
             "description": "Fill base states first, then loop in an order that computes every dependency before its use.",
             "difficulty": "medium",
@@ -1697,7 +1896,12 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
               "p-dsa-non-overlapping-intervals-1",
               "p-dsa130-minimum-number-of-arrows-to-burst-balloons"
             ],
-            "algorithmId": "activity-selection"
+            "algorithmId": "activity-selection",
+            "practice": {
+              "p-dsa130-minimum-number-of-arrows-to-burst-balloons": {
+                "description": "Sort balloons by right endpoint and fire at that endpoint. A balloon that starts exactly at the chosen point is hit by the same arrow."
+              }
+            }
           },
           {
             "id": "pat-greedy-non-overlap",
@@ -1779,14 +1983,19 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
             "id": "pat-greedy-meeting-rooms",
             "title": "Meeting Rooms",
             "color": "#c026d3",
-            "description": "Sort meetings by start time. min-heap stores end times of active meetings.",
+            "description": "Process meetings by start time. Reuse a room when its previous meeting has ended. For the train variant, a departure and an arrival at the same time require separate platforms.",
             "difficulty": "medium",
             "problemIds": [
               "p-dsa130-meeting-rooms-ii",
               "p-dsa-meeting-rooms-ii-1"
             ],
             "keyRule": "Concurrent interval overlap tracking",
-            "algorithmId": "priority-queue"
+            "algorithmId": "priority-queue",
+            "practice": {
+              "p-dsa-meeting-rooms-ii-1": {
+                "description": "Apply the room allocation pattern to trains. Release platforms only for departures strictly earlier than the next arrival. Track the maximum platforms occupied at once."
+              }
+            }
           }
         ],
         "color": "#c026d3",
@@ -1840,7 +2049,8 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
             "problemIds": [
               "p-dsa-single-number-1",
               "p-dsa130-single-number-ii",
-              "p-pattern-xor-queries-of-a-subarray"
+              "p-pattern-xor-queries-of-a-subarray",
+              "p-topic-missing-number"
             ],
             "algorithmId": "single-number"
           },
@@ -1897,7 +2107,8 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
             "description": "A prefix XOR cancels with itself. XOR the prefix ending at the right boundary with the prefix immediately before the left boundary.",
             "difficulty": "easy",
             "problemIds": [
-              "p-pattern-xor-queries-of-a-subarray"
+              "p-pattern-xor-queries-of-a-subarray",
+              "p-pattern-count-xor"
             ],
             "algorithmId": "single-number"
           }
@@ -2016,7 +2227,18 @@ export const WHIMSICAL_DSA_TREE: WhimsicalTreeNode[] = [
         ],
         "description": "Distribute keys into buckets. For maximum gap, track nonempty bucket boundaries. For top frequencies, bucket by count.",
         "difficulty": "medium",
-        "algorithmId": "bucket-sort"
+        "algorithmId": "bucket-sort",
+        "practice": {
+          "p-dsa-top-k-frequent-1": {
+            "title": "Top K Frequent Elements (Bucket Sort)",
+            "topicTags": [
+              "bucket-sort",
+              "arrays",
+              "hashing"
+            ],
+            "description": "Count how often each number appears. Use those counts as bucket indices and read the buckets from largest to smallest until you have k results."
+          }
+        }
       }
     ]
   },

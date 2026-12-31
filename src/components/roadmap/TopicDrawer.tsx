@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowUpRight, Bookmark, CheckCircle2, Circle, Play, X } from 'lucide-react';
+import { ArrowUpRight, BookOpen, Bookmark, CheckCircle2, Circle, Play, X } from 'lucide-react';
 import type { Problem } from '../../types';
 import { useUserStore } from '../../store/userStore';
 import { AlgoNerveLinks } from '../AlgoNerveLinks';
 import { APP_CONFIG } from '../../lib/config';
 import { getAlgoNerveUrl } from '../../data/visualizers';
 import { ProblemModal } from '../problems/ProblemModal';
-import { matchesProblem, statuses, visualizerFor } from '../problems/labels';
+import { matchesProblem, searchText, statuses, visualizerFor } from '../problems/labels';
 
 interface TopicDrawerProps {
   onClose: () => void;
@@ -19,6 +19,7 @@ interface TopicDrawerProps {
   prerequisites?: string[];
   visualizerId?: string;
   problems: Problem[];
+  practiceGroups?: Record<string, string[]>;
   initialSearch?: string;
 }
 
@@ -44,15 +45,19 @@ export function PracticeRows({problems, select}: {problems: Problem[]; select: (
         </button>
         {demo && <a className="cm-tool cm-demo" href={getAlgoNerveUrl(demo.algorithmId)} target="_blank" rel="noopener noreferrer"
           title={'AlgoNerve · '+demo.label} aria-label={'Visualize '+demo.label+' for '+p.title}><Play size={16}/></a>}
-        <a className="cm-btn cm-solve" href={p.externalUrl} target="_blank" rel="noopener noreferrer" aria-label={'Solve '+p.title}>
-          <span>Solve</span><ArrowUpRight size={15}/>
-        </a>
+        {p.selfCheck ?
+          <button className="cm-btn cm-solve" aria-haspopup="dialog" aria-label={'Solve '+p.title} onClick={() => select(p)}>
+            <span>Solve</span><BookOpen size={15}/>
+          </button> :
+          <a className="cm-btn cm-solve" href={p.externalUrl} target="_blank" rel="noopener noreferrer" aria-label={'Solve '+p.title}>
+            <span>Solve</span><ArrowUpRight size={15}/>
+          </a>}
       </li>;
     })}
   </ul>;
 }
 
-export function TopicDrawer({title, description, problems, category, visualizerId, prerequisites, rule, comparison, topicId, initialSearch='', onClose}: TopicDrawerProps) {
+export function TopicDrawer({title, description, problems, practiceGroups, category, visualizerId, prerequisites, rule, comparison, topicId, initialSearch='', onClose}: TopicDrawerProps) {
   const [query, search] = useState(initialSearch);
   const [level, filter] = useState('');
   const [problem, select] = useState<Problem | null>(null);
@@ -60,7 +65,13 @@ export function TopicDrawer({title, description, problems, category, visualizerI
   const authOpen = useUserStore(s => s.isAuthModalOpen);
   const drawer = useRef<HTMLDialogElement>(null);
   const solved = problems.filter(p => progress[p.id]?.status === 'SOLVED').length;
-  const filtered = problems.filter(p => (!level || p.difficulty === level) && matchesProblem(p,query));
+  // Search both the question and the skill it was assigned to here.
+  const term = searchText(query);
+  const sections = practiceGroups ? Object.entries(practiceGroups) : [];
+  const byHeading = new Set(sections.flatMap(([label, ids]) => term && searchText(label).includes(term) ? ids : []));
+  const filtered = problems.filter(p =>
+    (!level || p.difficulty === level) && (byHeading.has(p.id) || matchesProblem(p, query))
+  );
 
   // Keep the topic and filters while the problem or login dialog has focus.
   useEffect(() => {
@@ -96,7 +107,13 @@ export function TopicDrawer({title, description, problems, category, visualizerI
             <span role="status">{filtered.length ? filtered.length+' of '+problems.length+' shown' : 'No matches'}</span>
             <button className="cm-btn" onClick={()=>{search(''); filter('');}}>Clear filters</button>
           </div>}
-          <PracticeRows problems={filtered} select={select}/>
+          {sections.length ? sections.map(([heading, ids]) => {
+            const rows = filtered.filter(p => ids.includes(p.id));
+            return rows.length > 0 && <section key={heading} className="cm-practice-group">
+              <h4>{heading}</h4>
+              <PracticeRows problems={rows} select={select}/>
+            </section>;
+          }) : <PracticeRows problems={filtered} select={select}/>}
         </> : <p>No exercises are assigned to this topic.</p>}
       </div>
     </dialog>

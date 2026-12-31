@@ -4,8 +4,7 @@ import Link from 'next/link';
 import { useRoadmapTrack } from '@/components/roadmap/useRoadmapTrack';
 import { useState } from 'react';
 import { ArrowLeft, ChevronDown } from 'lucide-react';
-import { WHIMSICAL_DSA_TREE, type WhimsicalTreeNode } from '@/data/whimsicalDsaTreeData';
-import { getProblemsByIds } from '@/data/problems';
+import { WHIMSICAL_DSA_TREE, getPatternProblems, type WhimsicalTreeNode } from '@/data/whimsicalDsaTreeData';
 import { PracticeRows } from '@/components/roadmap/TopicDrawer';
 import { ProblemModal } from '@/components/problems/ProblemModal';
 import { matchesProblem, searchText } from '@/components/problems/labels';
@@ -23,9 +22,7 @@ interface Group {
 function groups(node: WhimsicalTreeNode, path: string[] = []): Group[] {
   const titles = [...path, node.title];
   if (node.children?.length) return node.children.flatMap(child => groups(child, titles));
-  const questions = getProblemsByIds(node.problemIds ?? []).map(problem =>
-    node.applyToPractice ? {...problem, algorithmId:node.algorithmId} : problem);
-  return [{id:node.id, heading:titles.join(' › '), questions}];
+  return [{id:node.id, heading:titles.join(' › '), questions:getPatternProblems(node)}];
 }
 
 const categories = WHIMSICAL_DSA_TREE.map(node => ({
